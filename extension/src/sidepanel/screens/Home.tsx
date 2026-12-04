@@ -4,12 +4,51 @@ import { JobPanel } from "../components/JobPanel";
 import type { Resume, User } from "../../lib/types";
 import { Banner, Button, Card, Screen } from "../components/ui";
 
+const DAY = 86_400_000;
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-PH", { month: "long", day: "numeric", timeZone: "Asia/Manila" });
+
+/** Section 5.4 step 6, BR-4 and BR-6: one plan message at a time, most urgent first. */
+function PlanNotice({ user, justUpgraded, onAction }: { user: User; justUpgraded: boolean; onAction: (to: "settings" | "upgrade") => void }) {
+  const link = (label: string, to: "settings" | "upgrade") => (
+    <button type="button" onClick={() => onAction(to)} className="font-semibold underline underline-offset-2">
+      {label}
+    </button>
+  );
+  if (user.paid && user.planStatus === "past_due") {
+    return (
+      <Banner tone="warn">
+        Your last payment didn't go through. You keep Pro until {user.graceEndsAt ? day(user.graceEndsAt) : "the grace period ends"}. {link("Pay now", "settings")}
+      </Banner>
+    );
+  }
+  if (justUpgraded) {
+    return (
+      <Banner tone="ok">
+        {user.plan === "pass" && user.planExpiresAt
+          ? `Your Job Hunt Pass is on until ${day(user.planExpiresAt)}. No monthly limits until then.`
+          : "You're on Pro. No more monthly limits."}
+      </Banner>
+    );
+  }
+  const endsSoon = user.paid && !user.renews && user.planExpiresAt && new Date(user.planExpiresAt).getTime() - Date.now() <= 3 * DAY;
+  if (endsSoon && user.planExpiresAt) {
+    return (
+      <Banner tone="info">
+        {user.plan === "pass" ? "Your Job Hunt Pass" : "Your Pro plan"} ends on {day(user.planExpiresAt)}. {link("Keep going", "upgrade")}
+      </Banner>
+    );
+  }
+  return null;
+}
+
 export function Home({
   user,
   resume,
   onEdit,
   onReplace,
   justSaved = false,
+  justUpgraded = false,
+  onPlanAction,
   activeJob,
   jobError,
   checksLine,
@@ -22,6 +61,8 @@ export function Home({
   onEdit: () => void;
   onReplace: () => void;
   justSaved?: boolean;
+  justUpgraded?: boolean;
+  onPlanAction: (to: "settings" | "upgrade") => void;
   activeJob: ActiveJob | null;
   jobError: string | null;
   checksLine: string | null;
@@ -48,6 +89,7 @@ export function Home({
 
       <div className="flex flex-col gap-3 px-4 pb-6">
         {justSaved && <Banner tone="ok">Saved. LetterFit will use this resume for your matches and letters.</Banner>}
+        <PlanNotice user={user} justUpgraded={justUpgraded} onAction={onPlanAction} />
         <JobPanel active={activeJob} usage={checksLine} error={jobError} onCheck={onCheck} onPaste={onPaste} onRetry={onRetryJob} />
         <Card className="p-4">
           <div className="flex items-start gap-3">

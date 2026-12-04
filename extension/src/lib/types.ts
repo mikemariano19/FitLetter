@@ -10,6 +10,12 @@ export interface User {
   plan: Plan;
   planStatus: PlanStatus;
   planExpiresAt: string | null;
+  /** Past due keeps Pro until then (BR-4). */
+  graceEndsAt: string | null;
+  /** A subscription that renews and can be canceled (FR-21). */
+  renews: boolean;
+  /** Has paid features right now; the server decides. */
+  paid: boolean;
 }
 
 export interface Limits {

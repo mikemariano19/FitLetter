@@ -48,6 +48,7 @@ English
 |-----------|-----------|------------------------|---------|---------------------------|
 | Personally identifiable info | Yes (name, email, phone and location from the resume) | Yes, to LetterFit's server | Account and writing the user's own cover letters | Processed by our AI provider only to read the resume and draft letters; never sold |
 | User content | Yes (tracker notes and the letters the user copies) | Yes, to LetterFit's server | Showing the user their own application tracker | No |
+| Financial and payment info | No. Payments happen on PayMongo's pages; card and wallet details go straight from the browser to PayMongo | — | — | PayMongo processes payments |
 | Authentication info | Yes (sign-in token) | Yes | Keeping the user signed in | No |
 | Website content | Yes (the OnlineJobs.ph job post the user checks, or job text they paste) | Yes, to LetterFit's server, only when the user taps Check my fit | Scoring fit and drafting the letter | Processed by our AI provider only; never sold |
 | Health, financial, location history, web history, communications | No | — | — | — |
@@ -64,3 +65,4 @@ English
 | 0.1.0 | 2026-12-05 | Milestone 1 (unreleased): sign-in, resume upload and review, settings. |
 | 0.1.0 | 2026-12-05 | Milestone 2 (unreleased): reads OnlineJobs.ph job posts, paste-a-job fallback, fit score with evidence, cover letter drafts. Adds the onlinejobs.ph host permission and content script. Store screenshots should now show the match and letter screens. |
 | 0.1.0 | 2026-12-05 | Milestone 3 (unreleased): application tracker (copying a letter saves the job; status, notes, filters), free-use counts in the header, upgrade screen with plan comparison. No new permissions. |
+| 0.1.0 | 2026-12-05 | Milestone 4 (unreleased): Pro and Job Hunt Pass upgrades open PayMongo in a new tab; Settings shows renewal or end date, cancel and pay-now. No new permissions. |

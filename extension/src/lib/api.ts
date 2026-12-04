@@ -92,4 +92,7 @@ export const api = {
   deleteApplication: (id: string) => request<void>(`/api/applications/${id}`, { method: "DELETE" }),
   startCheckout: (plan: PaidPlan) =>
     request<{ url: string }>("/api/billing/checkout", { method: "POST", body: JSON.stringify({ plan }) }),
+  cancelSubscription: () =>
+    request<{ user: User; limits: PlanLimits }>("/api/billing/cancel", { method: "POST", body: JSON.stringify({ reason: "other" }) }),
+  payDue: () => request<{ url: string }>("/api/billing/pay-due", { method: "POST" }),
 };

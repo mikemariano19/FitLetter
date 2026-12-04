@@ -9,7 +9,10 @@ extension/   Chrome MV3 extension: Vite + CRXJS + React + Tailwind v4.
 
 ## Status
 
-Milestone 1 (foundation): Google and email magic-link sign-in, PDF resume upload parsed by Claude, review and edit of the parsed resume, settings with sign-out and account deletion. Job-site parsing, matching and letters come in milestone 2.
+- Milestone 1: Google and email magic-link sign-in, PDF resume upload parsed by Claude, resume review and edit, settings, account deletion.
+- Milestone 2: OnlineJobs.ph job reading, paste fallback, fit score with evidence, cover letters, monthly free limits.
+- Milestone 3: application tracker, free-use counts in the header, upgrade screen.
+- Milestone 4: PayMongo billing. Job Hunt Pass through PayMongo's hosted checkout; Pro monthly and yearly as PayMongo subscriptions paid on `/billing/pay/<token>`; verified webhooks; daily billing job for Pass expiry, grace periods and reminder emails.
 
 ## Setup
 
@@ -19,11 +22,19 @@ Milestone 1 (foundation): Google and email magic-link sign-in, PDF resume upload
 4. **Extension env.** Copy `extension/.env.example` to `extension/.env.local`: `VITE_API_URL=http://localhost:3000` and `VITE_GOOGLE_CLIENT_ID`. To keep the extension ID stable, pack the extension once (chrome://extensions → Pack extension), take the public key from the packed manifest, and set it as `EXTENSION_KEY`.
 5. Run `npm run dev:backend` and `npm run dev:extension`, then load `extension/dist` in chrome://extensions with Developer mode on (Load unpacked). Click the LetterFit icon to open the side panel.
 
+### Payments (PayMongo)
+
+1. In the PayMongo dashboard, ask support to enable **Subscriptions** and **card vaulting** on your account (both are required for Pro, per PayMongo's docs).
+2. Put `PAYMONGO_SECRET_KEY` and `PAYMONGO_PUBLIC_KEY` (test keys first) in `backend/.env.local`, and set `APP_URL` to the public **https** URL of the backend (PayMongo rejects http and IP addresses; use a tunnel such as `cloudflared` or a Vercel preview for local testing).
+3. Run `npm run paymongo:setup -w backend`. It creates the two Pro plans and the webhook, and prints `PAYMONGO_PLAN_PRO_MONTHLY`, `PAYMONGO_PLAN_PRO_YEARLY` and `PAYMONGO_WEBHOOK_SECRET` to add to the env.
+4. Set `CRON_SECRET`. On Vercel, `backend/vercel.json` runs `/api/cron/billing` daily at 09:00 Manila; elsewhere, call it daily with `Authorization: Bearer $CRON_SECRET`.
+5. Before launch, send a test event from the PayMongo dashboard and confirm the webhook returns 200 (the signature format is checked both ways in `backend/src/lib/paymongo.ts`), and test subscription cancel in test mode (PayMongo's guide and API reference disagree on the cancel call).
+
 After publishing to the Chrome Web Store, add the store-assigned extension ID to the OAuth client and to `EXTENSION_ORIGINS`.
 
 ## Previewing the UI without a backend
 
-`npm run preview -w extension`, then open http://localhost:5199/dev/preview.html?state=home (states: signin, pending, upload, parsing, review, empty, home, settings). Chrome APIs and the backend are faked by `extension/dev/mocks.ts`.
+`npm run preview -w extension`, then open http://localhost:5199/dev/preview.html?state=home (states are listed at the top of `extension/dev/mocks.ts`). Chrome APIs and the backend are faked by `extension/dev/mocks.ts`.
 
 ## Checks
 

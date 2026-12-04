@@ -157,3 +157,6 @@ export const ApplicationPatchSchema = z
 // ── Billing (section 5.4) ───────────────────────────────────────────────────
 export const PAID_PLANS = ["pro_monthly", "pro_yearly", "pass"] as const;
 export const CheckoutSchema = z.object({ plan: z.enum(PAID_PLANS) });
+export const CancelSchema = z.object({
+  reason: z.enum(["too_expensive", "missing_features", "switched_service", "unused", "other"]).default("other"),
+});

@@ -1,4 +1,5 @@
 // Dev-only preview: fakes chrome.* and the backend so screens render in a normal tab.
+// Billing states: pro | pastdue | passending | expired (add &settings to open Settings).
 // Open /dev/preview.html?state=signin|pending|upload|parsing|review|home|settings|empty|job|match|draft|nojob
 //   |tracker|trackerempty|trackerfull|application|upgrade|outofchecks|copied
 import type { Resume, User } from "../src/lib/types";
@@ -32,7 +33,12 @@ if (state === "pending") {
   },
 };
 
-const user: User = { id: "1", email: "maria.santos@gmail.com", name: "Maria Santos", plan: "free", planStatus: "active", planExpiresAt: null };
+const inDays = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString();
+const user: User = { id: "1", email: "maria.santos@gmail.com", name: "Maria Santos", plan: "free", planStatus: "active", planExpiresAt: null, graceEndsAt: null, renews: false, paid: false };
+if (state === "pro") Object.assign(user, { plan: "pro_monthly", planExpiresAt: inDays(24), renews: true, paid: true });
+if (state === "pastdue") Object.assign(user, { plan: "pro_monthly", planStatus: "past_due", planExpiresAt: inDays(-1), graceEndsAt: inDays(2), renews: true, paid: true });
+if (state === "passending") Object.assign(user, { plan: "pass", planExpiresAt: inDays(2), paid: true });
+if (state === "expired") Object.assign(user, { planStatus: "expired" });
 const resume: Resume = {
   id: "r1",
   label: "My resume",
@@ -111,8 +117,12 @@ I'm available to work US Eastern hours full time. I'd be glad to talk about how 
 Sincerely,
 Maria Santos`,
 };
-const usage = { matchChecksLeft: state === "outofchecks" ? 0 : 7, draftsLeft: 4, resetsAt: "2026-12-31T16:00:00Z" };
-const limits = { resumeVersions: 1, matchChecks: 10, drafts: 5, aiActions: null, tones: ["professional"], trackerEntries: 25 };
+const usage = user.paid
+  ? { matchChecksLeft: null, draftsLeft: null, resetsAt: "2026-12-31T16:00:00Z" }
+  : { matchChecksLeft: state === "outofchecks" ? 0 : 7, draftsLeft: 4, resetsAt: "2026-12-31T16:00:00Z" };
+const limits = user.paid
+  ? { resumeVersions: 5, matchChecks: null, drafts: null, aiActions: 300, tones: ["professional", "friendly", "concise"], trackerEntries: null }
+  : { resumeVersions: 1, matchChecks: 10, drafts: 5, aiActions: null, tones: ["professional"], trackerEntries: 25 };
 
 const job = (id: string, title: string, company: string | null, site = "onlinejobs") => ({
   id, site, url: site === "pasted" ? null : `https://www.onlinejobs.ph/jobseekers/job/${id}`, title, company, location: "Remote",
@@ -208,3 +218,4 @@ if (["tracker", "trackerempty", "application"].includes(state)) {
   })();
 }
 if (state === "upgrade") void clickLabel("Free plan. See Pro plans");
+if (["pro", "pastdue", "passending", "expired"].includes(state) && new URLSearchParams(location.search).has("settings")) void clickLabel("Settings");

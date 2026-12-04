@@ -70,6 +70,9 @@ export function App() {
   // Upgrade (FR-20, section 5.4)
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  /** Section 5.4 step 6: after opening checkout, watch for the plan change. Holds the plan snapshot to compare against. */
+  const [checkoutPending, setCheckoutPending] = useState<{ paid: boolean; expires: string | null; status: string | null } | null>(null);
+  const [justUpgraded, setJustUpgraded] = useState(false);
 
   const loadSignedIn = useCallback(async () => {
     const me = await api.me();
@@ -193,6 +196,11 @@ export function App() {
     }
   }
 
+  // The "you're Pro" note shows once, on the Home visit right after paying.
+  useEffect(() => {
+    if (view.name !== "home") setJustUpgraded(false);
+  }, [view.name]);
+
   function upgrade(reason: UpgradeReason, from: View = view) {
     setCheckoutError(null);
     setView({ name: "upgrade", reason, from });
@@ -204,12 +212,39 @@ export function App() {
     try {
       const { url } = await api.startCheckout(plan);
       await chrome.tabs.create({ url });
+      setCheckoutPending({ paid: !!user?.paid, expires: user?.planExpiresAt ?? null, status: user?.planStatus ?? null });
     } catch (err) {
       setCheckoutError(message(err, "We couldn't open the payment page. Please try again."));
     } finally {
       setCheckoutBusy(false);
     }
   }
+
+  // Poll /api/me every 4 s for up to 15 minutes while a payment is open in another tab.
+  useEffect(() => {
+    if (!checkoutPending) return;
+    const started = Date.now();
+    const timer = window.setInterval(async () => {
+      if (Date.now() - started > 15 * 60_000) return setCheckoutPending(null);
+      try {
+        const me = await api.me();
+        const changed =
+          me.user.paid !== checkoutPending.paid ||
+          me.user.planExpiresAt !== checkoutPending.expires ||
+          me.user.planStatus !== checkoutPending.status;
+        if (!changed || !me.user.paid || me.user.planStatus === "past_due") return;
+        setUser(me.user);
+        setLimits(me.limits);
+        setUsage(me.usage);
+        setCheckoutPending(null);
+        setJustUpgraded(true);
+        setView({ name: "home" });
+      } catch {
+        /* keep trying quietly */
+      }
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [checkoutPending]);
 
   const loadTracker = useCallback(async () => {
     setTrackerError(null);
@@ -355,6 +390,12 @@ export function App() {
           user={user}
           resume={resume}
           justSaved={view.justSaved}
+          justUpgraded={justUpgraded}
+          onPlanAction={(to) => {
+            setJustUpgraded(false);
+            if (to === "settings") setView({ name: "settings" });
+            else upgrade("browse");
+          }}
           activeJob={activeJob}
           jobError={jobError}
           checksLine={checksLine}
@@ -435,6 +476,8 @@ export function App() {
           usage={usage}
           error={checkoutError}
           busy={checkoutBusy}
+          waiting={!!checkoutPending}
+          currentPlan={user?.paid ? user.plan : null}
           onContinue={(plan) => void startCheckout(plan)}
         />
       )}
@@ -442,6 +485,16 @@ export function App() {
         <Settings
           user={user}
           onUpgrade={() => upgrade("browse")}
+          onCancelPlan={async () => {
+            const res = await api.cancelSubscription();
+            setUser(res.user);
+            setLimits(res.limits);
+          }}
+          onPayDue={async () => {
+            const { url } = await api.payDue();
+            await chrome.tabs.create({ url });
+            setCheckoutPending({ paid: user.paid, expires: user.planExpiresAt, status: user.planStatus });
+          }}
           onSignOut={() => void doSignOut()}
           onDeleteAccount={async () => {
             await api.deleteAccount();

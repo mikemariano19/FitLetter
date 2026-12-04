@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 import { useState } from "react";
-import type { PaidPlan, PlanLimits, Usage } from "../../lib/types";
+import type { PaidPlan, Plan, PlanLimits, Usage } from "../../lib/types";
 import { ActionBar, Banner, Button, Screen } from "../components/ui";
 import { resetDay } from "../lib";
 
@@ -27,6 +27,8 @@ export function Upgrade({
   usage,
   error,
   busy,
+  waiting,
+  currentPlan,
   onContinue,
 }: {
   reason: UpgradeReason;
@@ -34,6 +36,10 @@ export function Upgrade({
   usage: Usage | null;
   error: string | null;
   busy: boolean;
+  /** A payment tab is open; the panel is watching for the plan change. */
+  waiting: boolean;
+  /** The plan the user is paying for now, if any. */
+  currentPlan: Plan | null;
   onContinue: (plan: PaidPlan) => void;
 }) {
   const [plan, setPlan] = useState<PaidPlan>("pro_monthly");
@@ -56,10 +62,10 @@ export function Upgrade({
       title: "Your tracker is full",
       body: `Free keeps ${limits?.trackerEntries ?? 25} jobs. Everything you've saved stays. Pro tracks as many as you like.`,
     },
-    browse: {
-      title: "Go Pro for your job hunt",
-      body: "No monthly limits, so you can tailor every application.",
-    },
+    browse:
+      currentPlan === "pass"
+        ? { title: "Keep your job hunt going", body: "Add another 30-day Pass, or switch to Pro so it renews on its own." }
+        : { title: "Go Pro for your job hunt", body: "No monthly limits, so you can tailor every application." },
   };
 
   return (
@@ -117,15 +123,22 @@ export function Upgrade({
           </div>
         </fieldset>
 
+        {currentPlan === "pass" && (
+          <p className="text-[14px] text-muted text-pretty">
+            {plan === "pass"
+              ? "Another Pass adds 30 days after your current one ends."
+              : "Pro starts as soon as you pay and replaces the rest of your Pass."}
+          </p>
+        )}
         <p className="text-[13px] text-subtle text-pretty">
           Unlimited means up to 300 AI actions a month, far more than a busy job hunt needs. Your resumes, letters and tracker stay yours on any plan.
         </p>
       </div>
 
       <ActionBar>
-        {error && (
-          <div className="mb-3">
-            <Banner tone="info">{error}</Banner>
+        {(error || waiting) && (
+          <div className="mb-3" aria-live="polite">
+            <Banner tone="info">{error ?? "Finish paying in the new tab. This panel updates on its own when it's done."}</Banner>
           </div>
         )}
         <Button block loading={busy} onClick={() => onContinue(plan)}>

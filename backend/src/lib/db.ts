@@ -13,7 +13,18 @@ export interface UserDoc {
   googleSub?: string;
   plan: Plan;
   planStatus: PlanStatus;
+  /** Active subscription: next billing date. Pass or canceled: when paid access ends. */
   planExpiresAt: Date | null;
+  /** PayMongo customer, created on the first subscription checkout. */
+  paymongoCustomerId?: string | null;
+  /** Current PayMongo subscription (subs_...). */
+  subscriptionId?: string | null;
+  /** BR-4: past_due keeps Pro until this moment. */
+  graceEndsAt?: Date | null;
+  /** First paid moment, for BR-8 refund eligibility. */
+  paidSince?: Date | null;
+  /** planExpiresAt value the last reminder email was sent for (BR-6, BR-7). */
+  reminderSentFor?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -120,6 +131,40 @@ export interface ApplicationDoc {
   updatedAt: Date;
 }
 
+/** One upgrade attempt. Links PayMongo objects back to the user. */
+export interface CheckoutDoc {
+  _id: ObjectId;
+  userId: ObjectId;
+  plan: "pro_monthly" | "pro_yearly" | "pass";
+  /** pass: hosted checkout session. subscription: first invoice. invoice: paying a past-due invoice. */
+  kind: "pass" | "subscription" | "invoice";
+  /** Unguessable id used in the pay and done page URLs. */
+  token: string;
+  checkoutSessionId: string | null;
+  subscriptionId: string | null;
+  paymentIntentId: string | null;
+  status: "pending" | "paid";
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/** BR-9 and section 8: every webhook event, stored once by event id. Kept after account deletion for accounting (SEC-7). */
+export interface PaymentDoc {
+  _id: ObjectId;
+  provider: "paymongo";
+  eventId: string;
+  type: string;
+  livemode: boolean;
+  userId: ObjectId | null;
+  amount: number | null;
+  currency: string | null;
+  status: string | null;
+  raw: unknown;
+  processedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 interface Collections {
   users: Collection<UserDoc>;
   resumes: Collection<ResumeDoc>;
@@ -129,6 +174,8 @@ interface Collections {
   drafts: Collection<DraftDoc>;
   usage: Collection<UsageDoc>;
   applications: Collection<ApplicationDoc>;
+  checkouts: Collection<CheckoutDoc>;
+  payments: Collection<PaymentDoc>;
 }
 
 const globalForMongo = globalThis as unknown as { _letterfitMongo?: Promise<Db> };
@@ -150,6 +197,10 @@ async function connect(): Promise<Db> {
     db.collection("usage").createIndex({ userId: 1, periodStart: 1 }, { unique: true }),
     db.collection("applications").createIndex({ userId: 1, jobPostId: 1 }, { unique: true }),
     db.collection("applications").createIndex({ userId: 1, updatedAt: -1 }),
+    db.collection("checkouts").createIndex({ token: 1 }, { unique: true }),
+    db.collection("checkouts").createIndex({ subscriptionId: 1 }),
+    db.collection("payments").createIndex({ eventId: 1 }, { unique: true }),
+    db.collection("users").createIndex({ subscriptionId: 1 }),
   ]);
   return db;
 }
@@ -173,5 +224,7 @@ export async function collections(): Promise<Collections> {
     drafts: db.collection<DraftDoc>("drafts"),
     usage: db.collection<UsageDoc>("usage"),
     applications: db.collection<ApplicationDoc>("applications"),
+    checkouts: db.collection<CheckoutDoc>("checkouts"),
+    payments: db.collection<PaymentDoc>("payments"),
   };
 }

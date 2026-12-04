@@ -1,3 +1,4 @@
+import { isPaid } from "./plans";
 import { SignJWT, jwtVerify } from "jose";
 import { ObjectId } from "mongodb";
 import { collections, type UserDoc } from "./db";
@@ -51,6 +52,11 @@ export function publicUser(user: UserDoc) {
     plan: user.plan,
     planStatus: user.planStatus,
     planExpiresAt: user.planExpiresAt?.toISOString() ?? null,
+    /** BR-4: past due keeps Pro until this moment. */
+    graceEndsAt: user.graceEndsAt?.toISOString() ?? null,
+    /** FR-21: a subscription that renews and can be canceled. */
+    renews: !!user.subscriptionId && (user.planStatus === "active" || user.planStatus === "past_due"),
+    paid: isPaid(user),
   };
 }
 
