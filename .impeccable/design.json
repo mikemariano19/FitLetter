@@ -1,0 +1,177 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T00:00:00Z",
+  "title": "Design System: LetterFit",
+  "extensions": {
+    "colorMeta": {
+      "ube-50":  { "role": "secondary", "displayName": "Ube Wash",  "canonical": "#f7f3fc", "tonalRamp": ["#452e70", "#573a8c", "#6a47a6", "#8061bb", "#c2a9e2", "#dccdf0", "#eee6f8", "#f7f3fc"] },
+      "ube-100": { "role": "secondary", "displayName": "Ube Mist",  "canonical": "#eee6f8", "tonalRamp": ["#452e70", "#573a8c", "#6a47a6", "#8061bb", "#c2a9e2", "#dccdf0", "#eee6f8", "#f7f3fc"] },
+      "ube-200": { "role": "secondary", "displayName": "Ube Veil",  "canonical": "#dccdf0", "tonalRamp": ["#452e70", "#573a8c", "#6a47a6", "#8061bb", "#c2a9e2", "#dccdf0", "#eee6f8", "#f7f3fc"] },
+      "ube-300": { "role": "secondary", "displayName": "Ube Haze",  "canonical": "#c2a9e2", "tonalRamp": ["#452e70", "#573a8c", "#6a47a6", "#8061bb", "#c2a9e2", "#dccdf0", "#eee6f8", "#f7f3fc"] },
+      "ube-500": { "role": "primary",   "displayName": "Soft Ube",  "canonical": "#8061bb", "tonalRamp": ["#452e70", "#573a8c", "#6a47a6", "#8061bb", "#c2a9e2", "#dccdf0", "#eee6f8", "#f7f3fc"] },
+      "ube-600": { "role": "primary",   "displayName": "Deep Ube",  "canonical": "#6a47a6", "tonalRamp": ["#452e70", "#573a8c", "#6a47a6", "#8061bb", "#c2a9e2", "#dccdf0", "#eee6f8", "#f7f3fc"] },
+      "ube-700": { "role": "primary",   "displayName": "Pressed Ube", "canonical": "#573a8c", "tonalRamp": ["#452e70", "#573a8c", "#6a47a6", "#8061bb", "#c2a9e2", "#dccdf0", "#eee6f8", "#f7f3fc"] },
+      "ube-800": { "role": "primary",   "displayName": "Midnight Ube", "canonical": "#452e70", "tonalRamp": ["#452e70", "#573a8c", "#6a47a6", "#8061bb", "#c2a9e2", "#dccdf0", "#eee6f8", "#f7f3fc"] },
+      "ink":     { "role": "neutral", "displayName": "Ink", "canonical": "#1f1830", "tonalRamp": ["#1f1830", "#3a3248", "#5d546e", "#6b6280", "#9a92ab", "#c9c2d6", "#e7e1ef", "#fbfafd"] },
+      "muted":   { "role": "neutral", "displayName": "Muted Plum Grey", "canonical": "#5d546e", "tonalRamp": ["#1f1830", "#3a3248", "#5d546e", "#6b6280", "#9a92ab", "#c9c2d6", "#e7e1ef", "#fbfafd"] },
+      "subtle":  { "role": "neutral", "displayName": "Subtle Plum Grey", "canonical": "#6b6280", "tonalRamp": ["#1f1830", "#3a3248", "#5d546e", "#6b6280", "#9a92ab", "#c9c2d6", "#e7e1ef", "#fbfafd"] },
+      "line":    { "role": "neutral", "displayName": "Hairline", "canonical": "#e7e1ef", "tonalRamp": ["#1f1830", "#3a3248", "#5d546e", "#6b6280", "#9a92ab", "#c9c2d6", "#e7e1ef", "#fbfafd"] },
+      "canvas":  { "role": "neutral", "displayName": "Lilac Paper", "canonical": "#fbfafd", "tonalRamp": ["#1f1830", "#3a3248", "#5d546e", "#6b6280", "#9a92ab", "#c9c2d6", "#e7e1ef", "#fbfafd"] },
+      "white":   { "role": "neutral", "displayName": "White", "canonical": "#ffffff", "tonalRamp": ["#1f1830", "#3a3248", "#5d546e", "#6b6280", "#9a92ab", "#c9c2d6", "#e7e1ef", "#ffffff"] },
+      "ok":      { "role": "status", "displayName": "Saved Green", "canonical": "#1e7a4f", "tonalRamp": ["#0b3321", "#12502f", "#1e7a4f", "#2f9a67", "#6cc39a", "#a8dcc1", "#cdebdb", "#e6f4ec"] },
+      "ok-bg":   { "role": "status", "displayName": "Saved Green Wash", "canonical": "#e6f4ec", "tonalRamp": ["#0b3321", "#12502f", "#1e7a4f", "#2f9a67", "#6cc39a", "#a8dcc1", "#cdebdb", "#e6f4ec"] },
+      "warn":    { "role": "status", "displayName": "Review Amber", "canonical": "#7a5200", "tonalRamp": ["#3a2700", "#5a3c00", "#7a5200", "#a06d00", "#d39a1c", "#f0c766", "#fbe3a6", "#fff3d6"] },
+      "warn-bg": { "role": "status", "displayName": "Review Amber Wash", "canonical": "#fff3d6", "tonalRamp": ["#3a2700", "#5a3c00", "#7a5200", "#a06d00", "#d39a1c", "#f0c766", "#fbe3a6", "#fff3d6"] },
+      "bad":     { "role": "status", "displayName": "Error Red", "canonical": "#b42318", "tonalRamp": ["#4a0d08", "#7a160f", "#b42318", "#d9402f", "#ec7b6f", "#f5b2aa", "#fad3ce", "#fdecea"] },
+      "bad-bg":  { "role": "status", "displayName": "Error Red Wash", "canonical": "#fdecea", "tonalRamp": ["#4a0d08", "#7a160f", "#b42318", "#d9402f", "#ec7b6f", "#f5b2aa", "#fad3ce", "#fdecea"] }
+    },
+    "typographyMeta": {
+      "headline": { "displayName": "Headline", "purpose": "One screen title per screen, under the top bar." },
+      "stat":     { "displayName": "Stat", "purpose": "Section counts on the resume card, tabular numerals." },
+      "title":    { "displayName": "Title", "purpose": "Card and section-panel titles." },
+      "body":     { "displayName": "Body", "purpose": "Base panel text, button labels (at 600), field values, helper lines." },
+      "body-sm":  { "displayName": "Body Small", "purpose": "Card descriptions, banners, chips, empty states." },
+      "label":    { "displayName": "Label", "purpose": "Field labels and card meta labels, sentence case; pills at 600." },
+      "caption":  { "displayName": "Caption", "purpose": "Status pills and stat captions." }
+    },
+    "shadows": [],
+    "surfaces": [
+      { "name": "bar-material", "value": "background: rgb(255 255 255 / 0.95); backdrop-filter: blur(4px);", "purpose": "Sticky top bar and bottom action bar over scrolling content." }
+    ],
+    "focus": [
+      { "name": "focus-outline", "value": "outline: 2px solid var(--color-ube-600); outline-offset: 2px;", "purpose": "Global :focus-visible on every control." },
+      { "name": "field-focus", "value": "border-color: var(--color-ube-600); box-shadow: 0 0 0 2px var(--color-ube-200);", "purpose": "Text field and textarea focus, replaces the global outline." }
+    ],
+    "motion": [
+      { "name": "ease-out-expo", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Screen entrance curve." },
+      { "name": "screen-in", "value": "260ms ease-out-expo; from opacity 0, translateY(6px)", "purpose": "The one authored moment: each screen settles in once." },
+      { "name": "state-fast", "value": "150ms ease-out", "purpose": "Color, border, and press-scale transitions on controls." },
+      { "name": "press-scale", "value": "scale(0.97) buttons, scale(0.94) icon buttons", "purpose": "Active-state press feedback." },
+      { "name": "chevron-rotate", "value": "200ms ease-out, rotate(180deg)", "purpose": "Section panel open/close indicator." },
+      { "name": "reduced-motion", "value": "screen-in removed; transition-duration 0ms", "purpose": "prefers-reduced-motion: reduce." }
+    ],
+    "breakpoints": [
+      { "name": "panel-min", "value": "320px" },
+      { "name": "two-up-fields", "value": "420px" },
+      { "name": "panel-max", "value": "500px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one forward action per screen, usually full width in the action bar.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Save changes</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid transparent; font: 600 15px/1.5 ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif; cursor: pointer; transition: background-color 150ms ease-out, border-color 150ms ease-out, transform 150ms ease-out; } .ds-btn:active { transform: scale(0.97); } .ds-btn:focus-visible { outline: 2px solid var(--color-ube-600, #6a47a6); outline-offset: 2px; } .ds-btn-primary { background: var(--color-ube-600, #6a47a6); color: #fff; } .ds-btn-primary:hover { background: var(--color-ube-700, #573a8c); } .ds-btn-primary:disabled { background: var(--color-ube-300, #c2a9e2); cursor: not-allowed; transform: none; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Alternate actions such as Edit, Add, Sign out.",
+      "html": "<button class=\"ds-btn-secondary\">Edit</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 10px; background: #fff; color: var(--color-ink, #1f1830); border: 1px solid var(--color-line, #e7e1ef); font: 600 15px/1.5 ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif; cursor: pointer; transition: background-color 150ms ease-out, border-color 150ms ease-out, transform 150ms ease-out; } .ds-btn-secondary:hover { border-color: var(--color-ube-300, #c2a9e2); background: var(--color-ube-50, #f7f3fc); } .ds-btn-secondary:active { transform: scale(0.97); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--color-ube-600, #6a47a6); outline-offset: 2px; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Additive or low-emphasis actions such as Replace and Add a job.",
+      "html": "<button class=\"ds-btn-ghost\"><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg>Add a job</button>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 10px; background: transparent; border: 0; color: var(--color-ube-700, #573a8c); font: 600 15px/1.5 ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif; cursor: pointer; transition: background-color 150ms ease-out, transform 150ms ease-out; } .ds-btn-ghost:hover { background: var(--color-ube-50, #f7f3fc); } .ds-btn-ghost:active { transform: scale(0.97); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--color-ube-600, #6a47a6); outline-offset: 2px; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destructive actions, e.g. delete account.",
+      "html": "<button class=\"ds-btn-danger\">Delete account</button>",
+      "css": ".ds-btn-danger { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: 10px; background: #fff; color: var(--color-bad, #b42318); border: 1px solid rgb(180 35 24 / 0.4); font: 600 15px/1.5 ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif; cursor: pointer; transition: background-color 150ms ease-out, transform 150ms ease-out; } .ds-btn-danger:hover { background: var(--color-bad-bg, #fdecea); } .ds-btn-danger:active { transform: scale(0.97); } .ds-btn-danger:focus-visible { outline: 2px solid var(--color-ube-600, #6a47a6); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "text-field",
+      "description": "Labelled input with optional hint.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-f1\">Job title</label><input id=\"ds-f1\" class=\"ds-field-input\" placeholder=\"e.g. Virtual assistant\"><p class=\"ds-field-hint\">One point per line</p></div>",
+      "css": ".ds-field { font-family: ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif; } .ds-field-label { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 500; color: var(--color-muted, #5d546e); } .ds-field-input { width: 100%; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--color-line, #e7e1ef); background: #fff; color: var(--color-ink, #1f1830); font-size: 15px; caret-color: var(--color-ube-600, #6a47a6); transition: border-color 150ms, box-shadow 150ms; } .ds-field-input::placeholder { color: var(--color-subtle, #6b6280); } .ds-field-input:hover { border-color: var(--color-ube-300, #c2a9e2); } .ds-field-input:focus { outline: none; border-color: var(--color-ube-600, #6a47a6); box-shadow: 0 0 0 2px var(--color-ube-200, #dccdf0); } .ds-field-hint { margin: 4px 0 0; font-size: 13px; color: var(--color-subtle, #6b6280); }"
+    },
+    {
+      "name": "Top Bar",
+      "kind": "nav",
+      "refersTo": "top-bar",
+      "description": "Sticky header: placeholder wordmark left, plan pill and settings right.",
+      "html": "<header class=\"ds-topbar\"><span class=\"ds-wordmark\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><rect width=\"24\" height=\"24\" rx=\"7\" fill=\"#6a47a6\"/><path d=\"M8 6.5v11h8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>LetterFit</span><span class=\"ds-topbar-end\"><span class=\"ds-pill\">Pro</span><button class=\"ds-iconbtn\" aria-label=\"Settings\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"/></svg></button></span></header>",
+      "css": ".ds-topbar { position: sticky; top: 0; display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 8px 0 16px; background: rgb(255 255 255 / 0.95); backdrop-filter: blur(4px); border-bottom: 1px solid var(--color-line, #e7e1ef); font-family: ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif; } .ds-wordmark { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; color: var(--color-ink, #1f1830); } .ds-topbar-end { margin-left: auto; display: flex; align-items: center; gap: 4px; } .ds-pill { border-radius: 9999px; background: var(--color-ube-50, #f7f3fc); color: var(--color-ube-700, #573a8c); padding: 4px 10px; font-size: 13px; font-weight: 600; } .ds-iconbtn { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--color-muted, #5d546e); cursor: pointer; transition: background-color 150ms ease-out, color 150ms ease-out, transform 150ms ease-out; } .ds-iconbtn:hover { background: var(--color-ube-50, #f7f3fc); color: var(--color-ube-700, #573a8c); } .ds-iconbtn:active { transform: scale(0.94); } .ds-iconbtn:focus-visible { outline: 2px solid var(--color-ube-600, #6a47a6); outline-offset: 2px; }"
+    },
+    {
+      "name": "Skill Chip",
+      "kind": "chip",
+      "refersTo": "chip-skill",
+      "description": "Removable skill tag in the review screen.",
+      "html": "<span class=\"ds-chip\">Bookkeeping<button class=\"ds-chip-x\" aria-label=\"Remove Bookkeeping\"><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M18 6 6 18M6 6l12 12\"/></svg></button></span>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; padding-left: 12px; border-radius: 9999px; border: 1px solid var(--color-ube-200, #dccdf0); background: var(--color-ube-50, #f7f3fc); color: var(--color-ube-800, #452e70); font: 400 14px/1.5 ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif; } .ds-chip-x { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 9999px; background: transparent; color: var(--color-ube-700, #573a8c); cursor: pointer; transition: background-color 150ms; } .ds-chip-x:hover { background: var(--color-ube-100, #eee6f8); } .ds-chip-x:focus-visible { outline: 2px solid var(--color-ube-600, #6a47a6); outline-offset: 2px; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Flat white card with hairline border and a leading ube icon tile.",
+      "html": "<section class=\"ds-card\"><span class=\"ds-card-tile\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg></span><div><h2 class=\"ds-card-title\">Next: open a job post</h2><p class=\"ds-card-body\">Go to a job on LinkedIn or JobStreet with this panel open.</p></div></section>",
+      "css": ".ds-card { display: flex; align-items: flex-start; gap: 12px; padding: 16px; border-radius: 12px; border: 1px solid var(--color-line, #e7e1ef); background: #fff; font-family: ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif; } .ds-card-tile { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 10px; background: var(--color-ube-50, #f7f3fc); color: var(--color-ube-600, #6a47a6); } .ds-card-title { margin: 0; font-size: 16px; font-weight: 600; color: var(--color-ink, #1f1830); } .ds-card-body { margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: var(--color-muted, #5d546e); }"
+    },
+    {
+      "name": "Section Panel",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Resume-review accordion: title, count pill, rotating chevron.",
+      "html": "<section class=\"ds-panel\"><button class=\"ds-panel-head\" aria-expanded=\"true\"><span class=\"ds-panel-title\">Skills</span><span class=\"ds-panel-count\">12</span><svg class=\"ds-panel-chev\" aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 9 6 6 6-6\"/></svg></button><div class=\"ds-panel-body\">Panel content</div></section>",
+      "css": ".ds-panel { border-radius: 12px; border: 1px solid var(--color-line, #e7e1ef); background: #fff; font-family: ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif; color: var(--color-ink, #1f1830); } .ds-panel-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 0 16px; border: 0; border-radius: 12px; background: transparent; text-align: left; cursor: pointer; transition: background-color 150ms; } .ds-panel-head:hover { background: var(--color-ube-50, #f7f3fc); } .ds-panel-head:focus-visible { outline: 2px solid var(--color-ube-600, #6a47a6); outline-offset: 2px; } .ds-panel-title { font-size: 16px; font-weight: 600; } .ds-panel-count { border-radius: 9999px; background: var(--color-ube-50, #f7f3fc); color: var(--color-ube-700, #573a8c); padding: 2px 8px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; } .ds-panel-chev { margin-left: auto; color: var(--color-subtle, #6b6280); transition: transform 200ms ease-out; } .ds-panel-head[aria-expanded=true] .ds-panel-chev { transform: rotate(180deg); } .ds-panel-body { border-top: 1px solid var(--color-line, #e7e1ef); padding: 16px; font-size: 15px; }"
+    },
+    {
+      "name": "Status Pill",
+      "kind": "chip",
+      "refersTo": "status-ok",
+      "description": "Semantic state: green checked, amber needs a check.",
+      "html": "<span class=\"ds-status ds-status-ok\">Checked</span> <span class=\"ds-status ds-status-warn\">Needs a check</span>",
+      "css": ".ds-status { display: inline-flex; align-items: center; gap: 4px; border-radius: 9999px; padding: 4px 8px; font: 600 12px/1.3 ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif; } .ds-status-ok { background: var(--color-ok-bg, #e6f4ec); color: var(--color-ok, #1e7a4f); } .ds-status-warn { background: var(--color-warn-bg, #fff3d6); color: var(--color-warn, #7a5200); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Calm Ube Assistant",
+    "overview": "LetterFit is a narrow, quiet working panel that sits beside a job post for long sessions. The system plays the side-panel category straight: white cards on a faintly ube-tinted canvas, hairline borders, one deep ube for the action that moves you forward, and a pale ube wash for anything selected or informational. Nothing competes with the content; the user's own resume, shown as clear countable sections, is the loudest thing on screen.\n\nDensity is comfortable rather than compact: 44px touch targets everywhere, 16px gutters, 12px gaps between cards. Hierarchy comes from weight and size inside one system UI stack, never from color blocks or decoration. Status color is strictly semantic: green means saved or checked, amber means needs your review, red means an error. Motion is restrained to a single authored moment, a short settle-in when each screen appears, plus quick state feedback on controls.",
+    "keyCharacteristics": [
+      "Pastel Ube on white: ube-tinted neutrals, one deep ube action color.",
+      "Flat white cards with 1px hairline borders, no shadows.",
+      "System UI type, five working sizes from 12px to 22px.",
+      "Sticky top bar and sticky bottom action bar frame a scrolling middle.",
+      "44px minimum hit area on every interactive control."
+    ],
+    "rules": [
+      { "name": "The One Deep Ube Rule", "body": "Only primary actions, focus, and the caret use Deep Ube as a fill or outline. Everything else that is ube is a wash (50 to 300) or text (700 to 800).", "section": "colors" },
+      { "name": "The Semantic Status Rule", "body": "Green, amber, and red appear only to report state: saved, needs review, error. Never as decoration or category color.", "section": "colors" },
+      { "name": "The Sentence Case Rule", "body": "All labels, pills, and headings are sentence case at normal tracking. Hierarchy never relies on uppercase or letter-spaced small text.", "section": "typography" },
+      { "name": "The Tabular Count Rule", "body": "Any number that counts something (section counts, stats) uses tabular numerals.", "section": "typography" },
+      { "name": "The Pinned Action Rule", "body": "A screen's primary action sits in the bottom action bar, full width, not floating mid-content.", "section": "layout" },
+      { "name": "The Hairline Not Shadow Rule", "body": "Separate surfaces with a 1px Hairline border or a tonal fill; never with a drop shadow.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do reserve Deep Ube (ube-600) for primary action fills, focus outlines, and the caret.",
+      "Do use the Ube Wash (ube-50) for selected, hover, and informational states.",
+      "Do keep every interactive control at a 44px minimum hit area.",
+      "Do separate surfaces with 1px Hairline borders on white cards over the Lilac Paper canvas.",
+      "Do pin each screen's primary action full width in the sticky bottom action bar.",
+      "Do keep status color semantic: green saved, amber needs review, red errors.",
+      "Do use tabular numerals for any count.",
+      "Do use the 10px radius for controls and 12px for cards."
+    ],
+    "donts": [
+      "Don't add box-shadows to cards, buttons, or bars; the system is flat.",
+      "Don't introduce a second accent hue alongside ube.",
+      "Don't use green, amber, or red decoratively.",
+      "Don't set labels or headings in uppercase or letter-spaced small text.",
+      "Don't treat the current wordmark mark as final brand art; it is a placeholder until the real assets arrive."
+    ]
+  }
+}

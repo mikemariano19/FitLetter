@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+/* Pastel Ube on white. Ube-tinted neutrals, one deep ube for actions. */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --color-ube-50: #f7f3fc;
+  --color-ube-100: #eee6f8;
+  --color-ube-200: #dccdf0;
+  --color-ube-300: #c2a9e2;
+  --color-ube-500: #8061bb;
+  --color-ube-600: #6a47a6;
+  --color-ube-700: #573a8c;
+  --color-ube-800: #452e70;
+
+  --color-ink: #1f1830;
+  --color-muted: #5d546e;
+  --color-subtle: #6b6280;
+  --color-line: #e7e1ef;
+  --color-canvas: #fbfafd;
+
+  --color-ok: #1e7a4f;
+  --color-ok-bg: #e6f4ec;
+  --color-warn: #7a5200;
+  --color-warn-bg: #fff3d6;
+  --color-bad: #b42318;
+  --color-bad-bg: #fdecea;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-canvas text-ink font-sans text-[15px] leading-normal;
+  }
+  ::selection {
+    background: var(--color-ube-200);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ube-600);
+    outline-offset: 2px;
+  }
+  input,
+  textarea {
+    caret-color: var(--color-ube-600);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-ube-200) transparent;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* The one authored moment: each screen settles in from a slight lift. */
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.screen-in {
+  animation: screen-in 260ms var(--ease-out-expo) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen-in {
+    animation: none;
+  }
+  * {
+    transition-duration: 0ms !important;
+  }
+}

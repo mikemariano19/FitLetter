@@ -1,0 +1,11 @@
+{
+  "name": "letterfit",
+  "private": true,
+  "workspaces": ["backend", "extension"],
+  "scripts": {
+    "dev:backend": "npm run dev -w backend",
+    "dev:extension": "npm run dev -w extension",
+    "build": "npm run build -w backend && npm run build -w extension",
+    "typecheck": "npm run typecheck -w backend && npm run typecheck -w extension"
+  }
+}

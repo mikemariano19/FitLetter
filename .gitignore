@@ -1,0 +1,13 @@
+node_modules/
+.next/
+dist/
+*.zip
+*.crx
+*.pem
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+.playwright-mcp/
+.impeccable/build/

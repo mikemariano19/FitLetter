@@ -1,0 +1,125 @@
+import { Loader2 } from "lucide-react";
+import { forwardRef, useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
+
+type Variant = "primary" | "secondary" | "ghost" | "danger";
+
+const variants: Record<Variant, string> = {
+  primary: "bg-ube-600 text-white hover:bg-ube-700 disabled:bg-ube-300",
+  secondary: "bg-white text-ink border border-line hover:border-ube-300 hover:bg-ube-50 disabled:text-subtle",
+  ghost: "text-ube-700 hover:bg-ube-50 disabled:text-subtle",
+  danger: "bg-white text-bad border border-bad/40 hover:bg-bad-bg disabled:opacity-60",
+};
+
+export function Button({
+  variant = "primary",
+  loading = false,
+  block = false,
+  className = "",
+  children,
+  disabled,
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; loading?: boolean; block?: boolean }) {
+  return (
+    <button
+      {...rest}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] px-4 text-[15px] font-semibold transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100 ${variants[variant]} ${block ? "w-full" : ""} ${className}`}
+    >
+      {loading && <Loader2 aria-hidden className="size-4 animate-spin" />}
+      {children}
+    </button>
+  );
+}
+
+export function IconButton({
+  label,
+  children,
+  className = "",
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+  return (
+    <button
+      {...rest}
+      aria-label={label}
+      title={label}
+      className={`inline-grid size-11 shrink-0 place-items-center rounded-[10px] text-muted transition-[background-color,color,transform] duration-150 ease-out hover:bg-ube-50 hover:text-ube-700 active:scale-[0.94] ${className}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+const fieldClass =
+  "w-full rounded-[10px] border border-line bg-white px-3 text-[15px] text-ink placeholder:text-subtle transition-colors duration-150 hover:border-ube-300 focus:border-ube-600 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-ube-200";
+
+export const TextField = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string }>(
+  function TextField({ label, hint, className = "", ...rest }, ref) {
+    const id = useId();
+    return (
+      <div className={className}>
+        <label htmlFor={id} className="mb-1 block text-[13px] font-medium text-muted">
+          {label}
+        </label>
+        <input ref={ref} id={id} {...rest} className={`${fieldClass} min-h-11`} />
+        {hint && <p className="mt-1 text-[13px] text-subtle">{hint}</p>}
+      </div>
+    );
+  },
+);
+
+export function TextArea({
+  label,
+  hint,
+  className = "",
+  ...rest
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; hint?: string }) {
+  const id = useId();
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="mb-1 block text-[13px] font-medium text-muted">
+        {label}
+      </label>
+      <textarea id={id} {...rest} className={`${fieldClass} min-h-24 py-2.5 leading-relaxed`} />
+      {hint && <p className="mt-1 text-[13px] text-subtle">{hint}</p>}
+    </div>
+  );
+}
+
+export function Banner({ tone = "bad", children }: { tone?: "bad" | "warn" | "ok" | "info"; children: ReactNode }) {
+  const tones = {
+    bad: "bg-bad-bg text-bad",
+    warn: "bg-warn-bg text-warn",
+    ok: "bg-ok-bg text-ok",
+    info: "bg-ube-50 text-ube-800",
+  };
+  return (
+    <div role={tone === "bad" ? "alert" : "status"} className={`rounded-[10px] px-3 py-2.5 text-[14px] leading-snug ${tones[tone]}`}>
+      {children}
+    </div>
+  );
+}
+
+export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <section className={`rounded-xl border border-line bg-white ${className}`}>{children}</section>;
+}
+
+/** Bottom action bar that stays put while the screen scrolls. */
+export function ActionBar({ children }: { children: ReactNode }) {
+  return (
+    <div className="sticky bottom-0 z-10 mt-auto border-t border-line bg-white/95 px-4 py-3 backdrop-blur-sm">{children}</div>
+  );
+}
+
+export function Screen({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <main className={`screen-in flex flex-1 flex-col ${className}`}>{children}</main>;
+}
+
+export function ScreenHeading({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="px-4 pt-5 pb-4">
+      <h1 className="text-[22px] leading-tight font-bold tracking-[-0.01em] text-balance">{title}</h1>
+      {children && <p className="mt-1.5 text-[15px] text-muted text-pretty">{children}</p>}
+    </div>
+  );
+}
