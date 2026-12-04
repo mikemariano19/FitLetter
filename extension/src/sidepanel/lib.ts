@@ -1,4 +1,4 @@
-import type { ParsedResume, Usage } from "../lib/types";
+import type { ApplicationStatus, ParsedResume, Usage } from "../lib/types";
 
 /** Human name for a resume source id (FR-9, FR-12). */
 export function sourceLabel(resume: ParsedResume, id: string): string {
@@ -42,4 +42,27 @@ export function highlightRuns(text: string, phrases: { text: string; source: str
   }
   if (pos < text.length) runs.push({ text: text.slice(pos) });
   return runs;
+}
+
+
+/** FR-17 statuses. Rejected stays neutral: red is reserved for errors. */
+export const STATUSES: { id: ApplicationStatus; label: string; badge: string }[] = [
+  { id: "drafted", label: "Drafted", badge: "border border-line bg-canvas text-muted" },
+  { id: "applied", label: "Applied", badge: "bg-ube-50 text-ube-700" },
+  { id: "interview", label: "Interview", badge: "bg-ube-100 text-ube-800" },
+  { id: "offer", label: "Offer", badge: "bg-ok-bg text-ok" },
+  { id: "rejected", label: "Rejected", badge: "border border-line bg-white text-subtle" },
+];
+export const statusMeta = (s: ApplicationStatus) => STATUSES.find((x) => x.id === s) ?? STATUSES[0];
+
+/** "Dec 5", or "Dec 5, 2025" outside the current year. Manila time. */
+export function shortDate(iso: string, now = new Date()): string {
+  const d = new Date(iso);
+  const sameYear = d.getFullYear() === now.getFullYear();
+  return d.toLocaleDateString("en-PH", { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }), timeZone: "Asia/Manila" });
+}
+
+/** "January 1": the day free uses come back. resetsAt is the UTC instant of Manila midnight. */
+export function resetDay(resetsAt: string): string {
+  return new Date(resetsAt).toLocaleDateString("en-PH", { month: "long", day: "numeric", timeZone: "Asia/Manila" });
 }

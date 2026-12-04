@@ -16,10 +16,12 @@ function formatDate(iso: string) {
 /** FR-3, FR-21. Billing management arrives with milestone 4. */
 export function Settings({
   user,
+  onUpgrade,
   onSignOut,
   onDeleteAccount,
 }: {
   user: User;
+  onUpgrade: () => void;
   onSignOut: () => void;
   onDeleteAccount: () => Promise<void>;
 }) {
@@ -67,7 +69,12 @@ export function Settings({
             </div>
           )}
           {user.plan === "free" && (
-            <p className="mt-2 text-[14px] text-muted">10 job checks and 5 cover letters a month. Pro plans are coming soon.</p>
+            <>
+              <p className="mt-2 text-[14px] text-muted">10 job checks and 5 cover letters a month, Professional tone, 25 tracked jobs.</p>
+              <Button block className="mt-3" onClick={onUpgrade}>
+                See Pro plans
+              </Button>
+            </>
           )}
         </Card>
 

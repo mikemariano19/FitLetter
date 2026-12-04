@@ -1,4 +1,4 @@
-import type { AnalysisDoc, DraftDoc, JobPostDoc } from "./db";
+import type { AnalysisDoc, ApplicationDoc, DraftDoc, JobPostDoc } from "./db";
 
 export function publicJob(j: JobPostDoc) {
   return {
@@ -37,5 +37,19 @@ export function publicDraft(d: DraftDoc) {
     warning: d.warning,
     version: d.version,
     createdAt: d.createdAt.toISOString(),
+  };
+}
+
+export function publicApplication(a: ApplicationDoc, job: JobPostDoc | null) {
+  return {
+    id: a._id.toHexString(),
+    status: a.status,
+    notes: a.notes,
+    appliedAt: a.appliedAt?.toISOString() ?? null,
+    createdAt: a.createdAt.toISOString(),
+    updatedAt: a.updatedAt.toISOString(),
+    job: job
+      ? { id: job._id.toHexString(), site: job.site, url: job.url, title: job.title, company: job.company, location: job.location }
+      : null,
   };
 }

@@ -3,11 +3,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, getToken } from "../lib/api";
 import { signOut } from "../lib/auth";
 import { onActiveTabChange, readActiveJob, type ActiveJob } from "../lib/job";
-import type { Analysis, Draft, JobPost, ParsedResume, PlanLimits, Resume, Tone, Usage, User } from "../lib/types";
+import type { Analysis, Application, ApplicationStatus, Draft, JobPost, PaidPlan, ParsedResume, PlanLimits, Resume, Tone, Usage, User } from "../lib/types";
 import { Progress } from "./components/Progress";
 import { TopBar } from "./components/TopBar";
 import { Banner, Button, Screen } from "./components/ui";
 import { usageLine } from "./lib";
+import { ApplicationView } from "./screens/ApplicationView";
 import { DraftView } from "./screens/DraftView";
 import { Home } from "./screens/Home";
 import { Match } from "./screens/Match";
@@ -16,6 +17,8 @@ import { PasteJob } from "./screens/PasteJob";
 import { Review } from "./screens/Review";
 import { Settings } from "./screens/Settings";
 import { SignIn } from "./screens/SignIn";
+import { Tracker } from "./screens/Tracker";
+import { Upgrade, type UpgradeReason } from "./screens/Upgrade";
 import { Upload } from "./screens/Upload";
 
 type View =
@@ -30,7 +33,10 @@ type View =
   | { name: "paste"; error: string | null }
   | { name: "checking"; title: string | null }
   | { name: "match" }
-  | { name: "draft" };
+  | { name: "draft" }
+  | { name: "tracker" }
+  | { name: "application"; id: string }
+  | { name: "upgrade"; reason: UpgradeReason; from: View };
 
 const message = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback);
 
@@ -52,6 +58,18 @@ export function App() {
   const [drafting, setDrafting] = useState(false);
   const [draftError, setDraftError] = useState<string | null>(null);
   const draftReq = useRef(0);
+
+  // Tracker state (FR-16 to FR-18)
+  const [applications, setApplications] = useState<Application[] | null>(null);
+  const [trackerLimit, setTrackerLimit] = useState<number | null>(null);
+  const [trackerError, setTrackerError] = useState<string | null>(null);
+  const [trackerNote, setTrackerNote] = useState<"saving" | "saved" | "full" | "error" | null>(null);
+  const [letterText, setLetterText] = useState<string | null>(null);
+  const [appError, setAppError] = useState<string | null>(null);
+
+  // Upgrade (FR-20, section 5.4)
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   const loadSignedIn = useCallback(async () => {
     const me = await api.me();
@@ -139,6 +157,9 @@ export function App() {
       setDraftError(null);
       setView({ name: "match" });
     } catch (err) {
+      if (err instanceof ApiError && err.code === "limit_reached") {
+        return upgrade("checks", from === "paste" ? { name: "paste", error: null } : { name: "home" });
+      }
       const msg = message(err, "We couldn't check this job. Please try again.");
       if (from === "paste") setView({ name: "paste", error: msg });
       else {
@@ -154,6 +175,7 @@ export function App() {
     setTone(nextTone);
     setDrafting(true);
     setDraftError(null);
+    setTrackerNote(null);
     setView({ name: "draft" });
     try {
       const res = await api.draft(analysis.id, nextTone);
@@ -162,9 +184,93 @@ export function App() {
       setUsage(res.usage);
     } catch (err) {
       if (req !== draftReq.current) return;
+      if (err instanceof ApiError && (err.code === "limit_reached" || err.code === "tone_locked")) {
+        return upgrade(err.code === "tone_locked" ? "tone" : "drafts", draft ? { name: "draft" } : { name: "match" });
+      }
       setDraftError(message(err, "We couldn't write the letter. Please try again."));
     } finally {
       if (req === draftReq.current) setDrafting(false);
+    }
+  }
+
+  function upgrade(reason: UpgradeReason, from: View = view) {
+    setCheckoutError(null);
+    setView({ name: "upgrade", reason, from });
+  }
+
+  async function startCheckout(plan: PaidPlan) {
+    setCheckoutBusy(true);
+    setCheckoutError(null);
+    try {
+      const { url } = await api.startCheckout(plan);
+      await chrome.tabs.create({ url });
+    } catch (err) {
+      setCheckoutError(message(err, "We couldn't open the payment page. Please try again."));
+    } finally {
+      setCheckoutBusy(false);
+    }
+  }
+
+  const loadTracker = useCallback(async () => {
+    setTrackerError(null);
+    try {
+      const res = await api.listApplications();
+      setApplications(res.applications);
+      setTrackerLimit(res.limit);
+    } catch (err) {
+      setTrackerError(message(err, "We couldn't load your applications. Please try again."));
+    }
+  }, []);
+  const onTrackerView = view.name === "tracker";
+  useEffect(() => {
+    if (onTrackerView) void loadTracker();
+  }, [onTrackerView, loadTracker]);
+
+  /** FR-16: the copy already happened; saving to the tracker never blocks it. */
+  async function saveToTracker(text: string) {
+    if (!draft) return;
+    setTrackerNote("saving");
+    try {
+      await api.saveApplication(draft.id, text);
+      setTrackerNote("saved");
+    } catch (err) {
+      setTrackerNote(err instanceof ApiError && err.code === "tracker_full" ? "full" : "error");
+    }
+  }
+
+  async function openApplication(a: Application) {
+    setAppError(null);
+    setLetterText(null);
+    setView({ name: "application", id: a.id });
+    try {
+      const res = await api.getApplication(a.id);
+      setApplications((rows) => rows?.map((r) => (r.id === a.id ? res.application : r)) ?? rows);
+      setLetterText(res.letterText);
+    } catch (err) {
+      setAppError(message(err, "We couldn't load this application. Please try again."));
+    }
+  }
+
+  async function patchApplication(id: string, patch: { status?: ApplicationStatus; notes?: string }) {
+    setAppError(null);
+    try {
+      const { application } = await api.updateApplication(id, patch);
+      setApplications((rows) => rows?.map((r) => (r.id === id ? application : r)) ?? rows);
+    } catch (err) {
+      setAppError(message(err, "We couldn't save that change. Please try again."));
+      throw err;
+    }
+  }
+
+  async function removeApplication(id: string) {
+    setAppError(null);
+    try {
+      await api.deleteApplication(id);
+      setApplications((rows) => rows?.filter((r) => r.id !== id) ?? rows);
+      setView({ name: "tracker" });
+    } catch (err) {
+      setAppError(message(err, "We couldn't remove it. Please try again."));
+      throw err;
     }
   }
 
@@ -175,6 +281,7 @@ export function App() {
     setJob(null);
     setAnalysis(null);
     setDraft(null);
+    setApplications(null);
     setView({ name: "signIn" });
   }
 
@@ -185,7 +292,14 @@ export function App() {
       case "settings":
       case "paste":
       case "match":
+      case "tracker":
         return goHome;
+      case "application":
+        return () => setView({ name: "tracker" });
+      case "upgrade": {
+        const from = view.from;
+        return () => setView(from);
+      }
       case "review":
         return resume?.reviewed ? goHome : undefined;
       case "upload":
@@ -200,11 +314,19 @@ export function App() {
   const checksLine = usageLine(usage, "checks", limits?.matchChecks ?? null);
   const draftsLine = usageLine(usage, "drafts", limits?.drafts ?? null);
   const busyView = view.name === "parsing" || view.name === "checking";
+  const onboarding = ["loading", "offline", "signIn", "upload", "review"].includes(view.name);
+  const inApp = !!user && !!resume?.reviewed && !busyView && !onboarding;
+  const usageViews = ["home", "paste", "match", "draft", "tracker", "application"];
 
   return (
     <div className="flex min-h-screen flex-col overflow-clip">
       <TopBar
         user={user}
+        usage={usage}
+        limits={limits}
+        showUsage={inApp && usageViews.includes(view.name)}
+        onTracker={inApp && view.name !== "tracker" ? () => setView({ name: "tracker" }) : undefined}
+        onUpgrade={inApp && view.name !== "upgrade" ? () => upgrade("browse") : undefined}
         onBack={back}
         onSettings={user && view.name !== "settings" && !busyView ? () => setView({ name: "settings" }) : undefined}
       />
@@ -275,14 +397,51 @@ export function App() {
           usage={draftsLine}
           onTone={(t) => void writeDraft(t)}
           onRegenerate={() => void writeDraft(tone)}
-          onCopied={() => {
-            /* FR-16 (save to tracker as Drafted) arrives with the tracker in milestone 3. */
-          }}
+          onCopied={(text) => void saveToTracker(text)}
+          tracker={trackerNote}
+          onOpenTracker={() => setView({ name: "tracker" })}
+          onUpgrade={() => upgrade("tone")}
+        />
+      )}
+      {view.name === "tracker" && (
+        <Tracker
+          applications={applications}
+          limit={trackerLimit}
+          error={trackerError}
+          onOpen={(a) => void openApplication(a)}
+          onRetry={() => void loadTracker()}
+          onUpgrade={() => upgrade("tracker")}
+        />
+      )}
+      {view.name === "application" &&
+        (() => {
+          const a = applications?.find((r) => r.id === view.id);
+          return a ? (
+            <ApplicationView
+              key={a.id}
+              application={a}
+              letterText={letterText}
+              error={appError}
+              onStatus={(status) => patchApplication(a.id, { status })}
+              onSaveNotes={(notes) => patchApplication(a.id, { notes })}
+              onRemove={() => removeApplication(a.id)}
+            />
+          ) : null;
+        })()}
+      {view.name === "upgrade" && (
+        <Upgrade
+          reason={view.reason}
+          limits={limits}
+          usage={usage}
+          error={checkoutError}
+          busy={checkoutBusy}
+          onContinue={(plan) => void startCheckout(plan)}
         />
       )}
       {view.name === "settings" && user && (
         <Settings
           user={user}
+          onUpgrade={() => upgrade("browse")}
           onSignOut={() => void doSignOut()}
           onDeleteAccount={async () => {
             await api.deleteAccount();

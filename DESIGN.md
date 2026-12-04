@@ -277,6 +277,9 @@ Calm and solid; one weight of press feedback for all.
 ### Chips and Pills
 - **Count / plan pill:** Ube Wash fill, Pressed Ube 13px semibold text, fully round.
 - **Status pill:** status-bg fill, status text color, 12px semibold, 14px leading icon, fully round.
+- **Application status pill:** 12px semibold, fully round. Drafted is a Hairline outline on Canvas in Muted; Applied is Ube Wash with Pressed Ube; Interview is Ube Veil with Midnight Ube; Offer uses the ok pair; Rejected is a Hairline outline in Subtle. Rejected is never red: red reports errors, and a rejection is not one.
+- **Filter chip:** 36px visible pill inside a 44px hit area, Hairline border on white, 14px medium Muted label with a Subtle tabular count. Selected: Ube Veil fill, Ube 300 border, Midnight Ube text. Chip rows scroll sideways with the scrollbar hidden.
+- **Selection (status choices, plan cards):** selected items use an ube wash with an Ube 300 border, never a Deep Ube fill (The One Deep Ube Rule).
 - **Skill chip:** Ube Wash fill, Ube Veil border, Midnight Ube 14px text, fully round, with a round 36px remove button (hit area extended beyond the visible circle).
 
 ### Cards / Containers

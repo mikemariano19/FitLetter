@@ -79,6 +79,7 @@ export interface PlanLimits extends Limits {
   matchChecks: number | null;
   drafts: number | null;
   tones: Tone[];
+  trackerEntries: number | null;
 }
 
 export interface JobPost {
@@ -128,3 +129,17 @@ export interface Draft {
   version: number;
   createdAt: string;
 }
+
+export type ApplicationStatus = "drafted" | "applied" | "interview" | "offer" | "rejected";
+
+export interface Application {
+  id: string;
+  status: ApplicationStatus;
+  notes: string;
+  appliedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  job: Pick<JobPost, "id" | "site" | "url" | "title" | "company" | "location"> | null;
+}
+
+export type PaidPlan = Exclude<Plan, "free">;

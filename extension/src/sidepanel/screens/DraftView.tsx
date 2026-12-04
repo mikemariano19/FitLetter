@@ -22,6 +22,9 @@ export function DraftView({
   onTone,
   onRegenerate,
   onCopied,
+  tracker,
+  onOpenTracker,
+  onUpgrade,
 }: {
   draft: Draft | null;
   resume: ParsedResume;
@@ -32,7 +35,11 @@ export function DraftView({
   usage: string | null;
   onTone: (t: Tone) => void;
   onRegenerate: () => void;
-  onCopied: () => void;
+  /** FR-16: copying saves the job to the tracker. */
+  onCopied: (text: string) => void;
+  tracker: "saving" | "saved" | "full" | "error" | null;
+  onOpenTracker: () => void;
+  onUpgrade: () => void;
 }) {
   const [text, setText] = useState(draft?.text ?? "");
   const [editing, setEditing] = useState(false);
@@ -49,7 +56,7 @@ export function DraftView({
   async function copy() {
     await navigator.clipboard.writeText(text);
     setCopied(true);
-    onCopied();
+    onCopied(text);
     window.clearTimeout(copyTimer.current);
     copyTimer.current = window.setTimeout(() => setCopied(false), 2000);
   }
@@ -89,7 +96,12 @@ export function DraftView({
         </div>
         {lockedNote && (
           <div className="mt-3">
-            <Banner tone="info">Friendly and Concise tones come with Pro. Your free letters use the Professional tone.</Banner>
+            <Banner tone="info">
+              Friendly and Concise tones come with Pro. Your free letters use the Professional tone.{" "}
+              <button type="button" onClick={onUpgrade} className="font-semibold underline underline-offset-2">
+                See Pro plans
+              </button>
+            </Banner>
           </div>
         )}
       </div>
@@ -171,7 +183,27 @@ export function DraftView({
           </Button>
         </div>
         <p className="mt-2 text-center text-[13px] text-subtle" aria-live="polite">
-          {copied ? "Paste it into the job site yourself. We never submit for you." : usage ?? "Paste it into the job site yourself. We never submit for you."}
+          {tracker === "saved" ? (
+            <>
+              Copied and saved to your tracker.{" "}
+              <button type="button" onClick={onOpenTracker} className="relative font-semibold text-ube-700 underline underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-3">
+                View
+              </button>
+            </>
+          ) : tracker === "full" ? (
+            <>
+              Copied. Your tracker is full, so this job wasn&apos;t saved.{" "}
+              <button type="button" onClick={onUpgrade} className="relative font-semibold text-ube-700 underline underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-3">
+                See Pro
+              </button>
+            </>
+          ) : tracker === "error" ? (
+            "Copied. We couldn’t save it to your tracker this time."
+          ) : copied ? (
+            "Paste it into the job site yourself. We never submit for you."
+          ) : (
+            (usage ?? "Paste it into the job site yourself. We never submit for you.")
+          )}
         </p>
       </ActionBar>
     </Screen>

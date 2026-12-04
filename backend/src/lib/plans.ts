@@ -14,6 +14,8 @@ export function limitsFor(user: Pick<UserDoc, "plan" | "planStatus">) {
     matchChecks: paid ? null : 10,
     drafts: paid ? null : 5,
     aiActions: paid ? 300 : null,
+    /** null = unlimited tracker rows. */
+    trackerEntries: paid ? null : 25,
     tones: (paid ? ["professional", "friendly", "concise"] : ["professional"]) as Tone[],
   };
 }

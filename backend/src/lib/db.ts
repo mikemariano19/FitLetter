@@ -103,6 +103,23 @@ export interface UsageDoc {
   updatedAt: Date;
 }
 
+export type ApplicationStatus = "drafted" | "applied" | "interview" | "offer" | "rejected";
+
+/** FR-16 to FR-18: one tracker row per job post. */
+export interface ApplicationDoc {
+  _id: ObjectId;
+  userId: ObjectId;
+  jobPostId: ObjectId;
+  draftId: ObjectId | null;
+  /** The letter exactly as the user copied it, edits included. */
+  letterText: string;
+  status: ApplicationStatus;
+  notes: string;
+  appliedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 interface Collections {
   users: Collection<UserDoc>;
   resumes: Collection<ResumeDoc>;
@@ -111,6 +128,7 @@ interface Collections {
   analyses: Collection<AnalysisDoc>;
   drafts: Collection<DraftDoc>;
   usage: Collection<UsageDoc>;
+  applications: Collection<ApplicationDoc>;
 }
 
 const globalForMongo = globalThis as unknown as { _letterfitMongo?: Promise<Db> };
@@ -130,6 +148,8 @@ async function connect(): Promise<Db> {
     db.collection("analyses").createIndex({ resumeId: 1, jobPostId: 1 }, { unique: true }),
     db.collection("drafts").createIndex({ analysisId: 1, version: -1 }),
     db.collection("usage").createIndex({ userId: 1, periodStart: 1 }, { unique: true }),
+    db.collection("applications").createIndex({ userId: 1, jobPostId: 1 }, { unique: true }),
+    db.collection("applications").createIndex({ userId: 1, updatedAt: -1 }),
   ]);
   return db;
 }
@@ -152,5 +172,6 @@ export async function collections(): Promise<Collections> {
     analyses: db.collection<AnalysisDoc>("analyses"),
     drafts: db.collection<DraftDoc>("drafts"),
     usage: db.collection<UsageDoc>("usage"),
+    applications: db.collection<ApplicationDoc>("applications"),
   };
 }

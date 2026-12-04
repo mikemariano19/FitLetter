@@ -1,4 +1,4 @@
-import type { Analysis, Draft, JobPost, Limits, PlanLimits, Resume, Tone, Usage, User } from "./types";
+import type { Analysis, Application, ApplicationStatus, Draft, JobPost, Limits, PaidPlan, PlanLimits, Resume, Tone, Usage, User } from "./types";
 import type { PageJob } from "../content/parsers";
 
 const BASE = import.meta.env.VITE_API_URL?.replace(/\/$/, "") ?? "http://localhost:3000";
@@ -80,4 +80,16 @@ export const api = {
     }),
   draft: (analysisId: string, tone: Tone) =>
     request<{ draft: Draft; usage: Usage }>("/api/drafts", { method: "POST", body: JSON.stringify({ analysisId, tone }) }),
+  listApplications: () => request<{ applications: Application[]; limit: number | null }>("/api/applications"),
+  saveApplication: (draftId: string, letterText: string) =>
+    request<{ application: Application; created: boolean }>("/api/applications", {
+      method: "POST",
+      body: JSON.stringify({ draftId, letterText }),
+    }),
+  getApplication: (id: string) => request<{ application: Application; letterText: string }>(`/api/applications/${id}`),
+  updateApplication: (id: string, patch: { status?: ApplicationStatus; notes?: string }) =>
+    request<{ application: Application }>(`/api/applications/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
+  deleteApplication: (id: string) => request<void>(`/api/applications/${id}`, { method: "DELETE" }),
+  startCheckout: (plan: PaidPlan) =>
+    request<{ url: string }>("/api/billing/checkout", { method: "POST", body: JSON.stringify({ plan }) }),
 };

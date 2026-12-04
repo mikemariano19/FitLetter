@@ -134,3 +134,26 @@ export const WrittenLetterSchema = z.object({
   highlights: z.array(z.object({ text: z.string(), source: z.string() })),
 });
 export type WrittenLetter = z.infer<typeof WrittenLetterSchema>;
+
+// ── Tracker (FR-16 to FR-18) ────────────────────────────────────────────────
+export const APPLICATION_STATUSES = ["drafted", "applied", "interview", "offer", "rejected"] as const;
+
+const objectId = z.string().regex(/^[a-f0-9]{24}$/i, "Invalid id.");
+
+/** FR-16: sent when the user copies a letter. */
+export const ApplicationCreateSchema = z.object({
+  draftId: objectId,
+  letterText: z.string().trim().min(1).max(20_000),
+});
+
+/** FR-17: status and notes. */
+export const ApplicationPatchSchema = z
+  .object({
+    status: z.enum(APPLICATION_STATUSES).optional(),
+    notes: z.string().max(2_000).optional(),
+  })
+  .refine((p) => p.status !== undefined || p.notes !== undefined, "Nothing to update.");
+
+// ── Billing (section 5.4) ───────────────────────────────────────────────────
+export const PAID_PLANS = ["pro_monthly", "pro_yearly", "pass"] as const;
+export const CheckoutSchema = z.object({ plan: z.enum(PAID_PLANS) });

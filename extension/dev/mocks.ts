@@ -1,5 +1,6 @@
 // Dev-only preview: fakes chrome.* and the backend so screens render in a normal tab.
 // Open /dev/preview.html?state=signin|pending|upload|parsing|review|home|settings|empty|job|match|draft|nojob
+//   |tracker|trackerempty|trackerfull|application|upgrade|outofchecks|copied
 import type { Resume, User } from "../src/lib/types";
 
 const state = new URLSearchParams(location.search).get("state") ?? "home";
@@ -22,6 +23,7 @@ if (state === "pending") {
     sendMessage: async () => (state === "nojob" ? undefined : { job: pageJob }),
     onActivated: { addListener() {}, removeListener() {} },
     onUpdated: { addListener() {}, removeListener() {} },
+    create: async () => ({}),
   },
   identity: {
     getAuthToken: async () => ({ token: "g" }),
@@ -109,8 +111,20 @@ I'm available to work US Eastern hours full time. I'd be glad to talk about how 
 Sincerely,
 Maria Santos`,
 };
-const usage = { matchChecksLeft: 7, draftsLeft: 4, resetsAt: "2026-12-31T16:00:00Z" };
-const limits = { resumeVersions: 1, matchChecks: 10, drafts: 5, aiActions: null, tones: ["professional"] };
+const usage = { matchChecksLeft: state === "outofchecks" ? 0 : 7, draftsLeft: 4, resetsAt: "2026-12-31T16:00:00Z" };
+const limits = { resumeVersions: 1, matchChecks: 10, drafts: 5, aiActions: null, tones: ["professional"], trackerEntries: 25 };
+
+const job = (id: string, title: string, company: string | null, site = "onlinejobs") => ({
+  id, site, url: site === "pasted" ? null : `https://www.onlinejobs.ph/jobseekers/job/${id}`, title, company, location: "Remote",
+});
+const applications = state === "trackerempty" ? [] : [
+  { id: "ap1", status: "drafted", notes: "", appliedAt: null, createdAt: "2026-12-05T02:00:00Z", updatedAt: "2026-12-05T02:00:00Z", job: job("j1", pageJob.title, "Hearth & Home Goods") },
+  { id: "ap2", status: "interview", notes: "Video call with Sarah (ops lead) on Tue Dec 9, 9 PM Manila time. Prepare Zendesk macros example.", appliedAt: "2026-11-28T03:00:00Z", createdAt: "2026-11-27T03:00:00Z", updatedAt: "2026-12-03T03:00:00Z", job: job("j2", "Executive Assistant to a Real Estate Broker (Part-time, Flexible Hours)", "Coastline Realty Group") },
+  { id: "ap3", status: "applied", notes: "", appliedAt: "2026-12-02T03:00:00Z", createdAt: "2026-12-01T03:00:00Z", updatedAt: "2026-12-02T03:00:00Z", job: job("j3", "Shopee and Lazada Store Assistant", null, "pasted") },
+  { id: "ap4", status: "rejected", notes: "", appliedAt: "2026-11-20T03:00:00Z", createdAt: "2026-11-19T03:00:00Z", updatedAt: "2026-11-30T03:00:00Z", job: job("j4", "Customer Support Specialist", "Brightdesk") },
+  { id: "ap5", status: "offer", notes: "", appliedAt: "2026-11-10T03:00:00Z", createdAt: "2026-11-09T03:00:00Z", updatedAt: "2026-12-04T03:00:00Z", job: job("j5", "Data Entry and Bookkeeping VA", "Ledgerly") },
+];
+if (state === "trackerfull") for (let i = 6; i <= 25; i++) applications.push({ ...applications[3], id: `ap${i}`, job: job(`j${i}`, `Virtual Assistant role ${i}`, "Sample Co") });
 
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "content-type": "application/json" } });
 
@@ -124,7 +138,20 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   if (url.includes("/api/auth/email/poll")) return json({ status: "pending" });
   if (url.includes("/api/resumes/") && method === "PATCH") return json({ resume: { ...resume, reviewed: true } });
   if (url.endsWith("/api/jobs")) return json({ job: jobPost });
+  if (url.endsWith("/api/analyses") && state === "outofchecks") return json({ error: { code: "limit_reached", message: "out" } }, 403);
   if (url.endsWith("/api/analyses")) return json({ analysis, usage, cached: false });
+  if (url.endsWith("/api/applications") && method === "GET") return json({ applications, limit: 25 });
+  if (url.endsWith("/api/applications") && method === "POST")
+    return state === "trackerfull" ? json({ error: { code: "tracker_full", message: "full" } }, 403) : json({ application: applications[0], created: true }, 201);
+  if (url.includes("/api/applications/") && method === "GET") return json({ application: applications.find((a) => url.endsWith(a.id)), letterText: draft.text });
+  if (url.includes("/api/applications/") && method === "PATCH") {
+    const a = applications.find((x) => url.endsWith(x.id))!;
+    Object.assign(a, JSON.parse(String(init?.body)), { updatedAt: new Date().toISOString() });
+    if (a.status !== "drafted" && !a.appliedAt) a.appliedAt = new Date().toISOString();
+    return json({ application: a });
+  }
+  if (url.endsWith("/api/billing/checkout"))
+    return json({ error: { code: "billing_unavailable", message: "Upgrades aren't open yet. Your free uses come back on the 1st of each month." } }, 503);
   if (url.endsWith("/api/drafts")) return state === "drafting" ? new Promise<Response>(() => {}) : json({ draft, usage: { ...usage, draftsLeft: 3 } });
   return json({ ok: true });
 };
@@ -149,9 +176,35 @@ async function clickWhenReady(name: RegExp) {
     await new Promise((r) => setTimeout(r, 100));
   }
 }
-if (state === "match" || state === "draft" || state === "drafting") {
+if (["match", "draft", "drafting", "copied", "outofchecks", "trackerfull"].includes(state)) {
   void (async () => {
     await clickWhenReady(/Check my fit/);
-    if (state !== "match") await clickWhenReady(/Write my cover letter/);
+    if (["match", "outofchecks"].includes(state)) return;
+    await clickWhenReady(/Write my cover letter/);
+    if (state === "copied" || state === "trackerfull") {
+      Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => {} } });
+      for (let i = 0; i < 50; i++) {
+        const b = [...document.querySelectorAll("button")].find((x) => /Copy letter/.test(x.textContent ?? ""));
+        if (b && !b.disabled) {
+          b.click();
+          break;
+        }
+        await new Promise((r) => setTimeout(r, 100));
+      }
+    }
   })();
 }
+async function clickLabel(label: string) {
+  for (let i = 0; i < 50; i++) {
+    const b = document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+    if (b) return b.click();
+    await new Promise((r) => setTimeout(r, 100));
+  }
+}
+if (["tracker", "trackerempty", "application"].includes(state)) {
+  void (async () => {
+    await clickLabel("Your applications");
+    if (state === "application") await clickWhenReady(/Executive Assistant/);
+  })();
+}
+if (state === "upgrade") void clickLabel("Free plan. See Pro plans");
