@@ -1,6 +1,6 @@
 import { MongoClient, type Collection, type Db, type ObjectId } from "mongodb";
 import { env } from "./env";
-import type { GapItem, MetItem, ParsedResume, Tone } from "./schemas";
+import type { GapItem, MetItem, ParsedResume, Tone, Tweak } from "./schemas";
 
 export type Plan = "free" | "pro_monthly" | "pro_yearly" | "pass";
 export type PlanStatus = "active" | "past_due" | "canceled" | "expired";
@@ -85,6 +85,8 @@ export interface AnalysisDoc {
   score: number;
   met: MetItem[];
   gaps: GapItem[];
+  /** FR-15: generated on request, for this resume version and job. */
+  tweaks?: Tweak[] | null;
   createdAt: Date;
   updatedAt: Date;
 }

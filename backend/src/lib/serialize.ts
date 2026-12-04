@@ -22,6 +22,7 @@ export function publicAnalysis(a: AnalysisDoc) {
     score: a.score,
     met: a.met,
     gaps: a.gaps,
+    tweaks: a.tweaks ?? null,
     createdAt: a.createdAt.toISOString(),
   };
 }

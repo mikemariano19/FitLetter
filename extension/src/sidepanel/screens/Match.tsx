@@ -1,7 +1,7 @@
-import { CircleCheck, CircleDashed, CircleMinus } from "lucide-react";
-import type { Analysis, JobPost, ParsedResume } from "../../lib/types";
+import { CircleCheck, CircleDashed, CircleMinus, Lock, Sparkles } from "lucide-react";
+import type { Analysis, JobPost, ParsedResume, Tweak } from "../../lib/types";
 import { plural, sourceLabel } from "../lib";
-import { ActionBar, Button, Card, Screen } from "../components/ui";
+import { ActionBar, Banner, Button, Card, Screen } from "../components/ui";
 
 function verdict(score: number) {
   if (score >= 75) return { label: "Strong fit", tone: "text-ok", bar: "bg-ok" };
@@ -14,14 +14,29 @@ export function Match({
   job,
   analysis,
   resume,
+  resumeLabel,
   usage,
   onWrite,
+  paid,
+  tweaksBusy,
+  tweaksError,
+  onTweaks,
+  onMarkTweak,
+  onUpgrade,
 }: {
   job: JobPost;
   analysis: Analysis;
   resume: ParsedResume;
+  /** Shown when the user keeps more than one version (FR-6). */
+  resumeLabel: string | null;
   usage: string | null;
   onWrite: () => void;
+  paid: boolean;
+  tweaksBusy: boolean;
+  tweaksError: string | null;
+  onTweaks: () => void;
+  onMarkTweak: (t: Tweak, applied: boolean) => void;
+  onUpgrade: () => void;
 }) {
   const v = verdict(analysis.score);
   const required = job.requirements.length;
@@ -30,7 +45,9 @@ export function Match({
   return (
     <Screen>
       <div className="px-4 pt-5 pb-4">
-        <p className="truncate text-[14px] text-muted">{[job.title, job.company].filter(Boolean).join(" · ")}</p>
+        {/* The job is what this screen is about; the score below is its summary. */}
+        <h1 className="truncate text-[14px] font-normal text-muted">{[job.title, job.company].filter(Boolean).join(" · ") || "This job"}</h1>
+        {resumeLabel && <p className="mt-0.5 truncate text-[13px] text-subtle">Checked with your &ldquo;{resumeLabel}&rdquo; resume</p>}
         <div className="mt-3 flex items-end gap-3">
           <p className="tabular text-[44px] leading-none font-bold tracking-[-0.02em]" aria-label={`Fit score ${analysis.score} out of 100`}>
             {analysis.score}
@@ -57,10 +74,11 @@ export function Match({
               {analysis.met.map((m) => (
                 <li key={m.requirement} className="flex gap-3 border-t border-line px-4 py-3">
                   {m.partial ? (
-                    <CircleDashed aria-label="Partly" className="mt-0.5 size-4.5 shrink-0 text-ube-500" />
+                    <CircleDashed aria-hidden className="mt-0.5 size-4.5 shrink-0 text-ube-500" />
                   ) : (
-                    <CircleCheck aria-label="Yes" className="mt-0.5 size-4.5 shrink-0 text-ok" />
+                    <CircleCheck aria-hidden className="mt-0.5 size-4.5 shrink-0 text-ok" />
                   )}
+                  <span className="sr-only">{m.partial ? "Partly met:" : "Met:"}</span>
                   <div className="min-w-0">
                     <p className="text-[15px] font-medium">
                       {m.requirement}
@@ -84,7 +102,8 @@ export function Match({
             <ul>
               {analysis.gaps.map((g) => (
                 <li key={g.requirement} className="flex gap-3 border-t border-line px-4 py-3">
-                  <CircleMinus aria-label="Missing or partial" className="mt-0.5 size-4.5 shrink-0 text-warn" />
+                  <CircleMinus aria-hidden className="mt-0.5 size-4.5 shrink-0 text-warn" />
+                  <span className="sr-only">Missing:</span>
                   <div className="min-w-0">
                     <p className="text-[15px] font-medium">
                       {g.requirement}
@@ -97,6 +116,17 @@ export function Match({
             </ul>
           </Card>
         )}
+
+        <Tweaks
+          tweaks={analysis.tweaks}
+          resume={resume}
+          paid={paid}
+          busy={tweaksBusy}
+          error={tweaksError}
+          onTweaks={onTweaks}
+          onMark={onMarkTweak}
+          onUpgrade={onUpgrade}
+        />
       </div>
 
       <ActionBar>
@@ -111,4 +141,98 @@ export function Match({
 
 function NiceTag() {
   return <span className="ml-2 inline-block rounded-full bg-ube-50 px-2 py-0.5 align-middle whitespace-nowrap text-[12px] font-semibold text-ube-700">Nice to have</span>;
+}
+
+const KIND_LABEL: Record<Tweak["kind"], string> = {
+  reword: "Reword a bullet",
+  add_skill: "Add a skill you already show",
+  summary: "Sharpen your summary",
+};
+
+/** FR-15 (Pro): 2–3 honest resume changes for this job, each markable as done. */
+function Tweaks({
+  tweaks,
+  resume,
+  paid,
+  busy,
+  error,
+  onTweaks,
+  onMark,
+  onUpgrade,
+}: {
+  tweaks: Tweak[] | null;
+  resume: ParsedResume;
+  paid: boolean;
+  busy: boolean;
+  error: string | null;
+  onTweaks: () => void;
+  onMark: (t: Tweak, applied: boolean) => void;
+  onUpgrade: () => void;
+}) {
+  return (
+    <Card>
+      <h2 className="flex items-center gap-2 px-4 pt-4 pb-1 text-[16px] font-semibold">
+        Tune your resume for this job
+        {!paid && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-ube-50 px-2 py-0.5 text-[12px] font-semibold text-ube-700">
+            <Lock aria-hidden className="size-3" /> Pro
+          </span>
+        )}
+      </h2>
+      {!paid ? (
+        <div className="px-4 pb-4">
+          <p className="text-[14px] text-muted">Pro suggests 2 or 3 honest changes, using only what your resume already shows.</p>
+          <Button variant="secondary" className="mt-3" onClick={onUpgrade}>
+            See Pro plans
+          </Button>
+        </div>
+      ) : tweaks === null ? (
+        <div className="px-4 pb-4">
+          <p className="text-[14px] text-muted">Get 2 or 3 changes that make your resume speak to this job. Nothing is added that your resume doesn't already show.</p>
+          {error && (
+            <div className="mt-3">
+              <Banner>{error}</Banner>
+            </div>
+          )}
+          <Button variant="secondary" className="mt-3" loading={busy} onClick={onTweaks}>
+            {!busy && <Sparkles aria-hidden className="size-4" />}
+            {busy ? "Finding changes…" : "Suggest changes"}
+          </Button>
+        </div>
+      ) : tweaks.length === 0 ? (
+        <p className="px-4 pb-4 text-[14px] text-muted">Your resume already speaks to this job well. We have no honest changes to suggest.</p>
+      ) : (
+        <>
+          <p className="px-4 pb-2 text-[13px] text-muted">Make these in your own resume file, then tick them off.</p>
+          <ul>
+            {tweaks.map((t) => (
+              <li key={t.id} className="border-t border-line px-4 py-3">
+                <p className="text-[13px] font-medium text-ube-700">
+                  {KIND_LABEL[t.kind]} · {sourceLabel(resume, t.source)}
+                </p>
+                {t.before && (
+                  <p className="mt-1 text-[13px] text-muted">
+                    <span className="font-medium">Now:</span> {t.before}
+                  </p>
+                )}
+                <p className="mt-1 text-[15px]">
+                  <span className="font-medium">{t.kind === "add_skill" ? "Add:" : "Try:"}</span> {t.after}
+                </p>
+                <p className="mt-1 text-[13px] text-muted">{t.why}</p>
+                <label className="mt-1 -ml-1 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] px-1 text-[14px] font-medium">
+                  <input
+                    type="checkbox"
+                    checked={t.applied}
+                    onChange={(e) => onMark(t, e.target.checked)}
+                    className="size-4.5 accent-ube-600"
+                  />
+                  I&apos;ve made this change
+                </label>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Card>
+  );
 }

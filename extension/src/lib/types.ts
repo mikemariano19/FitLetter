@@ -114,6 +114,17 @@ export interface GapItem {
   tip: string;
 }
 
+/** FR-15 resume tweak. */
+export interface Tweak {
+  id: string;
+  kind: "reword" | "add_skill" | "summary";
+  source: string;
+  before: string | null;
+  after: string;
+  why: string;
+  applied: boolean;
+}
+
 export interface Analysis {
   id: string;
   jobPostId: string;
@@ -121,6 +132,7 @@ export interface Analysis {
   score: number;
   met: MetItem[];
   gaps: GapItem[];
+  tweaks: Tweak[] | null;
   createdAt: string;
 }
 

@@ -1,5 +1,5 @@
 import { Loader2 } from "lucide-react";
-import { forwardRef, useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
+import { forwardRef, useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
@@ -68,6 +68,26 @@ export const TextField = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLIn
   },
 );
 
+/** A native select: the platform's own keyboard and screen-reader behaviour, at a 44px target. */
+export function SelectField({
+  label,
+  className = "",
+  children,
+  ...rest
+}: SelectHTMLAttributes<HTMLSelectElement> & { label: string }) {
+  const id = useId();
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="mb-1 block text-[13px] font-medium text-muted">
+        {label}
+      </label>
+      <select id={id} {...rest} className={`${fieldClass} min-h-11 cursor-pointer`}>
+        {children}
+      </select>
+    </div>
+  );
+}
+
 export function TextArea({
   label,
   hint,
@@ -111,8 +131,27 @@ export function ActionBar({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * One screen of the panel. When a screen replaces the one the user was acting in,
+ * the button they pressed is gone and focus would fall to the page: move it to
+ * the new heading so keyboard and screen-reader users land where the content is (NFR-5).
+ */
 export function Screen({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <main className={`screen-in flex flex-1 flex-col ${className}`}>{children}</main>;
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const active = document.activeElement;
+    if (active && active !== document.body && active.isConnected) return;
+    const target = ref.current?.querySelector<HTMLElement>("h1") ?? ref.current;
+    if (!target) return;
+    if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+    target.style.outline = "none";
+    target.focus({ preventScroll: true });
+  }, []);
+  return (
+    <main ref={ref} className={`screen-in flex flex-1 flex-col ${className}`}>
+      {children}
+    </main>
+  );
 }
 
 export function ScreenHeading({ title, children }: { title: string; children?: ReactNode }) {

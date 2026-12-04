@@ -1,8 +1,7 @@
 import { Briefcase, ClipboardPaste, RefreshCw, Search } from "lucide-react";
-import type { ActiveJob } from "../../lib/job";
-import { Banner, Button, Card } from "./ui";
-
-const siteNames = { onlinejobs: "OnlineJobs.ph", linkedin: "LinkedIn", jobstreet: "JobStreet" } as const;
+import { SITE_NAMES, type ActiveJob } from "../../lib/job";
+import type { Resume } from "../../lib/types";
+import { Banner, Button, Card, SelectField } from "./ui";
 
 /** Home's job area: the post in the active tab, or a way to paste one (FR-7, FR-8, NFR-8). */
 export function JobPanel({
@@ -12,6 +11,9 @@ export function JobPanel({
   onCheck,
   onPaste,
   onRetry,
+  resumes = [],
+  resumeId = null,
+  onResume,
 }: {
   active: ActiveJob | null;
   usage: string | null;
@@ -19,14 +21,24 @@ export function JobPanel({
   onCheck: () => void;
   onPaste: () => void;
   onRetry: () => void;
+  /** FR-6: reviewed versions to choose from; the picker shows only when there are two or more. */
+  resumes?: Resume[];
+  resumeId?: string | null;
+  onResume?: (id: string) => void;
 }) {
   if (active?.status === "found") {
     const { job } = active;
-    const facts = [job.company, job.meta["type of work"], job.meta["wage / salary"]].filter(Boolean);
+    // Each site names these differently; show what it has, in a steady order.
+    const facts = [
+      job.company,
+      job.location,
+      job.meta["type of work"] ?? job.meta["work type"],
+      job.meta["wage / salary"] ?? job.meta["salary"],
+    ].filter(Boolean);
     return (
       <Card className="p-4">
         <p className="flex items-center gap-1.5 text-[13px] font-medium text-muted">
-          <Briefcase aria-hidden className="size-4 text-ube-500" /> On this page · {siteNames[job.site]}
+          <Briefcase aria-hidden className="size-4 text-ube-500" /> On this page · {SITE_NAMES[job.site]}
         </p>
         <h2 className="mt-1.5 text-[16px] leading-snug font-semibold text-balance">{job.title ?? "Untitled job post"}</h2>
         {facts.length > 0 && <p className="mt-1 text-[14px] text-muted">{facts.join(" · ")}</p>}
@@ -34,6 +46,16 @@ export function JobPanel({
           <div className="mt-3">
             <Banner>{error}</Banner>
           </div>
+        )}
+        {resumes.length > 1 && onResume && (
+          <SelectField label="Check it with" className="mt-4" value={resumeId ?? ""} onChange={(e) => onResume(e.target.value)}>
+            {resumes.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.label}
+                {r.isDefault ? " (default)" : ""}
+              </option>
+            ))}
+          </SelectField>
         )}
         <Button block className="mt-4" onClick={onCheck}>
           Check my fit
@@ -59,7 +81,7 @@ export function JobPanel({
             <>
               <h2 className="text-[16px] font-semibold">Open a job post</h2>
               <p className="mt-1 text-[14px] text-muted">
-                Go to a job on OnlineJobs.ph with this panel open and we'll read it for you. On other sites, paste the description.
+                Open a job on OnlineJobs.ph, JobStreet or LinkedIn and we'll read it for you. On other sites, paste the description.
               </p>
             </>
           )}

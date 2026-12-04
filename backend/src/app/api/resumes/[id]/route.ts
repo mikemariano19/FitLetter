@@ -56,6 +56,11 @@ export const DELETE = handle(async (request: NextRequest, ctx: Ctx) => {
   const { resumes } = await collections();
   const deleted = await resumes.findOneAndDelete({ _id, userId: user._id });
   if (!deleted) throw new ApiError(404, "not_found", "Resume not found.");
+  // Matches and letters made from this version go with it. Tracker rows keep their own copy of the letter.
+  const { analyses, drafts } = await collections();
+  const gone = await analyses.find({ userId: user._id, resumeId: _id }, { projection: { _id: 1 } }).toArray();
+  await drafts.deleteMany({ userId: user._id, analysisId: { $in: gone.map((a) => a._id) } });
+  await analyses.deleteMany({ userId: user._id, resumeId: _id });
   if (deleted.isDefault) {
     const next = await resumes.find({ userId: user._id }).sort({ createdAt: -1 }).limit(1).next();
     if (next) await resumes.updateOne({ _id: next._id }, { $set: { isDefault: true } });

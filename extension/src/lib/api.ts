@@ -73,10 +73,16 @@ export const api = {
   deleteResume: (id: string) => request<void>(`/api/resumes/${id}`, { method: "DELETE" }),
   submitJob: (job: Omit<PageJob, "site" | "url"> & { site: JobPost["site"]; url: string | null }) =>
     request<{ job: JobPost }>("/api/jobs", { method: "POST", body: JSON.stringify(job) }),
-  analyze: (jobPostId: string) =>
+  analyze: (jobPostId: string, resumeId?: string) =>
     request<{ analysis: Analysis; usage: Usage; cached: boolean }>("/api/analyses", {
       method: "POST",
-      body: JSON.stringify({ jobPostId }),
+      body: JSON.stringify({ jobPostId, resumeId }),
+    }),
+  tweaks: (analysisId: string) => request<{ analysis: Analysis }>(`/api/analyses/${analysisId}/tweaks`, { method: "POST" }),
+  markTweak: (analysisId: string, tweakId: string, applied: boolean) =>
+    request<{ analysis: Analysis }>(`/api/analyses/${analysisId}/tweaks/${tweakId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ applied }),
     }),
   draft: (analysisId: string, tone: Tone) =>
     request<{ draft: Draft; usage: Usage }>("/api/drafts", { method: "POST", body: JSON.stringify({ analysisId, tone }) }),

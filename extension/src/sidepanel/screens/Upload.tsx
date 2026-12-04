@@ -1,19 +1,23 @@
 import { FileText, Upload as UploadIcon } from "lucide-react";
 import { useRef, useState, type DragEvent } from "react";
-import { Banner, Screen, ScreenHeading } from "../components/ui";
+import { Banner, Screen, ScreenHeading, TextField } from "../components/ui";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
 /** FR-2 / FR-4: first-run resume upload. Validation here is for speed; the server checks again. */
 export function Upload({
   replacing,
+  adding = false,
   error: serverError,
   onFile,
 }: {
   replacing: boolean;
+  /** FR-6: a new version next to the existing ones; asks for its name. */
+  adding?: boolean;
   error: string | null;
-  onFile: (file: File) => void;
+  onFile: (file: File, label?: string) => void;
 }) {
+  const [label, setLabel] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +33,7 @@ export function Upload({
       setError("That PDF is over 5 MB. Try exporting it again with smaller images.");
       return;
     }
-    onFile(file);
+    onFile(file, adding ? label.trim() || undefined : undefined);
   }
 
   function onDrop(e: DragEvent) {
@@ -42,11 +46,22 @@ export function Upload({
 
   return (
     <Screen>
-      <ScreenHeading title={replacing ? "Upload your new resume" : "Start with your resume"}>
-        LetterFit only writes what your resume can back up, so it all starts here.
+      <ScreenHeading title={adding ? "Add a resume version" : replacing ? "Upload your new resume" : "Start with your resume"}>
+        {adding
+          ? "Upload the version you use for a different kind of job. You'll check it before LetterFit uses it."
+          : "LetterFit only writes what your resume can back up, so it all starts here."}
       </ScreenHeading>
       <div className="flex flex-col gap-4 px-4 pb-6">
         {shown && <Banner>{shown}</Banner>}
+        {adding && (
+          <TextField
+            label="Name this version"
+            hint="For example: Admin, Customer support, Bookkeeping"
+            maxLength={40}
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+          />
+        )}
         <label
           onDragOver={(e) => {
             e.preventDefault();

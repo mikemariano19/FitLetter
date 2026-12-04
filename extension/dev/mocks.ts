@@ -2,9 +2,12 @@
 // Billing states: pro | pastdue | passending | expired (add &settings to open Settings).
 // Open /dev/preview.html?state=signin|pending|upload|parsing|review|home|settings|empty|job|match|draft|nojob
 //   |tracker|trackerempty|trackerfull|application|upgrade|outofchecks|copied
+// Milestone 5: versions | picker | tweaks | tweaksfree; add &site=jobstreet|linkedin to change the page job.
 import type { Resume, User } from "../src/lib/types";
 
 const state = new URLSearchParams(location.search).get("state") ?? "home";
+const site = new URLSearchParams(location.search).get("site") ?? "onlinejobs";
+const proStates = ["pro", "versions", "picker", "tweaks"];
 const store: Record<string, unknown> = state === "signin" ? {} : { sessionToken: "dev" };
 if (state === "pending") {
   delete store.sessionToken;
@@ -20,7 +23,7 @@ if (state === "pending") {
     },
   },
   tabs: {
-    query: async () => [state === "nojob" ? { id: 1, url: undefined } : { id: 1, url: "https://www.onlinejobs.ph/jobseekers/job/virtual-assistant-customer-support-1770001" }],
+    query: async () => [state === "nojob" ? { id: 1, url: undefined } : { id: 1, url: pageJob.url }],
     sendMessage: async () => (state === "nojob" ? undefined : { job: pageJob }),
     onActivated: { addListener() {}, removeListener() {} },
     onUpdated: { addListener() {}, removeListener() {} },
@@ -35,7 +38,7 @@ if (state === "pending") {
 
 const inDays = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString();
 const user: User = { id: "1", email: "maria.santos@gmail.com", name: "Maria Santos", plan: "free", planStatus: "active", planExpiresAt: null, graceEndsAt: null, renews: false, paid: false };
-if (state === "pro") Object.assign(user, { plan: "pro_monthly", planExpiresAt: inDays(24), renews: true, paid: true });
+if (proStates.includes(state)) Object.assign(user, { plan: "pro_monthly", planExpiresAt: inDays(24), renews: true, paid: true });
 if (state === "pastdue") Object.assign(user, { plan: "pro_monthly", planStatus: "past_due", planExpiresAt: inDays(-1), graceEndsAt: inDays(2), renews: true, paid: true });
 if (state === "passending") Object.assign(user, { plan: "pass", planExpiresAt: inDays(2), paid: true });
 if (state === "expired") Object.assign(user, { planStatus: "expired" });
@@ -66,9 +69,37 @@ const resume: Resume = {
     education: [{ id: "edu-1", school: "Polytechnic University of the Philippines", degree: "BS Business Administration", field: "Marketing", startDate: "2015", endDate: "2019" }],
   },
 };
+const resumes: Resume[] = [resume];
+if (["versions", "picker"].includes(state)) {
+  resume.label = "Customer support";
+  resumes.push(
+    { ...resume, id: "r2", label: "Admin and VA", fileName: "Maria_Santos_VA.pdf", isDefault: false, createdAt: "2026-12-04T00:00:00Z" },
+    { ...resume, id: "r3", label: "Bookkeeping", fileName: "Maria_Santos_Bookkeeping.pdf", isDefault: false, reviewed: false, createdAt: "2026-12-03T00:00:00Z" },
+  );
+}
 if (state === "empty") resume.parsed = { ...resume.parsed, skills: [], experience: [], projects: [], education: [] };
 
-const pageJob = {
+const pageJobs = {
+  jobstreet: {
+    site: "jobstreet",
+    url: "https://ph.jobstreet.com/job/88123456",
+    title: "Customer Service Representative (Work from Home)",
+    company: "Rhino Squad",
+    location: "Central Luzon (Remote)",
+    description: "Answer customer emails and chats for an Australian retail client, using Zendesk...".repeat(3),
+    meta: { "work type": "Full time", classification: "Call Centre & Customer Service", salary: "₱25,000 – ₱30,000 per month" },
+  },
+  linkedin: {
+    site: "linkedin",
+    url: "https://www.linkedin.com/jobs/view/4012345678",
+    title: "Executive Virtual Assistant",
+    company: "Northwind Partners",
+    location: "Philippines (Remote)",
+    description: "We're hiring an executive virtual assistant to manage calendars, inboxes and travel...".repeat(3),
+    meta: {},
+  },
+};
+const pageJob = pageJobs[site as keyof typeof pageJobs] ?? {
   site: "onlinejobs",
   url: "https://www.onlinejobs.ph/jobseekers/job/virtual-assistant-customer-support-1770001",
   title: "Virtual Assistant, Customer Support (Shopify store)",
@@ -97,6 +128,11 @@ const analysis = {
     { requirement: "Experience with returns and refunds", kind: "nice", tip: "Leave this out unless you've handled returns; don't claim it." },
   ],
 };
+const tweaks = [
+  { id: "t1", kind: "reword", source: "exp-2", before: "Answered buyer chats and processed 300+ orders a month", after: "Answered buyer chats and processed 300+ online store orders a month, including order changes and delivery questions", why: "They want Shopify order management. This puts your order work up front.", applied: false },
+  { id: "t2", kind: "add_skill", source: "skills", before: "", after: "Order management", why: "Your Shopee work shows it. Listing it helps your resume match their words.", applied: true },
+  { id: "t3", kind: "summary", source: "summary", before: "Customer support specialist with 4 years in BPO, moving into remote virtual assistant work.", after: "Customer support specialist with 4 years of chat and email support, including online store orders, moving into remote work.", why: "Leads with the two things this job asks for most.", applied: false },
+];
 const draft = {
   id: "d1", analysisId: "a1", tone: "professional", version: 1, createdAt: "2026-12-05T00:00:00Z", warning: null,
   sourcesUsed: ["exp-1", "exp-2", "skills"],
@@ -143,13 +179,30 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   const method = init?.method ?? "GET";
   if (url.endsWith("/api/me")) return json({ user, limits, usage });
   if (url.endsWith("/api/resumes") && method === "GET")
-    return json({ resumes: state === "upload" || state === "parsing" ? [] : [resume], limits: { resumeVersions: 1 } });
+    return json({ resumes: state === "upload" || state === "parsing" ? [] : resumes, limits });
   if (url.endsWith("/api/resumes") && method === "POST") return new Promise<Response>(() => {});
   if (url.includes("/api/auth/email/poll")) return json({ status: "pending" });
-  if (url.includes("/api/resumes/") && method === "PATCH") return json({ resume: { ...resume, reviewed: true } });
+  if (url.includes("/api/resumes/") && method === "PATCH") {
+    const r = resumes.find((x) => url.endsWith(x.id)) ?? resume;
+    const body = JSON.parse(String(init?.body));
+    if (body.isDefault) resumes.forEach((x) => (x.isDefault = false));
+    Object.assign(r, body, body.parsed ? { reviewed: true } : {});
+    return json({ resume: r });
+  }
+  if (url.includes("/api/resumes/") && method === "DELETE") {
+    resumes.splice(resumes.findIndex((x) => url.endsWith(x.id)), 1);
+    if (!resumes.some((x) => x.isDefault) && resumes[0]) resumes[0].isDefault = true;
+    return json({ ok: true });
+  }
+  if (url.endsWith("/tweaks") && method === "POST")
+    return new Promise<Response>((r) => setTimeout(() => r(json({ analysis: { ...analysis, tweaks } })), 600));
+  if (url.includes("/tweaks/")) return json({ ok: true });
   if (url.endsWith("/api/jobs")) return json({ job: jobPost });
   if (url.endsWith("/api/analyses") && state === "outofchecks") return json({ error: { code: "limit_reached", message: "out" } }, 403);
-  if (url.endsWith("/api/analyses")) return json({ analysis, usage, cached: false });
+  if (url.endsWith("/api/analyses")) {
+    const { resumeId } = JSON.parse(String(init?.body ?? "{}"));
+    return json({ analysis: { ...analysis, resumeId: resumeId ?? "r1", tweaks: state === "tweaks" ? tweaks : null }, usage, cached: false });
+  }
   if (url.endsWith("/api/applications") && method === "GET") return json({ applications, limit: 25 });
   if (url.endsWith("/api/applications") && method === "POST")
     return state === "trackerfull" ? json({ error: { code: "tracker_full", message: "full" } }, 403) : json({ application: applications[0], created: true }, 201);
@@ -186,10 +239,10 @@ async function clickWhenReady(name: RegExp) {
     await new Promise((r) => setTimeout(r, 100));
   }
 }
-if (["match", "draft", "drafting", "copied", "outofchecks", "trackerfull"].includes(state)) {
+if (["match", "draft", "drafting", "copied", "outofchecks", "trackerfull", "tweaks", "tweaksfree"].includes(state)) {
   void (async () => {
     await clickWhenReady(/Check my fit/);
-    if (["match", "outofchecks"].includes(state)) return;
+    if (["match", "outofchecks", "tweaks", "tweaksfree"].includes(state)) return;
     await clickWhenReady(/Write my cover letter/);
     if (state === "copied" || state === "trackerfull") {
       Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => {} } });
@@ -217,5 +270,6 @@ if (["tracker", "trackerempty", "application"].includes(state)) {
     if (state === "application") await clickWhenReady(/Executive Assistant/);
   })();
 }
+if (state === "versions") void clickWhenReady(/^Versions$/);
 if (state === "upgrade") void clickLabel("Free plan. See Pro plans");
 if (["pro", "pastdue", "passending", "expired"].includes(state) && new URLSearchParams(location.search).has("settings")) void clickLabel("Settings");

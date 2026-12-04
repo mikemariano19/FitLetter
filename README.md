@@ -13,6 +13,7 @@ extension/   Chrome MV3 extension: Vite + CRXJS + React + Tailwind v4.
 - Milestone 2: OnlineJobs.ph job reading, paste fallback, fit score with evidence, cover letters, monthly free limits.
 - Milestone 3: application tracker, free-use counts in the header, upgrade screen.
 - Milestone 4: PayMongo billing. Job Hunt Pass through PayMongo's hosted checkout; Pro monthly and yearly as PayMongo subscriptions paid on `/billing/pay/<token>`; verified webhooks; daily billing job for Pass expiry, grace periods and reminder emails.
+- Milestone 5: JobStreet (ph.jobstreet.com) and LinkedIn job reading, including jobs opened beside search results; Pro resume versions (up to 5, a default, and a per-job picker); Pro resume tweaks (2 or 3 honest changes per job, checked against the resume); accessibility pass. The LinkedIn reader is verified against public job pages and synthetic markup only: test it while signed in before launch.
 
 ## Setup
 

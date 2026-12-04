@@ -10,7 +10,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-PH", { month: 
 /** Section 5.4 step 6, BR-4 and BR-6: one plan message at a time, most urgent first. */
 function PlanNotice({ user, justUpgraded, onAction }: { user: User; justUpgraded: boolean; onAction: (to: "settings" | "upgrade") => void }) {
   const link = (label: string, to: "settings" | "upgrade") => (
-    <button type="button" onClick={() => onAction(to)} className="font-semibold underline underline-offset-2">
+    <button type="button" onClick={() => onAction(to)} className="relative font-semibold underline underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-3">
       {label}
     </button>
   );
@@ -55,6 +55,10 @@ export function Home({
   onCheck,
   onPaste,
   onRetryJob,
+  resumes,
+  jobResumeId,
+  onJobResume,
+  onVersions,
 }: {
   user: User;
   resume: Resume;
@@ -68,6 +72,12 @@ export function Home({
   checksLine: string | null;
   onCheck: () => void;
   onPaste: () => void;
+  /** Reviewed versions for the per-job picker (FR-6). */
+  resumes: Resume[];
+  jobResumeId: string | null;
+  onJobResume: (id: string) => void;
+  /** Opens the versions list; Free sees it too, as the way to Pro's versions. */
+  onVersions: () => void;
   onRetryJob: () => void;
 }) {
   const first = (user.name ?? resume.parsed.name ?? "").split(" ")[0];
@@ -90,7 +100,11 @@ export function Home({
       <div className="flex flex-col gap-3 px-4 pb-6">
         {justSaved && <Banner tone="ok">Saved. LetterFit will use this resume for your matches and letters.</Banner>}
         <PlanNotice user={user} justUpgraded={justUpgraded} onAction={onPlanAction} />
-        <JobPanel active={activeJob} usage={checksLine} error={jobError} onCheck={onCheck} onPaste={onPaste} onRetry={onRetryJob} />
+        <JobPanel active={activeJob} usage={checksLine} error={jobError} onCheck={onCheck} onPaste={onPaste} onRetry={onRetryJob}
+          resumes={resumes}
+          resumeId={jobResumeId ?? resume.id}
+          onResume={onJobResume}
+        />
         <Card className="p-4">
           <div className="flex items-start gap-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-ube-50 text-ube-600">
@@ -122,9 +136,15 @@ export function Home({
             <Button variant="secondary" className="flex-1" onClick={onEdit}>
               {resume.reviewed ? "Edit" : "Check it now"}
             </Button>
-            <Button variant="ghost" className="flex-1" onClick={onReplace}>
-              Replace
-            </Button>
+            {user.paid || resumes.length > 1 ? (
+              <Button variant="ghost" className="flex-1" onClick={onVersions}>
+                Versions
+              </Button>
+            ) : (
+              <Button variant="ghost" className="flex-1" onClick={onReplace}>
+                Replace
+              </Button>
+            )}
           </div>
         </Card>
 

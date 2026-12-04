@@ -18,6 +18,7 @@ import { Review } from "./screens/Review";
 import { Settings } from "./screens/Settings";
 import { SignIn } from "./screens/SignIn";
 import { Tracker } from "./screens/Tracker";
+import { ResumeList } from "./screens/ResumeList";
 import { Upgrade, type UpgradeReason } from "./screens/Upgrade";
 import { Upload } from "./screens/Upload";
 
@@ -25,9 +26,10 @@ type View =
   | { name: "loading" }
   | { name: "offline"; message: string }
   | { name: "signIn" }
-  | { name: "upload"; replacing: Resume | null; error: string | null }
+  | { name: "upload"; replacing: Resume | null; adding?: boolean; error: string | null }
   | { name: "parsing"; fileName: string }
-  | { name: "review"; error: string | null }
+  | { name: "review"; id: string; error: string | null }
+  | { name: "resumes"; error: string | null }
   | { name: "home"; justSaved?: boolean }
   | { name: "settings" }
   | { name: "paste"; error: string | null }
@@ -45,8 +47,16 @@ export function App() {
   const [user, setUser] = useState<User | null>(null);
   const [limits, setLimits] = useState<PlanLimits | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
-  const [resume, setResume] = useState<Resume | null>(null);
+  // FR-6: every version; the default is what LetterFit uses unless the user picks another for a job.
+  const [resumes, setResumes] = useState<Resume[]>([]);
+  const resume = resumes.find((r) => r.isDefault) ?? resumes[0] ?? null;
+  const [jobResumeId, setJobResumeId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const putResume = (r: Resume) =>
+    setResumes((list) => {
+      const rest = list.filter((x) => x.id !== r.id).map((x) => (r.isDefault ? { ...x, isDefault: false } : x));
+      return [r, ...rest].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    });
 
   // Job flow state
   const [activeJob, setActiveJob] = useState<ActiveJob | null>(null);
@@ -58,6 +68,8 @@ export function App() {
   const [drafting, setDrafting] = useState(false);
   const [draftError, setDraftError] = useState<string | null>(null);
   const draftReq = useRef(0);
+  const [tweaksBusy, setTweaksBusy] = useState(false);
+  const [tweaksError, setTweaksError] = useState<string | null>(null);
 
   // Tracker state (FR-16 to FR-18)
   const [applications, setApplications] = useState<Application[] | null>(null);
@@ -79,11 +91,17 @@ export function App() {
     setUser(me.user);
     setLimits(me.limits);
     setUsage(me.usage);
-    const { resumes } = await api.listResumes();
-    const current = resumes.find((r) => r.isDefault) ?? resumes[0] ?? null;
-    setResume(current);
-    // FR-2: nothing else until there is a resume; unreviewed resumes go to review first (FR-5).
-    setView(!current ? { name: "upload", replacing: null, error: null } : current.reviewed ? { name: "home" } : { name: "review", error: null });
+    const { resumes: list } = await api.listResumes();
+    setResumes(list);
+    const current = list.find((r) => r.isDefault) ?? list[0] ?? null;
+    // FR-2: nothing else until there is a resume; an unreviewed default goes to review first (FR-5).
+    setView(
+      !current
+        ? { name: "upload", replacing: null, error: null }
+        : current.reviewed
+          ? { name: "home" }
+          : { name: "review", id: current.id, error: null },
+    );
   }, []);
 
   const boot = useCallback(async () => {
@@ -116,33 +134,78 @@ export function App() {
     return onActiveTabChange(() => void refreshActiveJob());
   }, [onHome, refreshActiveJob]);
 
-  async function upload(file: File, replacing: Resume | null) {
+  async function upload(file: File, replacing: Resume | null, label?: string) {
+    const adding = view.name === "upload" && !!view.adding;
     setView({ name: "parsing", fileName: file.name });
     try {
-      // Free keeps one resume: replacing removes the old one first.
-      if (replacing) await api.deleteResume(replacing.id);
-      const { resume: created } = await api.uploadResume(file, replacing?.label);
-      setResume(created);
-      setView({ name: "review", error: null });
+      // Replacing removes the old version first, so Free stays within its one resume.
+      if (replacing) {
+        await api.deleteResume(replacing.id);
+        setResumes((list) => list.filter((r) => r.id !== replacing.id));
+      }
+      const { resume: created } = await api.uploadResume(file, label ?? replacing?.label);
+      // The server makes the first resume the default; a replaced default hands it on.
+      const fresh = replacing?.isDefault && !created.isDefault ? (await api.updateResume(created.id, { isDefault: true })).resume : created;
+      putResume(fresh);
+      setView({ name: "review", id: fresh.id, error: null });
     } catch (err) {
-      if (replacing) setResume(null);
-      setView({ name: "upload", replacing: null, error: message(err, "We couldn't read that file. Please try again.") });
+      setView({ name: "upload", replacing: null, adding, error: message(err, "We couldn't read that file. Please try again.") });
     }
   }
 
-  async function save(parsed: ParsedResume) {
-    if (!resume) return;
+  async function save(id: string, parsed: ParsedResume) {
     setSaving(true);
     try {
-      const { resume: updated } = await api.updateResume(resume.id, { parsed, reviewed: true });
-      setResume(updated);
-      setAnalysis(null);
-      setDraft(null);
-      setView({ name: "home", justSaved: true });
+      const { resume: updated } = await api.updateResume(id, { parsed, reviewed: true });
+      putResume(updated);
+      // A changed resume needs a fresh match.
+      if (analysis?.resumeId === id) {
+        setAnalysis(null);
+        setDraft(null);
+      }
+      setView(resumes.length > 1 ? { name: "resumes", error: null } : { name: "home", justSaved: true });
     } catch (err) {
-      setView({ name: "review", error: message(err, "We couldn't save your changes. Please try again.") });
+      setView({ name: "review", id, error: message(err, "We couldn't save your changes. Please try again.") });
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function resumeAction(fn: () => Promise<void>, fallback: string) {
+    try {
+      await fn();
+      setView({ name: "resumes", error: null });
+    } catch (err) {
+      setView({ name: "resumes", error: message(err, fallback) });
+      throw err;
+    }
+  }
+
+  async function getTweaks() {
+    if (!analysis) return;
+    setTweaksBusy(true);
+    setTweaksError(null);
+    try {
+      const res = await api.tweaks(analysis.id);
+      setAnalysis(res.analysis);
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "pro_only") return upgrade("tweaks");
+      setTweaksError(message(err, "We couldn't suggest changes this time. Please try again."));
+    } finally {
+      setTweaksBusy(false);
+    }
+  }
+
+  async function markTweak(tweakId: string, applied: boolean) {
+    if (!analysis) return;
+    // Optimistic: the checkbox answers at once; a failure puts it back.
+    const before = analysis;
+    setAnalysis({ ...analysis, tweaks: analysis.tweaks?.map((t) => (t.id === tweakId ? { ...t, applied } : t)) ?? null });
+    try {
+      await api.markTweak(analysis.id, tweakId, applied);
+    } catch (err) {
+      setAnalysis(before);
+      setTweaksError(message(err, "We couldn't save that. Please try again."));
     }
   }
 
@@ -153,8 +216,10 @@ export function App() {
     try {
       const { job: saved } = await api.submitJob(input);
       setJob(saved);
-      const res = await api.analyze(saved.id);
+      const picked = resumes.find((r) => r.id === jobResumeId && r.reviewed);
+      const res = await api.analyze(saved.id, picked?.id);
       setAnalysis(res.analysis);
+      setTweaksError(null);
       setUsage(res.usage);
       setDraft(null);
       setDraftError(null);
@@ -312,7 +377,8 @@ export function App() {
   async function doSignOut() {
     await signOut();
     setUser(null);
-    setResume(null);
+    setResumes([]);
+    setJobResumeId(null);
     setJob(null);
     setAnalysis(null);
     setDraft(null);
@@ -321,13 +387,20 @@ export function App() {
   }
 
   const goHome = () =>
-    setView(resume ? (resume.reviewed ? { name: "home" } : { name: "review", error: null }) : { name: "upload", replacing: null, error: null });
+    setView(
+      resume
+        ? resume.reviewed
+          ? { name: "home" }
+          : { name: "review", id: resume.id, error: null }
+        : { name: "upload", replacing: null, error: null },
+    );
   const back = (() => {
     switch (view.name) {
       case "settings":
       case "paste":
       case "match":
       case "tracker":
+      case "resumes":
         return goHome;
       case "application":
         return () => setView({ name: "tracker" });
@@ -336,8 +409,11 @@ export function App() {
         return () => setView(from);
       }
       case "review":
-        return resume?.reviewed ? goHome : undefined;
+        // A first resume must be checked before anything else (FR-2, FR-5).
+        if (!resume?.reviewed) return undefined;
+        return resumes.length > 1 ? () => setView({ name: "resumes", error: null }) : goHome;
       case "upload":
+        if (view.adding) return () => setView({ name: "resumes", error: null });
         return view.replacing ? goHome : undefined;
       case "draft":
         return () => setView({ name: "match" });
@@ -348,6 +424,10 @@ export function App() {
 
   const checksLine = usageLine(usage, "checks", limits?.matchChecks ?? null);
   const draftsLine = usageLine(usage, "drafts", limits?.drafts ?? null);
+  // The resume a match was made with: the letter must use the same one.
+  const analysisResume = (analysis && resumes.find((r) => r.id === analysis.resumeId)) ?? resume;
+  const reviewedResumes = resumes.filter((r) => r.reviewed);
+  const reviewing = view.name === "review" ? resumes.find((r) => r.id === view.id) : undefined;
   const busyView = view.name === "parsing" || view.name === "checking";
   const onboarding = ["loading", "offline", "signIn", "upload", "review"].includes(view.name);
   const inApp = !!user && !!resume?.reviewed && !busyView && !onboarding;
@@ -381,10 +461,50 @@ export function App() {
       )}
       {view.name === "signIn" && <SignIn onSignedIn={() => void loadSignedIn().catch(() => void boot())} />}
       {view.name === "upload" && (
-        <Upload replacing={view.replacing !== null} error={view.error} onFile={(f) => void upload(f, view.replacing)} />
+        <Upload
+          replacing={view.replacing !== null}
+          adding={!!view.adding}
+          error={view.error}
+          onFile={(f, label) => void upload(f, view.replacing, label)}
+        />
       )}
       {view.name === "parsing" && <Parsing fileName={view.fileName} />}
-      {view.name === "review" && resume && <Review key={resume.updatedAt} resume={resume} saving={saving} error={view.error} onSave={save} />}
+      {view.name === "review" && reviewing && (
+        <Review key={reviewing.updatedAt} resume={reviewing} saving={saving} error={view.error} onSave={(parsed) => save(reviewing.id, parsed)} />
+      )}
+      {view.name === "resumes" && (
+        <ResumeList
+          resumes={resumes}
+          limit={limits?.resumeVersions ?? 1}
+          paid={!!user?.paid}
+          error={view.error}
+          onEdit={(r) => setView({ name: "review", id: r.id, error: null })}
+          onMakeDefault={(r) =>
+            resumeAction(async () => {
+              putResume((await api.updateResume(r.id, { isDefault: true })).resume);
+            }, "We couldn't change your default. Please try again.")
+          }
+          onRename={(r, label) =>
+            resumeAction(async () => {
+              putResume((await api.updateResume(r.id, { label })).resume);
+            }, "We couldn't rename it. Please try again.")
+          }
+          onDelete={(r) =>
+            resumeAction(async () => {
+              await api.deleteResume(r.id);
+              // The server may hand the default to another version: read the list back.
+              const { resumes: list } = await api.listResumes();
+              setResumes(list);
+              if (jobResumeId === r.id) setJobResumeId(null);
+              if (analysis?.resumeId === r.id) {
+                setAnalysis(null);
+                setDraft(null);
+              }
+            }, "We couldn't delete it. Please try again.")
+          }
+          onAdd={() => (user?.paid ? setView({ name: "upload", replacing: null, adding: true, error: null }) : upgrade("resumes"))}
+        />
+      )}
       {view.name === "home" && user && resume && (
         <Home
           user={user}
@@ -405,7 +525,11 @@ export function App() {
             setView({ name: "paste", error: null });
           }}
           onRetryJob={() => void refreshActiveJob()}
-          onEdit={() => setView({ name: "review", error: null })}
+          onEdit={() => setView({ name: "review", id: resume.id, error: null })}
+          resumes={reviewedResumes}
+          jobResumeId={jobResumeId}
+          onJobResume={setJobResumeId}
+          onVersions={() => setView({ name: "resumes", error: null })}
           onReplace={() => setView({ name: "upload", replacing: resume, error: null })}
         />
       )}
@@ -424,13 +548,26 @@ export function App() {
           note="This usually takes 10 to 20 seconds."
         />
       )}
-      {view.name === "match" && job && analysis && resume && (
-        <Match job={job} analysis={analysis} resume={resume.parsed} usage={draftsLine} onWrite={() => (draft ? setView({ name: "draft" }) : void writeDraft(tone))} />
+      {view.name === "match" && job && analysis && analysisResume && (
+        <Match
+          job={job}
+          analysis={analysis}
+          resume={analysisResume.parsed}
+          resumeLabel={resumes.length > 1 ? analysisResume.label : null}
+          usage={draftsLine}
+          paid={!!user?.paid}
+          tweaksBusy={tweaksBusy}
+          tweaksError={tweaksError}
+          onTweaks={() => void getTweaks()}
+          onMarkTweak={(t, applied) => void markTweak(t.id, applied)}
+          onUpgrade={() => upgrade("tweaks")}
+          onWrite={() => (draft ? setView({ name: "draft" }) : void writeDraft(tone))}
+        />
       )}
-      {view.name === "draft" && resume && (
+      {view.name === "draft" && analysisResume && (
         <DraftView
           draft={draft}
-          resume={resume.parsed}
+          resume={analysisResume.parsed}
           tones={limits?.tones ?? ["professional"]}
           tone={tone}
           busy={drafting}

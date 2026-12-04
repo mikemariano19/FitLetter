@@ -4,7 +4,7 @@ import type { PaidPlan, Plan, PlanLimits, Usage } from "../../lib/types";
 import { ActionBar, Banner, Button, Screen } from "../components/ui";
 import { resetDay } from "../lib";
 
-export type UpgradeReason = "checks" | "drafts" | "tone" | "tracker" | "browse";
+export type UpgradeReason = "checks" | "drafts" | "tone" | "tracker" | "tweaks" | "resumes" | "browse";
 
 /** SRD 5.1. Prices are starting points; the backend owns the real ones once billing lands (milestone 4). */
 const PLANS: { id: PaidPlan; name: string; price: string; per: string; note: string; tag?: string }[] = [
@@ -61,6 +61,14 @@ export function Upgrade({
     tracker: {
       title: "Your tracker is full",
       body: `Free keeps ${limits?.trackerEntries ?? 25} jobs. Everything you've saved stays. Pro tracks as many as you like.`,
+    },
+    tweaks: {
+      title: "Resume tweaks come with Pro",
+      body: "Pro suggests small, honest changes to your resume for each job, using only what's already in it.",
+    },
+    resumes: {
+      title: "Keep a resume for each kind of job",
+      body: "Free keeps one resume. Pro keeps up to 5 versions, and you pick which one to use for each job.",
     },
     browse:
       currentPlan === "pass"

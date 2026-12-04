@@ -160,3 +160,25 @@ export const CheckoutSchema = z.object({ plan: z.enum(PAID_PLANS) });
 export const CancelSchema = z.object({
   reason: z.enum(["too_expensive", "missing_features", "switched_service", "unused", "other"]).default("other"),
 });
+
+// ── Resume tweaks (FR-15) ───────────────────────────────────────────────────
+export const SuggestedTweaksSchema = z.object({
+  tweaks: z.array(
+    z.object({
+      kind: z.enum(["reword", "add_skill", "summary"]),
+      source: z.string(),
+      before: z.string().nullable(),
+      after: z.string(),
+      why: z.string(),
+    }),
+  ),
+});
+export interface Tweak {
+  id: string;
+  kind: "reword" | "add_skill" | "summary";
+  source: string;
+  before: string | null;
+  after: string;
+  why: string;
+  applied: boolean;
+}

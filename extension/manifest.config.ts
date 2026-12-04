@@ -11,13 +11,15 @@ export default defineManifest({
   version: pkg.version,
   minimum_chrome_version: "116",
   ...(env.EXTENSION_KEY && { key: env.EXTENSION_KEY }),
-  // NFR-9: only what's needed. LinkedIn and JobStreet hosts join with their parsers (milestone 5).
+  // NFR-9: only what's needed: the three job sites (SEC-1: read only when the panel asks).
   permissions: ["sidePanel", "storage", "identity"],
-  host_permissions: ["https://www.onlinejobs.ph/*"],
+  host_permissions: ["https://www.onlinejobs.ph/*", "https://ph.jobstreet.com/*", "https://www.linkedin.com/*"],
   content_scripts: [
     {
-      matches: ["https://www.onlinejobs.ph/jobseekers/job/*"],
-      js: ["src/content/onlinejobs.ts"],
+      // JobStreet and LinkedIn open jobs without reloading (e.g. feed → Jobs), so the reader
+      // loads site-wide there and only answers, on job pages, when the panel asks.
+      matches: ["https://www.onlinejobs.ph/jobseekers/job/*", "https://ph.jobstreet.com/*", "https://www.linkedin.com/*"],
+      js: ["src/content/reader.ts"],
       run_at: "document_idle",
     },
   ],
