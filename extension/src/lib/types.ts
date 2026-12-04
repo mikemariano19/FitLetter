@@ -65,3 +65,66 @@ export interface Resume {
   createdAt: string;
   updatedAt: string;
 }
+
+export type Tone = "professional" | "friendly" | "concise";
+
+export interface Usage {
+  /** null = unlimited on this plan */
+  matchChecksLeft: number | null;
+  draftsLeft: number | null;
+  resetsAt: string;
+}
+
+export interface PlanLimits extends Limits {
+  matchChecks: number | null;
+  drafts: number | null;
+  tones: Tone[];
+}
+
+export interface JobPost {
+  id: string;
+  site: "onlinejobs" | "linkedin" | "jobstreet" | "pasted";
+  url: string | null;
+  title: string;
+  company: string | null;
+  location: string | null;
+  meta: Record<string, string>;
+  requirements: string[];
+  niceToHave: string[];
+}
+
+export interface MetItem {
+  requirement: string;
+  kind: "required" | "nice";
+  partial: boolean;
+  source: string;
+  evidence: string;
+}
+
+export interface GapItem {
+  requirement: string;
+  kind: "required" | "nice";
+  tip: string;
+}
+
+export interface Analysis {
+  id: string;
+  jobPostId: string;
+  resumeId: string;
+  score: number;
+  met: MetItem[];
+  gaps: GapItem[];
+  createdAt: string;
+}
+
+export interface Draft {
+  id: string;
+  analysisId: string;
+  tone: Tone;
+  text: string;
+  sourcesUsed: string[];
+  highlights: { text: string; source: string }[];
+  warning: string | null;
+  version: number;
+  createdAt: string;
+}

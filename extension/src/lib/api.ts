@@ -1,4 +1,5 @@
-import type { Limits, Resume, User } from "./types";
+import type { Analysis, Draft, JobPost, Limits, PlanLimits, Resume, Tone, Usage, User } from "./types";
+import type { PageJob } from "../content/parsers";
 
 const BASE = import.meta.env.VITE_API_URL?.replace(/\/$/, "") ?? "http://localhost:3000";
 const TOKEN_KEY = "sessionToken";
@@ -58,7 +59,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ requestId }),
     }),
-  me: () => request<{ user: User; limits: Limits }>("/api/me"),
+  me: () => request<{ user: User; limits: PlanLimits; usage: Usage }>("/api/me"),
   deleteAccount: () => request<void>("/api/account", { method: "DELETE" }),
   listResumes: () => request<{ resumes: Resume[]; limits: Limits }>("/api/resumes"),
   uploadResume: (file: File, label?: string) => {
@@ -70,4 +71,13 @@ export const api = {
   updateResume: (id: string, patch: { label?: string; parsed?: Resume["parsed"]; reviewed?: true; isDefault?: true }) =>
     request<{ resume: Resume }>(`/api/resumes/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
   deleteResume: (id: string) => request<void>(`/api/resumes/${id}`, { method: "DELETE" }),
+  submitJob: (job: Omit<PageJob, "site" | "url"> & { site: JobPost["site"]; url: string | null }) =>
+    request<{ job: JobPost }>("/api/jobs", { method: "POST", body: JSON.stringify(job) }),
+  analyze: (jobPostId: string) =>
+    request<{ analysis: Analysis; usage: Usage; cached: boolean }>("/api/analyses", {
+      method: "POST",
+      body: JSON.stringify({ jobPostId }),
+    }),
+  draft: (analysisId: string, tone: Tone) =>
+    request<{ draft: Draft; usage: Usage }>("/api/drafts", { method: "POST", body: JSON.stringify({ analysisId, tone }) }),
 };

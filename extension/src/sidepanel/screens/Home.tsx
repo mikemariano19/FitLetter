@@ -1,4 +1,6 @@
-import { CheckCircle2, CircleAlert, FileText, Search } from "lucide-react";
+import { CheckCircle2, CircleAlert, FileText } from "lucide-react";
+import type { ActiveJob } from "../../lib/job";
+import { JobPanel } from "../components/JobPanel";
 import type { Resume, User } from "../../lib/types";
 import { Banner, Button, Card, Screen } from "../components/ui";
 
@@ -8,12 +10,24 @@ export function Home({
   onEdit,
   onReplace,
   justSaved = false,
+  activeJob,
+  jobError,
+  checksLine,
+  onCheck,
+  onPaste,
+  onRetryJob,
 }: {
   user: User;
   resume: Resume;
   onEdit: () => void;
   onReplace: () => void;
   justSaved?: boolean;
+  activeJob: ActiveJob | null;
+  jobError: string | null;
+  checksLine: string | null;
+  onCheck: () => void;
+  onPaste: () => void;
+  onRetryJob: () => void;
 }) {
   const first = (user.name ?? resume.parsed.name ?? "").split(" ")[0];
   const p = resume.parsed;
@@ -29,11 +43,12 @@ export function Home({
     <Screen>
       <div className="px-4 pt-5 pb-4">
         <h1 className="text-[22px] leading-tight font-bold tracking-[-0.01em]">{first ? `Hi, ${first}` : "You're all set"}</h1>
-        <p className="mt-1.5 text-muted">Your resume is ready to use on job posts.</p>
+        <p className="mt-1.5 text-muted">Open a job post and see how well you fit.</p>
       </div>
 
       <div className="flex flex-col gap-3 px-4 pb-6">
         {justSaved && <Banner tone="ok">Saved. LetterFit will use this resume for your matches and letters.</Banner>}
+        <JobPanel active={activeJob} usage={checksLine} error={jobError} onCheck={onCheck} onPaste={onPaste} onRetry={onRetryJob} />
         <Card className="p-4">
           <div className="flex items-start gap-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-ube-50 text-ube-600">
@@ -71,20 +86,6 @@ export function Home({
           </div>
         </Card>
 
-        <Card className="p-4">
-          <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-ube-50 text-ube-600">
-              <Search aria-hidden className="size-5" />
-            </span>
-            <div>
-              <h2 className="text-[16px] font-semibold">Next: open a job post</h2>
-              <p className="mt-1 text-[14px] text-muted">
-                Go to a job on OnlineJobs.ph, LinkedIn or JobStreet with this panel open. Fit scores and cover letters are coming in the next
-                update.
-              </p>
-            </div>
-          </div>
-        </Card>
       </div>
     </Screen>
   );

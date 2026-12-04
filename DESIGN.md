@@ -23,12 +23,24 @@ colors:
   bad: "#b42318"
   bad-bg: "#fdecea"
 typography:
+  score:
+    fontFamily: "ui-sans-serif, system-ui, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
+    fontSize: "44px"
+    fontWeight: 700
+    lineHeight: 1
+    letterSpacing: "-0.02em"
+    fontFeature: "tnum"
   headline:
     fontFamily: "ui-sans-serif, system-ui, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
     fontSize: "22px"
     fontWeight: 700
     lineHeight: 1.25
     letterSpacing: "-0.01em"
+  wordmark:
+    fontFamily: "ui-sans-serif, system-ui, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
+    fontSize: "17px"
+    fontWeight: 700
+    lineHeight: 1
   stat:
     fontFamily: "ui-sans-serif, system-ui, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
     fontSize: "20px"
@@ -216,9 +228,10 @@ A single hue family (ube, a soft violet) carries brand, action, and selection; e
 **Character:** One native face, so the panel reads as part of the browser. Hierarchy is built from weight (400 / 500 / 600 / 700) and a tight size ramp, with slight negative tracking only on the largest sizes.
 
 ### Hierarchy
+- **Score** (700, 44px, line-height 1, tabular numerals): the match score only, one per screen. Nothing else uses this size.
 - **Headline** (700, 22px, 1.25, -0.01em, balanced wrap): one screen title per screen, directly under the top bar.
 - **Stat** (700, 20px, line-height 1, tabular numerals): section counts on the resume card.
-- **Title** (600, 16px): card and section-panel titles, the upload prompt. The wordmark uses 700 at 17px.
+- **Title** (600, 16px): card and section-panel titles, the upload prompt. The placeholder wordmark uses its own 17px step (700) until the brand logo replaces it.
 - **Body** (400, 15px, 1.5): base size for the panel, buttons (at 600), and field values. Screen helper lines are body in muted.
 - **Body Small** (400, 14px): card descriptions, banners, chips, empty-state text.
 - **Label** (500, 13px): field labels and card meta labels in muted, sentence case; the same size at 600 in ube-700 for pills.

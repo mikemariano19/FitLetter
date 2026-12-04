@@ -11,8 +11,16 @@ export default defineManifest({
   version: pkg.version,
   minimum_chrome_version: "116",
   ...(env.EXTENSION_KEY && { key: env.EXTENSION_KEY }),
-  // NFR-9: only what's needed. Job-site host permissions arrive with the parsers in milestone 2.
+  // NFR-9: only what's needed. LinkedIn and JobStreet hosts join with their parsers (milestone 5).
   permissions: ["sidePanel", "storage", "identity"],
+  host_permissions: ["https://www.onlinejobs.ph/*"],
+  content_scripts: [
+    {
+      matches: ["https://www.onlinejobs.ph/jobseekers/job/*"],
+      js: ["src/content/onlinejobs.ts"],
+      run_at: "document_idle",
+    },
+  ],
   action: { default_title: "Open LetterFit" },
   background: { service_worker: "src/background/service-worker.ts", type: "module" },
   side_panel: { default_path: "src/sidepanel/index.html" },

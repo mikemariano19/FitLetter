@@ -37,7 +37,8 @@ English
 | sidePanel | permissions | LetterFit's whole interface is a side panel that stays open next to the job post the user is reading, so they can compare the post with their fit score and draft. |
 | storage | permissions | Keeps the user signed in and remembers a pending email sign-in while the panel is closed. Stored only on the user's device. |
 | identity | permissions | Lets the user sign in with the Google account already in Chrome, so their saved resume follows them. |
-| (milestone 2) job-site hosts | host_permissions | To be added with the parsers: reads the title, company and description of the job post the user is viewing on OnlineJobs.ph, LinkedIn or JobStreet, only when the panel is open. |
+| https://www.onlinejobs.ph/* | host_permissions | Reads the title, description and job details of the OnlineJobs.ph job post open in the current tab, so LetterFit can check the user's fit and write a cover letter for that job. It reads only after the user opens the panel and only on job post pages. It never changes the page or submits anything. |
+| Content script on onlinejobs.ph/jobseekers/job/* | content_scripts | Runs only on OnlineJobs.ph job post pages. When the side panel asks, it reads the job post text from the page and passes it to the panel. |
 
 ## Privacy & Data Use
 
@@ -47,7 +48,7 @@ English
 |-----------|-----------|------------------------|---------|---------------------------|
 | Personally identifiable info | Yes (name, email, phone and location from the resume) | Yes, to LetterFit's server | Account and writing the user's own cover letters | Processed by our AI provider only to read the resume and draft letters; never sold |
 | Authentication info | Yes (sign-in token) | Yes | Keeping the user signed in | No |
-| Website content | Milestone 2: the job post being viewed | Yes | Scoring fit and drafting the letter | Processed by our AI provider only; never sold |
+| Website content | Yes (the OnlineJobs.ph job post the user checks, or job text they paste) | Yes, to LetterFit's server, only when the user taps Check my fit | Scoring fit and drafting the letter | Processed by our AI provider only; never sold |
 | Health, financial, location history, web history, communications | No | — | — | — |
 
 - Data is not sold to third parties, and never used to train AI models (SRD SEC-8).
@@ -60,3 +61,4 @@ English
 | Version | Date | Notes |
 |---------|------|-------|
 | 0.1.0 | 2026-12-05 | Milestone 1 (unreleased): sign-in, resume upload and review, settings. |
+| 0.1.0 | 2026-12-05 | Milestone 2 (unreleased): reads OnlineJobs.ph job posts, paste-a-job fallback, fit score with evidence, cover letter drafts. Adds the onlinejobs.ph host permission and content script. Store screenshots should now show the match and letter screens. |

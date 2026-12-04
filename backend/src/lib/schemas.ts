@@ -66,3 +66,71 @@ export const ResumePatchSchema = z
     isDefault: z.literal(true).optional(),
   })
   .strict();
+
+/* ---------- Milestone 2: job posts, match, draft ---------- */
+
+export const SITES = ["onlinejobs", "linkedin", "jobstreet", "pasted"] as const;
+
+export const JobInputSchema = z.object({
+  site: z.enum(SITES),
+  url: z.url().max(2000).nullable(),
+  title: z.string().trim().max(200).nullable(),
+  company: z.string().trim().max(200).nullable(),
+  location: z.string().trim().max(200).nullable(),
+  description: z
+    .string()
+    .trim()
+    .min(80, "Paste the full job description, not just the title.")
+    .max(30000, "This job description is too long. Paste only the job details."),
+  meta: z.record(z.string().max(40), z.string().max(200)).optional(),
+});
+export type JobInput = z.infer<typeof JobInputSchema>;
+
+/** Extract step (SRD §9.1). */
+export const ExtractedJobSchema = z.object({
+  title: z.string(),
+  company: z.string().nullable(),
+  requirements: z.array(z.string()),
+  niceToHave: z.array(z.string()),
+  tone: z.enum(["formal", "neutral", "casual"]),
+});
+export type ExtractedJob = z.infer<typeof ExtractedJobSchema>;
+
+/** Match step (SRD §9.2), one verdict per requirement as the model sees it. */
+export const MatchVerdictSchema = z.object({
+  verdicts: z.array(
+    z.object({
+      requirement: z.string(),
+      kind: z.enum(["required", "nice"]),
+      status: z.enum(["met", "partial", "gap"]),
+      source: z.string().nullable(),
+      evidence: z.string().nullable(),
+      tip: z.string().nullable(),
+    }),
+  ),
+});
+export type MatchVerdicts = z.infer<typeof MatchVerdictSchema>;
+
+export interface MetItem {
+  requirement: string;
+  kind: "required" | "nice";
+  partial: boolean;
+  source: string;
+  evidence: string;
+}
+export interface GapItem {
+  requirement: string;
+  kind: "required" | "nice";
+  tip: string;
+}
+
+export const TONES = ["professional", "friendly", "concise"] as const;
+export type Tone = (typeof TONES)[number];
+
+/** Write step (SRD §9.3). */
+export const WrittenLetterSchema = z.object({
+  letter: z.string(),
+  sourcesUsed: z.array(z.string()),
+  highlights: z.array(z.object({ text: z.string(), source: z.string() })),
+});
+export type WrittenLetter = z.infer<typeof WrittenLetterSchema>;

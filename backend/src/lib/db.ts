@@ -1,6 +1,6 @@
 import { MongoClient, type Collection, type Db, type ObjectId } from "mongodb";
 import { env } from "./env";
-import type { ParsedResume } from "./schemas";
+import type { GapItem, MetItem, ParsedResume, Tone } from "./schemas";
 
 export type Plan = "free" | "pro_monthly" | "pro_yearly" | "pass";
 export type PlanStatus = "active" | "past_due" | "canceled" | "expired";
@@ -45,10 +45,72 @@ export interface LoginRequestDoc {
   createdAt: Date;
 }
 
+export interface JobPostDoc {
+  _id: ObjectId;
+  userId: ObjectId;
+  site: "onlinejobs" | "linkedin" | "jobstreet" | "pasted";
+  url: string | null;
+  /** SHA-256 of the description: the extract step runs once per distinct post. */
+  contentHash: string;
+  title: string;
+  company: string | null;
+  location: string | null;
+  description: string;
+  meta: Record<string, string>;
+  requirements: string[];
+  niceToHave: string[];
+  tone: "formal" | "neutral" | "casual";
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface AnalysisDoc {
+  _id: ObjectId;
+  userId: ObjectId;
+  resumeId: ObjectId;
+  jobPostId: ObjectId;
+  /** resume.updatedAt when scored; a newer resume edit means a fresh analysis. */
+  resumeVersion: Date;
+  score: number;
+  met: MetItem[];
+  gaps: GapItem[];
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface DraftDoc {
+  _id: ObjectId;
+  userId: ObjectId;
+  analysisId: ObjectId;
+  tone: Tone;
+  text: string;
+  sourcesUsed: string[];
+  highlights: { text: string; source: string }[];
+  warning: string | null;
+  version: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface UsageDoc {
+  _id: ObjectId;
+  userId: ObjectId;
+  periodStart: Date;
+  matchChecks: number;
+  drafts: number;
+  aiActions: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 interface Collections {
   users: Collection<UserDoc>;
   resumes: Collection<ResumeDoc>;
   loginRequests: Collection<LoginRequestDoc>;
+  jobPosts: Collection<JobPostDoc>;
+  analyses: Collection<AnalysisDoc>;
+  drafts: Collection<DraftDoc>;
+  usage: Collection<UsageDoc>;
 }
 
 const globalForMongo = globalThis as unknown as { _letterfitMongo?: Promise<Db> };
@@ -64,6 +126,10 @@ async function connect(): Promise<Db> {
     db.collection("loginRequests").createIndex({ tokenHash: 1 }, { unique: true }),
     // MongoDB deletes expired login requests on its own.
     db.collection("loginRequests").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    db.collection("jobPosts").createIndex({ userId: 1, contentHash: 1 }, { unique: true }),
+    db.collection("analyses").createIndex({ resumeId: 1, jobPostId: 1 }, { unique: true }),
+    db.collection("drafts").createIndex({ analysisId: 1, version: -1 }),
+    db.collection("usage").createIndex({ userId: 1, periodStart: 1 }, { unique: true }),
   ]);
   return db;
 }
@@ -82,5 +148,9 @@ export async function collections(): Promise<Collections> {
     users: db.collection<UserDoc>("users"),
     resumes: db.collection<ResumeDoc>("resumes"),
     loginRequests: db.collection<LoginRequestDoc>("loginRequests"),
+    jobPosts: db.collection<JobPostDoc>("jobPosts"),
+    analyses: db.collection<AnalysisDoc>("analyses"),
+    drafts: db.collection<DraftDoc>("drafts"),
+    usage: db.collection<UsageDoc>("usage"),
   };
 }
