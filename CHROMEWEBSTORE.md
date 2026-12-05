@@ -44,9 +44,9 @@ English
 | Store Icon | 128×128 PNG | 🟨 Placeholder mark; replace with the brand icon (same names and sizes) | extension/public/icons/icon-128.png |
 | Screenshot 1: fit score with proof | 1280×800 | ✅ | store/1-match.png |
 | Screenshot 2: cover letter | 1280×800 | ✅ | store/2-letter.png |
-| Screenshot 3: supported job sites | 1280×800 | ✅ | store/3-sites.png |
-| Screenshot 4: resume tweaks (Pro) | 1280×800 | ✅ | store/4-tweaks.png |
-| Screenshot 5: application tracker | 1280×800 | ✅ | store/5-tracker.png |
+| Screenshot 3: scam warning signs | 1280×800 | ✅ | store/3-scam.png |
+| Screenshot 4: tracker and follow-up reminders | 1280×800 | ✅ | store/4-tracker.png |
+| Screenshot 5: interview calendar | 1280×800 | ✅ | store/5-calendar.png |
 | Small Promo Tile | 440×280 | ✅ | store/promo-440x280.png |
 
 Screenshots come from the UI preview with `&store` added to the URL (for example `?state=match&store`), which swaps real employers and marketplaces for fictional names so no company appears to endorse FitLetter.

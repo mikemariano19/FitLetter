@@ -7,13 +7,14 @@
     <!-- Frames the panel at Chrome's side-panel width (about 360px). &w=420 to try another width, &w=full to fill the tab. -->
     <style>
       html.framed { background: #e9e7ef; }
-      html.framed body { margin: 0; display: flex; justify-content: flex-end; }
+      html.framed[data-theme="dark"] { background: #0c0a10; }
+      html.framed body { margin: 0; background: transparent; display: flex; justify-content: flex-end; }
       html.framed #root {
         width: var(--panel-w);
         height: 100vh;
         overflow: auto;
-        background: #fff;
-        box-shadow: -1px 0 0 #d4d0de;
+        background: var(--color-canvas);
+        box-shadow: -1px 0 0 var(--color-line);
         transform: translateZ(0); /* contains any position: fixed children inside the frame */
       }
     </style>

@@ -1,4 +1,4 @@
-import { BellRing, ChevronLeft, ChevronRight } from "lucide-react";
+import { BellRing, CalendarDays, ChevronLeft, ChevronRight, Clock } from "lucide-react";
 import { useMemo, useState } from "react";
 import { eventTitle, manilaDay, timeOf } from "../../lib/reminders";
 import type { Application, ApplicationEvent } from "../../lib/types";
@@ -136,16 +136,19 @@ export function CalendarView({ applications, onOpen }: { applications: Applicati
                     className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-ube-50 focus-visible:bg-ube-50"
                   >
                     {it.type === "event" ? (
-                      <span className="tabular w-16 shrink-0 pt-0.5 text-[13px] font-semibold text-ube-700">
-                        {it.event.allDay ? "All day" : timeOf(it.event.at)}
-                      </span>
+                      <CalendarDays aria-hidden className="mt-[3px] size-4.5 shrink-0 text-ube-600" />
                     ) : (
-                      <span className="flex w-16 shrink-0 pt-0.5 text-warn">
-                        <BellRing aria-hidden className="size-4" />
-                      </span>
+                      <BellRing aria-hidden className="mt-px size-4.5 shrink-0 text-warn" />
                     )}
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[14px] font-semibold">
+                      {it.type === "event" && (
+                        <span className="tabular mb-1 inline-flex h-6 items-center gap-1 rounded-md bg-ube-600 px-2 text-[13px] font-semibold text-white">
+                          <Clock aria-hidden className="size-3.5" />
+                          {/* Trim the line box to the capitals so the text sits in the true middle of the chip. */}
+                          <span className="leading-none [text-box:trim-both_cap_alphabetic]">{it.event.allDay ? "All day" : timeOf(it.event.at)}</span>
+                        </span>
+                      )}
+                      <span className="block text-[14px] leading-snug font-semibold">
                         {it.type === "event" ? eventTitle(it.event) : "Follow up if no reply"}
                       </span>
                       <span className="mt-0.5 line-clamp-2 text-[13px] text-muted">
@@ -153,6 +156,7 @@ export function CalendarView({ applications, onOpen }: { applications: Applicati
                       </span>
                       {it.type === "event" && it.event.kind !== "other" && it.event.note && <span className="mt-1 block text-[13px] text-ink">{it.event.note}</span>}
                     </span>
+                    <ChevronRight aria-hidden className="size-4 shrink-0 self-center text-subtle" />
                   </button>
                 </li>
               ))}

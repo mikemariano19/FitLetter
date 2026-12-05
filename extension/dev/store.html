@@ -1,0 +1,136 @@
+<!doctype html>
+<!--
+  Dev-only: composes a Chrome Web Store screenshot (1280×800) or the small promo tile (440×280).
+  The panel is the real UI from preview.html, with fictional company names (&store).
+    /dev/store.html?state=match&title=...&sub=...     screenshot
+    /dev/store.html?tile                               promo tile
+  Taken with Playwright at 1280×800 (deviceScaleFactor 1); see the store section of README.md.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>FitLetter store image</title>
+    <style>
+      :root {
+        --ube-50: #f7f3fc;
+        --ube-100: #eee6f8;
+        --ube-200: #dccdf0;
+        --ube-600: #6a47a6;
+        --ink: #1f1830;
+        --muted: #5d546e;
+        --line: #e7e1ef;
+        font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        width: 1280px;
+        height: 800px;
+        overflow: hidden;
+        background: var(--ube-50);
+        color: var(--ink);
+      }
+      .copy {
+        position: absolute;
+        left: 96px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 520px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 22px;
+        font-weight: 700;
+      }
+      h1 {
+        margin-top: 40px;
+        font-size: 48px;
+        line-height: 1.08;
+        letter-spacing: -0.02em;
+        font-weight: 800;
+        text-wrap: balance;
+      }
+      .sub {
+        margin-top: 20px;
+        font-size: 21px;
+        line-height: 1.5;
+        color: var(--muted);
+        text-wrap: pretty;
+      }
+      .panel {
+        position: absolute;
+        right: 96px;
+        top: 40px;
+        width: 400px;
+        height: 720px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+        background: #fff;
+      }
+      .panel iframe {
+        width: 100%;
+        height: 100%;
+        border: 0;
+        display: block;
+      }
+      /* Promo tile */
+      body.tile {
+        width: 440px;
+        height: 280px;
+      }
+      .tile .copy {
+        left: 36px;
+        width: 370px;
+      }
+      .tile .brand {
+        font-size: 18px;
+        gap: 10px;
+      }
+      .tile h1 {
+        margin-top: 18px;
+        font-size: 28px;
+      }
+      .tile .sub {
+        margin-top: 8px;
+        font-size: 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="copy">
+      <p class="brand">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32">
+          <rect width="24" height="24" rx="7" fill="#6a47a6" />
+          <path d="M8 17.5v-11h8M8 12h6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        FitLetter
+      </p>
+      <h1 id="title"></h1>
+      <p class="sub" id="sub"></p>
+    </div>
+    <div class="panel" id="panel"></div>
+    <script type="module">
+      const q = new URLSearchParams(location.search);
+      document.getElementById("title").textContent = q.get("title") ?? "Cover letters that fit the job";
+      document.getElementById("sub").textContent = q.get("sub") ?? "From your own resume, right beside the job post.";
+      if (q.has("tile")) {
+        document.body.classList.add("tile");
+        document.getElementById("panel").remove();
+        document.querySelector(".brand svg").setAttribute("width", "26");
+        document.querySelector(".brand svg").setAttribute("height", "26");
+      } else {
+        const frame = document.createElement("iframe");
+        const site = q.get("site") ? `&site=${q.get("site")}` : "";
+        frame.src = `/dev/preview.html?state=${q.get("state") ?? "match"}${site}&store&w=full`;
+        frame.title = "FitLetter side panel";
+        document.getElementById("panel").append(frame);
+      }
+    </script>
+  </body>
+</html>
