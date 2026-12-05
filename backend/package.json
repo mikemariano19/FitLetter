@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "paymongo:setup": "node --env-file=.env.local scripts/paymongo-setup.mjs"
+    "paymongo:setup": "node --env-file=.env.local scripts/paymongo-setup.mjs",
+    "db:check": "node --env-file=.env.local scripts/db-check.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

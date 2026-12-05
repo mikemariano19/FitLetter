@@ -9,7 +9,7 @@ export const env = {
     return required("MONGODB_URI");
   },
   get mongoDb() {
-    return process.env.MONGODB_DB ?? "letterfit";
+    return process.env.MONGODB_DB ?? "fitletter";
   },
   get sessionSecret() {
     const secret = required("SESSION_SECRET");

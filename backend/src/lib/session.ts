@@ -6,7 +6,7 @@ import { env } from "./env";
 import { ApiError } from "./http";
 import { meterUser } from "./meter";
 
-const ISSUER = "letterfit";
+const ISSUER = "fitletter";
 const SESSION_DAYS = 30;
 
 function key() {
