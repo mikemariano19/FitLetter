@@ -40,10 +40,10 @@ export function privacyHtml(op: Operator): string {
   return `<article class="doc">
 <h1>Privacy policy</h1>
 <p class="meta">Last updated ${LEGAL_UPDATED}</p>
-<p class="lede">LetterFit reads your resume and the job post you're looking at, so it can show how well you fit and help you write a cover letter. Your resume holds personal details, so we collect as little as we can, never sell it, never use it to train AI, and let you delete everything whenever you like.</p>
+<p class="lede">FitLetter reads your resume and the job post you're looking at, so it can show how well you fit and help you write a cover letter. Your resume holds personal details, so we collect as little as we can, never sell it, never use it to train AI, and let you delete everything whenever you like.</p>
 
 <nav aria-label="On this page"><ul>
-<li><a href="#who">Who runs LetterFit</a></li>
+<li><a href="#who">Who runs FitLetter</a></li>
 <li><a href="#collect">What we collect</a></li>
 <li><a href="#why">Why we use it</a></li>
 <li><a href="#share">Who helps us</a></li>
@@ -53,8 +53,8 @@ export function privacyHtml(op: Operator): string {
 <li><a href="#changes">Changes and contact</a></li>
 </ul></nav>
 
-<h2 id="who">Who runs LetterFit</h2>
-<p>LetterFit is run by ${esc(op.name)}${op.address ? `, ${esc(op.address)}` : ""}. We are the personal information controller for the data described here, under the Philippine Data Privacy Act of 2012 (Republic Act 10173). For anything about your data, email ${mail(op.privacy)}.</p>
+<h2 id="who">Who runs FitLetter</h2>
+<p>FitLetter is run by ${esc(op.name)}${op.address ? `, ${esc(op.address)}` : ""}. We are the personal information controller for the data described here, under the Philippine Data Privacy Act of 2012 (Republic Act 10173). For anything about your data, email ${mail(op.privacy)}.</p>
 
 <h2 id="collect">What we collect</h2>
 <table>
@@ -62,33 +62,33 @@ export function privacyHtml(op: Operator): string {
 <tbody>
 <tr><td>Your account</td><td>Your email address and, if you sign in with Google, the name on your Google account. If you use an email link instead, we keep a one-time sign-in request for 15 minutes.</td></tr>
 <tr><td>Your resume</td><td>When you upload a PDF, we read it once to pull out your name, contact details, summary, skills, work history, projects and education. <strong>We don't keep the PDF file</strong>, only those details, which you can check and edit.</td></tr>
-<tr><td>Job posts you check</td><td>The title, company, location, description and web address of a job post, when you tap <em>Check my fit</em> or paste a job description. LetterFit can read job posts on OnlineJobs.ph, JobStreet and LinkedIn. It reads only the job post on the page you have open, and only while the LetterFit panel is open. It doesn't read your browsing history, your messages or any other page.</td></tr>
-<tr><td>What LetterFit makes for you</td><td>Fit scores, suggested resume changes and cover letters, and your tracker: the jobs you save, their status, your notes and the letter you copied.</td></tr>
+<tr><td>Job posts you check</td><td>The title, company, location, description and web address of a job post, when you tap <em>Check my fit</em> or paste a job description. FitLetter can read job posts on OnlineJobs.ph, JobStreet and LinkedIn. It reads only the job post on the page you have open, and only while the FitLetter panel is open. It doesn't read your browsing history, your messages or any other page.</td></tr>
+<tr><td>What FitLetter makes for you</td><td>Fit scores, suggested resume changes and cover letters, and your tracker: the jobs you save, their status, your notes, the dates you add (such as interviews), follow-up reminder dates and the letter you copied.</td></tr>
 <tr><td>Usage</td><td>How many job checks, letters and AI actions you use each month, so we can apply plan limits, and how much AI work each request took, so we can keep costs in check. This never includes what you wrote or what the AI wrote.</td></tr>
-<tr><td>Payments</td><td>Your plan, its dates, and the payment records PayMongo sends us (amount, status, reference). <strong>Your card and e-wallet details go straight to PayMongo</strong>; they never reach LetterFit.</td></tr>
+<tr><td>Payments</td><td>Your plan, its dates, and the payment records PayMongo sends us (amount, status, reference). <strong>Your card and e-wallet details go straight to PayMongo</strong>; they never reach FitLetter.</td></tr>
 <tr><td>Technical data</td><td>Your IP address, used for a day at most to stop abuse such as floods of sign-in emails. Our hosting provider also keeps standard request logs for a short time.</td></tr>
 </tbody>
 </table>
-<p>The extension keeps your sign-in token on your computer, in Chrome's storage for LetterFit. LetterFit has no ads, no analytics trackers and no third-party cookies.</p>
+<p>The extension keeps your sign-in token on your computer, in Chrome's storage for FitLetter. FitLetter has no ads, no analytics trackers and no third-party cookies.</p>
 <p><strong>About sensitive details.</strong> Resumes often include things the law treats as sensitive, such as your education, age, marital status or government ID numbers. We use them only to match you to jobs and write your letters, because you chose to give them to us. If you'd rather not share something, remove it from your resume before uploading, or delete it on the review screen.</p>
 
 <h2 id="why">Why we use it</h2>
 <ul>
-<li><strong>To give you LetterFit:</strong> score your fit, suggest resume changes, write letters and keep your tracker. This is the service you sign up for.</li>
+<li><strong>To give you FitLetter:</strong> score your fit, suggest resume changes, write letters and keep your tracker. This is the service you sign up for.</li>
 <li><strong>To run your plan:</strong> apply free limits, take payments, send receipts and reminders, and keep payment records the tax law asks us to keep.</li>
-<li><strong>To keep LetterFit safe and affordable:</strong> stop abuse and watch what the AI costs.</li>
+<li><strong>To keep FitLetter safe and affordable:</strong> stop abuse and watch what the AI costs.</li>
 <li><strong>To reply to you</strong> when you write to us.</li>
 </ul>
 <p>We don't sell your data, rent it, or use it for advertising. <strong>We never use your data to train AI models</strong>, and neither does our AI provider.</p>
 
 <h2 id="share">Who helps us</h2>
-<p>These companies process data for us, only to provide LetterFit, under contracts that limit what they can do with it. Some of them store data outside the Philippines, for example in the United States.</p>
+<p>These companies process data for us, only to provide FitLetter, under contracts that limit what they can do with it. Some of them store data outside the Philippines, for example in the United States.</p>
 <table>
 <thead><tr><th scope="col">Company</th><th scope="col">What they do</th></tr></thead>
 <tbody>
 <tr><td>Anthropic</td><td>Its Claude AI reads your resume and job posts to produce scores, suggestions and letters. Under its commercial terms, Anthropic doesn't train its models on this data.</td></tr>
-<tr><td>MongoDB (Atlas)</td><td>Stores LetterFit's database.</td></tr>
-<tr><td>Vercel</td><td>Hosts LetterFit's server.</td></tr>
+<tr><td>MongoDB (Atlas)</td><td>Stores FitLetter's database.</td></tr>
+<tr><td>Vercel</td><td>Hosts FitLetter's server.</td></tr>
 <tr><td>Resend</td><td>Sends sign-in links, receipts and reminders by email.</td></tr>
 <tr><td>PayMongo</td><td>Takes payments. PayMongo has its own privacy policy for the payment details you give it.</td></tr>
 <tr><td>Google</td><td>Signs you in, if you choose Google sign-in.</td></tr>
@@ -108,19 +108,19 @@ export function privacyHtml(op: Operator): string {
 <p>Under the Data Privacy Act you have the right to:</p>
 <ul>
 <li><strong>Be informed</strong> about how we use your data. That's this page.</li>
-<li><strong>Get a copy of your data.</strong> In LetterFit, open Settings and choose <em>Download my data</em> to get everything as a file you can keep or take elsewhere.</li>
-<li><strong>Correct it.</strong> Edit your resume details in LetterFit at any time.</li>
+<li><strong>Get a copy of your data.</strong> In FitLetter, open Settings and choose <em>Download my data</em> to get everything as a file you can keep or take elsewhere.</li>
+<li><strong>Correct it.</strong> Edit your resume details in FitLetter at any time.</li>
 <li><strong>Delete it</strong>, piece by piece or all at once by deleting your account.</li>
-<li><strong>Object or withdraw consent.</strong> Stop using LetterFit and delete your account. We'll stop processing your data.</li>
+<li><strong>Object or withdraw consent.</strong> Stop using FitLetter and delete your account. We'll stop processing your data.</li>
 <li><strong>Complain.</strong> Write to us first at ${mail(op.privacy)} and we'll try to put it right. You can also complain to the National Privacy Commission at <a href="https://privacy.gov.ph">privacy.gov.ph</a>.</li>
 </ul>
 
 <h2 id="security">Keeping it safe</h2>
-<p>All traffic to LetterFit uses HTTPS. Our database provider encrypts stored data. Our AI and payment keys live only on our server, never in the extension. Only the people who run LetterFit can reach the database. If a breach ever puts your data at risk, we'll tell you and the National Privacy Commission, as the Data Privacy Act requires.</p>
-<p>LetterFit is for job seekers aged 18 and over.</p>
+<p>All traffic to FitLetter uses HTTPS. Our database provider encrypts stored data. Our AI and payment keys live only on our server, never in the extension. Only the people who run FitLetter can reach the database. If a breach ever puts your data at risk, we'll tell you and the National Privacy Commission, as the Data Privacy Act requires.</p>
+<p>FitLetter is for job seekers aged 18 and over.</p>
 
 <h2 id="changes">Changes and contact</h2>
-<p>If we change this policy, we'll update the date at the top. If a change affects how we use your data, we'll tell you in LetterFit or by email before it applies.</p>
+<p>If we change this policy, we'll update the date at the top. If a change affects how we use your data, we'll tell you in FitLetter or by email before it applies.</p>
 <p>Questions or requests: ${mail(op.privacy)}.</p>
 </article>`;
 }
@@ -130,18 +130,18 @@ export function termsHtml(op: Operator): string {
   return `<article class="doc">
 <h1>Terms of use</h1>
 <p class="meta">Last updated ${LEGAL_UPDATED}</p>
-<p class="lede">These terms are the agreement between you and ${esc(op.name)}, who runs LetterFit. By using LetterFit you agree to them, so please read them. They're short.</p>
+<p class="lede">These terms are the agreement between you and ${esc(op.name)}, who runs FitLetter. By using FitLetter you agree to them, so please read them. They're short.</p>
 
-<h2>What LetterFit does</h2>
-<p>LetterFit is a Chrome extension that compares your resume with a job post, shows how well you fit, suggests honest changes to your resume and drafts cover letters using facts from your own resume. LetterFit isn't connected to OnlineJobs.ph, JobStreet, LinkedIn or any employer. Using it doesn't promise you an interview or a job.</p>
+<h2>What FitLetter does</h2>
+<p>FitLetter is a Chrome extension that compares your resume with a job post, shows how well you fit, suggests honest changes to your resume and drafts cover letters using facts from your own resume. FitLetter isn't connected to OnlineJobs.ph, JobStreet, LinkedIn or any employer. Using it doesn't promise you an interview or a job.</p>
 
 <h2>Your part</h2>
 <ul>
-<li><strong>Check everything before you send it.</strong> LetterFit uses AI, and AI can get things wrong. You're responsible for what you send to employers.</li>
+<li><strong>Check everything before you send it.</strong> FitLetter uses AI, and AI can get things wrong. You're responsible for what you send to employers.</li>
 <li>Upload only your own resume, and only information that's true.</li>
 <li>Keep your email account secure: it's how you sign in.</li>
 <li>Follow the rules of the job sites you use.</li>
-<li>Don't misuse LetterFit: no automated or bulk use, no attempts to get around plan limits or security, no reselling it, and nothing unlawful or harmful.</li>
+<li>Don't misuse FitLetter: no automated or bulk use, no attempts to get around plan limits or security, no reselling it, and nothing unlawful or harmful.</li>
 </ul>
 
 <h2>Plans and payment</h2>
@@ -164,16 +164,16 @@ export function termsHtml(op: Operator): string {
 </ul>
 
 <h2>Refunds</h2>
-<p>If LetterFit isn't for you, email ${mail(op.contact)} <strong>within 7 days of your first payment</strong>. If you've used fewer than 5 AI actions in that time, we'll refund it in full. Otherwise payments aren't refundable, except where the law says they must be.</p>
+<p>If FitLetter isn't for you, email ${mail(op.contact)} <strong>within 7 days of your first payment</strong>. If you've used fewer than 5 AI actions in that time, we'll refund it in full. Otherwise payments aren't refundable, except where the law says they must be.</p>
 
 <h2>Your content</h2>
-<p>Your resume, letters and notes are yours. You let us process them only to run LetterFit for you, as our <a href="/privacy">privacy policy</a> explains. The letters LetterFit writes for you are yours to use however you like.</p>
+<p>Your resume, letters and notes are yours. You let us process them only to run FitLetter for you, as our <a href="/privacy">privacy policy</a> explains. The letters FitLetter writes for you are yours to use however you like.</p>
 
 <h2>Changes, suspension and ending</h2>
-<p>We keep improving LetterFit, so features may change. We may suspend accounts that break these terms. You can stop using LetterFit and delete your account at any time. If we ever shut LetterFit down, we'll give you at least 30 days' notice and refund unused paid time.</p>
+<p>We keep improving FitLetter, so features may change. We may suspend accounts that break these terms. You can stop using FitLetter and delete your account at any time. If we ever shut FitLetter down, we'll give you at least 30 days' notice and refund unused paid time.</p>
 
 <h2>The legal bits</h2>
-<p>We work to keep LetterFit available and accurate, but we provide it as it is, without guarantees that it's error-free or always available. As far as the law allows, we aren't liable for indirect losses, such as a missed job opportunity. Our total liability to you is limited to what you paid us in the 12 months before the claim. Nothing in these terms takes away rights you have under Philippine consumer law.</p>
+<p>We work to keep FitLetter available and accurate, but we provide it as it is, without guarantees that it's error-free or always available. As far as the law allows, we aren't liable for indirect losses, such as a missed job opportunity. Our total liability to you is limited to what you paid us in the 12 months before the claim. Nothing in these terms takes away rights you have under Philippine consumer law.</p>
 <p>These terms are governed by the laws of the Philippines. If we change them, we'll update the date above and tell you about important changes before they apply.</p>
 
 <h2>Contact</h2>

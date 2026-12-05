@@ -18,6 +18,7 @@ export function TopBar({
   onTracker,
   onUpgrade,
   onBack,
+  alerts = 0,
 }: {
   user: User | null;
   usage?: Usage | null;
@@ -28,6 +29,8 @@ export function TopBar({
   onTracker?: () => void;
   onUpgrade?: () => void;
   onBack?: () => void;
+  /** Follow-ups due and dates today or tomorrow: a dot on the tracker button. */
+  alerts?: number;
 }) {
   const free = user?.plan === "free";
   const checks = usage?.matchChecksLeft;
@@ -36,7 +39,7 @@ export function TopBar({
   const out = strip && (checks === 0 || letters === 0);
 
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur-sm">
       <div className="flex h-14 items-center gap-1 px-2">
         {onBack ? (
           <IconButton label="Back" onClick={onBack}>
@@ -64,8 +67,13 @@ export function TopBar({
               </span>
             ))}
           {onTracker && (
-            <IconButton label="Your applications" onClick={onTracker}>
+            <IconButton
+              label={alerts > 0 ? `Your applications (${alerts} need${alerts === 1 ? "s" : ""} attention)` : "Your applications"}
+              onClick={onTracker}
+              className="relative"
+            >
               <ListChecks aria-hidden className="size-5" />
+              {alerts > 0 && <span aria-hidden className="absolute top-2.5 right-2.5 size-2 rounded-full bg-warn ring-2 ring-surface" />}
             </IconButton>
           )}
           {onSettings && (
@@ -101,9 +109,9 @@ function Wordmark({ compact }: { compact: boolean }) {
     <span className="flex items-center gap-2 text-[17px] font-bold tracking-[-0.01em]">
       <svg aria-hidden viewBox="0 0 24 24" className="size-6 shrink-0">
         <rect width="24" height="24" rx="7" fill="var(--color-ube-600)" />
-        <path d="M8 6.5v11h8" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M8 17.5v-11h8M8 12h6" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <span className={compact ? "max-[379px]:sr-only" : ""}>LetterFit</span>
+      <span className={compact ? "max-[379px]:sr-only" : ""}>FitLetter</span>
     </span>
   );
 }

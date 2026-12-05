@@ -135,17 +135,17 @@ export async function sendReceipt(user: UserDoc, plan: PaidPlan, amount: number,
     (plan === "pass" ? `Your Pass runs until ${longDate(user.planExpiresAt)}.` : `Your plan renews on ${longDate(user.planExpiresAt)}.`);
   await sendEmail(
     user.email,
-    `Your LetterFit receipt: ${PLAN_NAMES[plan]}`,
+    `Your FitLetter receipt: ${PLAN_NAMES[plan]}`,
     [
       `Thanks for your payment.`,
       ``,
-      `Plan: LetterFit ${PLAN_NAMES[plan]}`,
+      `Plan: FitLetter ${PLAN_NAMES[plan]}`,
       `Amount: ${peso(amount)}`,
       `Date: ${longDate(new Date())}`,
       `Reference: ${paymentRef}`,
       ``,
       until ?? "",
-      `Paid by PayMongo. LetterFit never sees your card or wallet details.`,
+      `Paid by PayMongo. FitLetter never sees your card or wallet details.`,
       ``,
       `Questions about this charge? Reply to this email.`,
     ].join("\n"),
@@ -156,7 +156,7 @@ export async function sendPastDueNotice(user: UserDoc): Promise<void> {
   const until = user.graceEndsAt ? longDate(user.graceEndsAt) : `${GRACE_DAYS} days from now`;
   await sendEmail(
     user.email,
-    "Your LetterFit payment didn't go through",
-    `We couldn't charge your payment method for LetterFit Pro.\n\nYou keep Pro until ${until}. To keep it after that, open LetterFit in Chrome, go to Settings and tap "Pay now".\n\nYour resumes, letters and tracker are safe either way.`,
+    "Your FitLetter payment didn't go through",
+    `We couldn't charge your payment method for FitLetter Pro.\n\nYou keep Pro until ${until}. To keep it after that, open FitLetter in Chrome, go to Settings and tap "Pay now".\n\nYour resumes, letters and tracker are safe either way.`,
   );
 }

@@ -1,6 +1,6 @@
 import type { PageJob } from "../content/parsers";
 
-/** Job pages LetterFit can read today. Others fall back to paste (FR-8). */
+/** Job pages FitLetter can read today. Others fall back to paste (FR-8). */
 const SUPPORTED = [
   { site: "onlinejobs" as const, pattern: /^https:\/\/www\.onlinejobs\.ph\/jobseekers\/job\// },
   // A job page, or a search list with a job open beside it.
@@ -21,10 +21,10 @@ export async function readActiveJob(): Promise<ActiveJob> {
   // tab.url is only visible for hosts we have permission for, which is exactly the supported sites.
   if (!tab?.id || !tab.url || !SUPPORTED.some((s) => s.pattern.test(tab.url!))) return { status: "unsupported" };
   try {
-    const res = (await chrome.tabs.sendMessage(tab.id, { type: "LETTERFIT_GET_JOB" })) as { job: PageJob | null } | undefined;
+    const res = (await chrome.tabs.sendMessage(tab.id, { type: "FITLETTER_GET_JOB" })) as { job: PageJob | null } | undefined;
     return res?.job ? { status: "found", job: res.job } : { status: "supported-unreadable", url: tab.url };
   } catch {
-    // No content script yet: the tab was open before LetterFit was installed or updated.
+    // No content script yet: the tab was open before FitLetter was installed or updated.
     return { status: "supported-unreadable", url: tab.url };
   }
 }

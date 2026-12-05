@@ -45,7 +45,7 @@ export function ResumeList({
   return (
     <Screen>
       <ScreenHeading title="Your resumes">
-        {paid ? "Keep a version for each kind of job. LetterFit uses the default unless you pick another." : "Free keeps one resume. Pro keeps up to 5 versions."}
+        {paid ? "Keep a version for each kind of job. FitLetter uses the default unless you pick another." : "Free keeps one resume. Pro keeps up to 5 versions."}
       </ScreenHeading>
       <div className="flex flex-col gap-3 px-4 pb-6">
         {error && <Banner>{error}</Banner>}

@@ -51,7 +51,7 @@ export const STATUSES: { id: ApplicationStatus; label: string; badge: string }[]
   { id: "applied", label: "Applied", badge: "bg-ube-50 text-ube-700" },
   { id: "interview", label: "Interview", badge: "bg-ube-100 text-ube-800" },
   { id: "offer", label: "Offer", badge: "bg-ok-bg text-ok" },
-  { id: "rejected", label: "Rejected", badge: "border border-line bg-white text-subtle" },
+  { id: "rejected", label: "Rejected", badge: "border border-line bg-surface text-subtle" },
 ];
 export const statusMeta = (s: ApplicationStatus) => STATUSES.find((x) => x.id === s) ?? STATUSES[0];
 

@@ -1,8 +1,10 @@
-import { ChevronRight } from "lucide-react";
+import { BellRing, CalendarDays, ChevronRight, List } from "lucide-react";
 import { useState } from "react";
+import { daysSince, eventTitle, followUpsDue, upcomingEvents, whenLabel } from "../../lib/reminders";
 import type { Application, ApplicationStatus } from "../../lib/types";
 import { Banner, Button, Card, Screen, ScreenHeading } from "../components/ui";
 import { shortDate, STATUSES, statusMeta } from "../lib";
+import { CalendarView } from "./Calendar";
 
 const siteNames: Record<NonNullable<Application["job"]>["site"], string> = {
   onlinejobs: "OnlineJobs.ph",
@@ -19,6 +21,7 @@ export function Tracker({
   onOpen,
   onRetry,
   onUpgrade,
+  onFollowedUp,
 }: {
   applications: Application[] | null;
   limit: number | null;
@@ -26,8 +29,11 @@ export function Tracker({
   onOpen: (a: Application) => void;
   onRetry: () => void;
   onUpgrade: () => void;
+  /** The user sent a follow-up: remind again in two weeks. */
+  onFollowedUp: (a: Application) => Promise<void>;
 }) {
   const [filter, setFilter] = useState<ApplicationStatus | "all">("all");
+  const [mode, setMode] = useState<"list" | "calendar">("list");
   const rows = applications ?? [];
   const count = (s: ApplicationStatus) => rows.filter((a) => a.status === s).length;
   const shown = filter === "all" ? rows : rows.filter((a) => a.status === filter);
@@ -36,6 +42,30 @@ export function Tracker({
   return (
     <Screen>
       <ScreenHeading title="Your applications">Every letter you copy lands here. Update each job as you hear back.</ScreenHeading>
+
+      {!error && rows.length > 0 && (
+        <div role="group" aria-label="View" className="mx-4 mb-3 grid grid-cols-2 gap-1 rounded-xl bg-ube-50 p-1">
+          {([
+            { id: "list", label: "List", Icon: List },
+            { id: "calendar", label: "Calendar", Icon: CalendarDays },
+          ] as const).map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={mode === id}
+              onClick={() => setMode(id)}
+              className={`flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] text-[14px] font-semibold transition-colors duration-150 ${
+                mode === id ? "border border-ube-200 bg-surface text-ube-800" : "border border-transparent text-muted hover:text-ink"
+              }`}
+            >
+              <Icon aria-hidden className="size-4" />
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {!error && rows.length > 0 && mode === "calendar" && <CalendarView applications={rows} onOpen={onOpen} />}
 
       {error && (
         <div className="flex flex-col gap-3 px-4 pb-6">
@@ -65,8 +95,9 @@ export function Tracker({
         </div>
       )}
 
-      {!error && rows.length > 0 && (
+      {!error && rows.length > 0 && mode === "list" && (
         <>
+          <Attention applications={rows} onOpen={onOpen} onFollowedUp={onFollowedUp} />
           <div role="group" aria-label="Filter by status" className="flex gap-1.5 overflow-x-auto px-4 pb-2 scrollbar-none">
             {[{ id: "all" as const, label: "All", n: rows.length }, ...STATUSES.map((s) => ({ id: s.id, label: s.label, n: count(s.id) }))].map((f) => {
               const on = filter === f.id;
@@ -80,7 +111,7 @@ export function Tracker({
                 >
                   <span
                     className={`flex h-9 items-center gap-1.5 rounded-full border px-3 text-[14px] font-medium transition-colors duration-150 ${
-                      on ? "border-ube-300 bg-ube-100 text-ube-800" : "border-line bg-white text-muted group-hover:border-ube-300 group-hover:text-ink"
+                      on ? "border-ube-300 bg-ube-100 text-ube-800" : "border-line bg-surface text-muted group-hover:border-ube-300 group-hover:text-ink"
                     }`}
                   >
                     {f.label}
@@ -144,5 +175,109 @@ export function Tracker({
         </>
       )}
     </Screen>
+  );
+}
+
+/** Follow-ups that have come due, and dates in the next week: the things people forget when they apply everywhere. */
+function Attention({
+  applications,
+  onOpen,
+  onFollowedUp,
+}: {
+  applications: Application[];
+  onOpen: (a: Application) => void;
+  onFollowedUp: (a: Application) => Promise<void>;
+}) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const due = followUpsDue(applications);
+  const soon = upcomingEvents(applications, new Date(), 7);
+  if (due.length === 0 && soon.length === 0) return null;
+
+  const title = (a: Application) => [a.job?.title ?? "Job post removed", a.job?.company].filter(Boolean).join(" · ");
+
+  return (
+    <div className="flex flex-col gap-3 px-4 pb-4">
+      {due.length > 0 && (
+        <section aria-labelledby="due-h" className="rounded-xl border border-warn/30 bg-warn-bg">
+          <h2 id="due-h" className="flex items-center gap-2 px-4 pt-3.5 text-[15px] font-semibold text-warn">
+            <BellRing aria-hidden className="size-4.5" />
+            Needs a follow-up
+          </h2>
+          {failed && (
+            <div className="px-4 pt-2">
+              <Banner>We couldn't save that. Please try again.</Banner>
+            </div>
+          )}
+          <ul className="mt-2 divide-y divide-warn/15 border-t border-warn/15 px-4">
+            {due.map((a) => (
+              <li key={a.id} className="py-3">
+                <button type="button" onClick={() => onOpen(a)} className="block w-full text-left">
+                  <span className="line-clamp-2 text-[14px] leading-snug font-semibold">{title(a)}</span>
+                  <span className="mt-0.5 block text-[13px] text-muted">
+                    {a.followedUpAt
+                      ? `You followed up ${daysSince(a.followedUpAt)} days ago. Still no reply.`
+                      : `Applied ${daysSince(a.appliedAt ?? a.createdAt)} days ago. No reply yet.`}
+                  </span>
+                </button>
+                <div className="mt-2 flex gap-2">
+                  <Button
+                    variant="secondary"
+                    className="min-h-11 flex-1 px-3 text-[14px]"
+                    loading={busy === a.id}
+                    onClick={async () => {
+                      setBusy(a.id);
+                      setFailed(false);
+                      try {
+                        await onFollowedUp(a);
+                      } catch {
+                        setFailed(true);
+                      } finally {
+                        setBusy(null);
+                      }
+                    }}
+                  >
+                    I followed up
+                  </Button>
+                  <Button variant="ghost" className="min-h-11 flex-1 px-3 text-[14px]" onClick={() => onOpen(a)}>
+                    Update status
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {soon.length > 0 && (
+        <section aria-labelledby="soon-h">
+          <h2 id="soon-h" className="px-1 text-[15px] font-semibold">
+            Coming up
+          </h2>
+          <Card className="mt-2 overflow-hidden">
+            <ul className="divide-y divide-line">
+              {soon.map(({ application: a, event: e }) => (
+                <li key={e.id}>
+                  <button
+                    type="button"
+                    onClick={() => onOpen(a)}
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-ube-50 focus-visible:bg-ube-50"
+                  >
+                    <CalendarDays aria-hidden className="size-4.5 shrink-0 text-ube-600" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[14px] font-semibold">
+                        {eventTitle(e)} · <span className="text-ube-700">{whenLabel(e)}</span>
+                      </span>
+                      <span className="mt-0.5 block truncate text-[13px] text-muted">{title(a)}</span>
+                    </span>
+                    <ChevronRight aria-hidden className="size-4 shrink-0 text-subtle" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </section>
+      )}
+    </div>
   );
 }

@@ -32,7 +32,7 @@ export const env = {
     return process.env.RESEND_API_KEY || null;
   },
   get emailFrom() {
-    return process.env.EMAIL_FROM ?? "LetterFit <login@example.com>";
+    return process.env.EMAIL_FROM ?? "FitLetter <login@example.com>";
   },
   // ── PayMongo (section 5). Keys stay on the server (SEC-3), except the public key the pay page needs.
   get paymongoSecretKey() {
@@ -55,8 +55,8 @@ export const env = {
   get paymongoLivemode() {
     return (process.env.PAYMONGO_SECRET_KEY ?? "").startsWith("sk_live_");
   },
-  // ── Launch (milestone 6). Shown on /privacy and /terms (SEC-9, RA 10173: who runs LetterFit and how to reach them).
-  /** The person or registered business that runs LetterFit, e.g. "Juan dela Cruz (LetterFit)". */
+  // ── Launch (milestone 6). Shown on /privacy and /terms (SEC-9, RA 10173: who runs FitLetter and how to reach them).
+  /** The person or registered business that runs FitLetter, e.g. "Juan dela Cruz (FitLetter)". */
   get legalName() {
     return process.env.LEGAL_NAME?.trim() || null;
   },

@@ -5,9 +5,9 @@ export type PaidPlan = Exclude<Plan, "free">;
 
 /** SRD 5.1 prices, in centavos (PayMongo amounts are integers in centavos). */
 export const PRICES: Record<PaidPlan, { amount: number; label: string }> = {
-  pro_monthly: { amount: 19_900, label: "LetterFit Pro, monthly" },
-  pro_yearly: { amount: 159_000, label: "LetterFit Pro, yearly" },
-  pass: { amount: 24_900, label: "LetterFit Job Hunt Pass, 30 days" },
+  pro_monthly: { amount: 19_900, label: "FitLetter Pro, monthly" },
+  pro_yearly: { amount: 159_000, label: "FitLetter Pro, yearly" },
+  pass: { amount: 24_900, label: "FitLetter Job Hunt Pass, 30 days" },
 };
 
 export const PASS_DAYS = 30;

@@ -1,7 +1,7 @@
 /**
  * NFR-4: Claude API list prices in US dollars per million tokens.
  * Source: https://platform.claude.com/docs/en/about-claude/pricing.md, read 2026-12-05.
- * Haiku 5.5's prices rise for prompts over 100,000 tokens; LetterFit's prompts
+ * Haiku 5.5's prices rise for prompts over 100,000 tokens; FitLetter's prompts
  * are a resume plus a job post, far below that. Check this table when models
  * or prices change: an unknown model counts at the Sonnet price, so cost is
  * overstated, never hidden.

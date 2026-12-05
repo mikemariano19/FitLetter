@@ -5,7 +5,7 @@ primary_target: "src/sidepanel"
 related_targets: []
 ---
 
-# Surface: LetterFit side panel (extension/src/sidepanel)
+# Surface: FitLetter side panel (extension/src/sidepanel)
 
 Mode: Operate. Chrome side panel, 320–500 px wide, light mode.
 Audience/job: Filipino job seekers signing in, uploading a PDF resume, checking and correcting what was parsed, then (milestone 2+) matching jobs and drafting letters.

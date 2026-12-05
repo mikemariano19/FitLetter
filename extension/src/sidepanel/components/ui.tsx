@@ -4,10 +4,10 @@ import { forwardRef, useEffect, useId, useRef, type ButtonHTMLAttributes, type I
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-ube-600 text-white hover:bg-ube-700 disabled:bg-ube-300",
-  secondary: "bg-white text-ink border border-line hover:border-ube-300 hover:bg-ube-50 disabled:text-subtle",
+  primary: "bg-ube-600 text-white hover:bg-primary-hover disabled:bg-ube-300",
+  secondary: "bg-surface text-ink border border-line hover:border-ube-300 hover:bg-ube-50 disabled:text-subtle",
   ghost: "text-ube-700 hover:bg-ube-50 disabled:text-subtle",
-  danger: "bg-white text-bad border border-bad/40 hover:bg-bad-bg disabled:opacity-60",
+  danger: "bg-surface text-bad border border-bad/40 hover:bg-bad-bg disabled:opacity-60",
 };
 
 export function Button({
@@ -51,7 +51,7 @@ export function IconButton({
 }
 
 const fieldClass =
-  "w-full rounded-[10px] border border-line bg-white px-3 text-[15px] text-ink placeholder:text-subtle transition-colors duration-150 hover:border-ube-300 focus:border-ube-600 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-ube-200";
+  "w-full rounded-[10px] border border-line bg-surface px-3 text-[15px] text-ink placeholder:text-subtle transition-colors duration-150 hover:border-ube-300 focus:border-ube-600 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-ube-200";
 
 export const TextField = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string }>(
   function TextField({ label, hint, className = "", ...rest }, ref) {
@@ -121,13 +121,13 @@ export function Banner({ tone = "bad", children }: { tone?: "bad" | "warn" | "ok
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-xl border border-line bg-white ${className}`}>{children}</section>;
+  return <section className={`rounded-xl border border-line bg-surface ${className}`}>{children}</section>;
 }
 
 /** Bottom action bar that stays put while the screen scrolls. */
 export function ActionBar({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky bottom-0 z-10 mt-auto border-t border-line bg-white/95 px-4 py-3 backdrop-blur-sm">{children}</div>
+    <div className="sticky bottom-0 z-10 mt-auto border-t border-line bg-surface/95 px-4 py-3 backdrop-blur-sm">{children}</div>
   );
 }
 

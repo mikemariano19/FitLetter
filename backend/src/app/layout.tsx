@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "LetterFit",
+  title: "FitLetter",
   description: "Score your fit for a job post and draft a cover letter from your own resume.",
 };
 

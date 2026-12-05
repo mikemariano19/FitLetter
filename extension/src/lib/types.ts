@@ -155,9 +155,38 @@ export interface Application {
   status: ApplicationStatus;
   notes: string;
   appliedAt: string | null;
+  /** Calendar dates for this job, soonest first. */
+  events: ApplicationEvent[];
+  /** When to nudge a follow-up while the job is still at Applied. null: no reminder. */
+  followUpAt: string | null;
+  followedUpAt: string | null;
+  /** While Drafted: when to ask "Did you send it?". null: don't ask. */
+  confirmAt: string | null;
   createdAt: string;
   updatedAt: string;
   job: Pick<JobPost, "id" | "site" | "url" | "title" | "company" | "location"> | null;
+}
+
+export type ApplicationEventKind = "interview" | "assessment" | "follow_up" | "other";
+
+export interface ApplicationEvent {
+  id: string;
+  kind: ApplicationEventKind;
+  /** Start time. All-day events sit at 9 AM Manila time on their day. */
+  at: string;
+  allDay: boolean;
+  note: string;
+}
+
+/** A tracked job much like the one being looked at, so the user doesn't apply twice. */
+export interface SimilarApplication {
+  applicationId: string;
+  kind: "same_post" | "same_role" | "same_company" | "similar_post";
+  title: string;
+  company: string | null;
+  status: ApplicationStatus;
+  appliedAt: string | null;
+  createdAt: string;
 }
 
 export type PaidPlan = Exclude<Plan, "free">;

@@ -6,6 +6,7 @@ import { limitsFor } from "@/lib/plans";
 import { ApplicationCreateSchema } from "@/lib/schemas";
 import { publicApplication } from "@/lib/serialize";
 import { requireUser } from "@/lib/session";
+import { CONFIRM_DELAY_MS } from "@/lib/tracker";
 import { recordCopy } from "@/lib/usage";
 
 /** FR-17/18: every tracker row, newest activity first. The panel filters by status. */
@@ -64,6 +65,7 @@ export const POST = handle(async (request: Request) => {
     status: "drafted",
     notes: "",
     appliedAt: null,
+    confirmAt: new Date(now.getTime() + CONFIRM_DELAY_MS),
     createdAt: now,
     updatedAt: now,
   };

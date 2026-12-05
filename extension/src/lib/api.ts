@@ -1,4 +1,4 @@
-import type { Analysis, Application, ApplicationStatus, Draft, JobPost, Limits, PaidPlan, PlanLimits, Resume, Tone, Usage, User } from "./types";
+import type { Analysis, Application, ApplicationEvent, ApplicationStatus, Draft, SimilarApplication, JobPost, Limits, PaidPlan, PlanLimits, Resume, Tone, Usage, User } from "./types";
 import type { PageJob } from "../content/parsers";
 
 // The local backend is a development fallback only; production builds must set VITE_API_URL (scripts/package.mjs checks).
@@ -7,6 +7,17 @@ const TOKEN_KEY = "sessionToken";
 
 /** The backend's public pages: privacy policy, terms. */
 export const WEB_URL = BASE;
+
+export type ApplicationPatch = {
+  status?: ApplicationStatus;
+  notes?: string;
+  /** A new reminder date, or null to stop reminding. */
+  followUpAt?: string | null;
+  /** The user followed up: the server notes it and reminds again in two weeks. */
+  followedUp?: true;
+  /** When to ask "Did you send it?" again, or null to stop asking. */
+  confirmAt?: string | null;
+};
 
 export class ApiError extends Error {
   constructor(
@@ -38,7 +49,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   try {
     res = await fetch(`${BASE}${path}`, { ...init, headers });
   } catch {
-    throw new ApiError(0, "offline", "Can't reach LetterFit. Check your connection and try again.");
+    throw new ApiError(0, "offline", "Can't reach FitLetter. Check your connection and try again.");
   }
 
   if (res.status === 204) return undefined as T;
@@ -71,14 +82,14 @@ export const api = {
     try {
       res = await fetch(`${BASE}/api/account/export`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
     } catch {
-      throw new ApiError(0, "offline", "Can't reach LetterFit. Check your connection and try again.");
+      throw new ApiError(0, "offline", "Can't reach FitLetter. Check your connection and try again.");
     }
     if (!res.ok) {
       const body = (await res.json().catch(() => null)) as { error?: { code: string; message: string } } | null;
       if (res.status === 401) await setToken(null);
       throw new ApiError(res.status, body?.error?.code ?? "server_error", body?.error?.message ?? "We couldn't prepare your data. Please try again.");
     }
-    const fileName = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "letterfit-data.json";
+    const fileName = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "fitletter-data.json";
     return { blob: await res.blob(), fileName };
   },
   deleteAccount: () => request<void>("/api/account", { method: "DELETE" }),
@@ -123,7 +134,7 @@ export const api = {
         body: JSON.stringify({ analysisId, tone }),
       });
     } catch {
-      throw new ApiError(0, "offline", "Can't reach LetterFit. Check your connection and try again.");
+      throw new ApiError(0, "offline", "Can't reach FitLetter. Check your connection and try again.");
     }
     // Checks before writing starts (limits, tone) come back as an ordinary JSON error.
     if (!res.ok || !res.body || !(res.headers.get("content-type") ?? "").includes("ndjson")) {
@@ -179,9 +190,16 @@ export const api = {
       body: JSON.stringify({ draftId, letterText }),
     }),
   getApplication: (id: string) => request<{ application: Application; letterText: string }>(`/api/applications/${id}`),
-  updateApplication: (id: string, patch: { status?: ApplicationStatus; notes?: string }) =>
+  updateApplication: (id: string, patch: ApplicationPatch) =>
     request<{ application: Application }>(`/api/applications/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
   deleteApplication: (id: string) => request<void>(`/api/applications/${id}`, { method: "DELETE" }),
+  addEvent: (id: string, event: Omit<ApplicationEvent, "id">) =>
+    request<{ application: Application }>(`/api/applications/${id}/events`, { method: "POST", body: JSON.stringify(event) }),
+  deleteEvent: (id: string, eventId: string) =>
+    request<{ application: Application }>(`/api/applications/${id}/events/${eventId}`, { method: "DELETE" }),
+  /** Tracked jobs like this one: a saved job post, or the job read from the page. No credit used. */
+  similar: (job: { jobPostId: string } | { title: string | null; company: string | null; description: string }) =>
+    request<{ similar: SimilarApplication[] }>("/api/applications/similar", { method: "POST", body: JSON.stringify(job) }),
   startCheckout: (plan: PaidPlan) =>
     request<{ url: string }>("/api/billing/checkout", { method: "POST", body: JSON.stringify({ plan }) }),
   cancelSubscription: () =>

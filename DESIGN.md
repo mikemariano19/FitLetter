@@ -1,5 +1,5 @@
 ---
-name: LetterFit
+name: FitLetter
 description: A calm Chrome side-panel assistant in Pastel Ube, where your resume is the source of truth.
 colors:
   ube-50: "#f7f3fc"
@@ -170,13 +170,13 @@ components:
     padding: "0 8px"
 ---
 
-# Design System: LetterFit
+# Design System: FitLetter
 
 ## Overview
 
 **Creative North Star: "The Calm Ube Assistant"**
 
-LetterFit is a narrow, quiet working panel that sits beside a job post for long sessions. The system plays the side-panel category straight: white cards on a faintly ube-tinted canvas, hairline borders, one deep ube for the action that moves you forward, and a pale ube wash for anything selected or informational. Nothing competes with the content; the user's own resume, shown as clear countable sections, is the loudest thing on screen.
+FitLetter is a narrow, quiet working panel that sits beside a job post for long sessions. The system plays the side-panel category straight: white cards on a faintly ube-tinted canvas, hairline borders, one deep ube for the action that moves you forward, and a pale ube wash for anything selected or informational. Nothing competes with the content; the user's own resume, shown as clear countable sections, is the loudest thing on screen.
 
 Density is comfortable rather than compact: 44px touch targets everywhere, 16px gutters, 12px gaps between cards. Hierarchy comes from weight and size inside one system UI stack, never from color blocks or decoration. Status color is strictly semantic: green means saved or checked, amber means needs your review, red means an error. Motion is restrained to a single authored moment, a short settle-in when each screen appears, plus quick state feedback on controls.
 
@@ -220,6 +220,10 @@ A single hue family (ube, a soft violet) carries brand, action, and selection; e
 **The One Deep Ube Rule.** Only primary actions, focus, and the caret use Deep Ube as a fill or outline. Everything else that is ube is a wash (50 to 300) or text (700 to 800).
 
 **The Semantic Status Rule.** Green, amber, and red appear only to report state: saved, needs review, error. Never as decoration or category color.
+
+### Dark mode ("Ube at night")
+
+Settings → Appearance offers Light, Dark and Auto (follows the computer; the default). Dark keeps every role and turns the lightness around: a deep plum canvas (#15121c), cards one step lighter (Surface #1d1927), a quiet violet wash (ube-50 #272035), light ink (#ede9f5) and light ube text for links (ube-700 #c7b3f0). Deep Ube stays the only action fill (#7552c4, white text 5.6:1); its hover is lighter (#8462cf) instead of darker. Status colours stay semantic, lifted for dark (ok #5cc995, warn #e8b85a, bad #ff8f85 on their deep tints). Every text pair is 4.5:1 or better. The overrides live in `:root[data-theme="dark"]` in `extension/src/sidepanel/styles.css`; components never hard-code white, they use `bg-surface`.
 
 ## Typography
 

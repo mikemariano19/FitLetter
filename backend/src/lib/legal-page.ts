@@ -4,7 +4,7 @@ import { operator, type Operator } from "./legal";
 
 /**
  * Serves a legal document. Until the operator details are set, production
- * refuses to publish a policy that doesn't say who runs LetterFit (RA 10173);
+ * refuses to publish a policy that doesn't say who runs FitLetter (RA 10173);
  * development shows the gaps so the text can be reviewed.
  */
 export async function legalPage(title: string, render: (op: Operator) => string): Promise<Response> {

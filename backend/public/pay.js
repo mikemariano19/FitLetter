@@ -1,6 +1,6 @@
-// LetterFit pay page. Sends the card or Maya choice straight to PayMongo with the
+// FitLetter pay page. Sends the card or Maya choice straight to PayMongo with the
 // public key (docs: create-a-paymentmethod, attach-to-paymentintent), then follows
-// PayMongo's redirect for bank or Maya approval. Nothing here goes to LetterFit.
+// PayMongo's redirect for bank or Maya approval. Nothing here goes to FitLetter.
 (() => {
   const form = document.getElementById("pay");
   if (!form) return;

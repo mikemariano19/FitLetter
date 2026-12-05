@@ -18,6 +18,10 @@
   --color-subtle: #6b6280;
   --color-line: #e7e1ef;
   --color-canvas: #fbfafd;
+  /* Cards, bars and fields: white in light mode. */
+  --color-surface: #ffffff;
+  /* The primary button's hover fill: darker in light mode, lighter in dark. */
+  --color-primary-hover: #573a8c;
 
   --color-ok: #1e7a4f;
   --color-ok-bg: #e6f4ec;
@@ -29,10 +33,47 @@
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/*
+ * Dark mode: Ube at night. The same roles with the lightness turned around:
+ * a deep plum canvas, cards a step lighter, the wash a quiet violet, text and
+ * links light. Every text pair keeps 4.5:1 or better; Deep Ube stays the one
+ * fill for primary actions, with white on it at 5.6:1.
+ * Set by data-theme on <html> (see lib/theme.ts).
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-ube-50: #272035;
+  --color-ube-100: #2f2545;
+  --color-ube-200: #43355f;
+  --color-ube-300: #5b4890;
+  --color-ube-500: #a68be0;
+  --color-ube-600: #7552c4;
+  --color-ube-700: #c7b3f0;
+  --color-ube-800: #ddd0f7;
+
+  --color-ink: #ede9f5;
+  --color-muted: #b9b0c9;
+  --color-subtle: #a197b5;
+  --color-line: #352e45;
+  --color-canvas: #15121c;
+  --color-surface: #1d1927;
+  --color-primary-hover: #8462cf;
+
+  --color-ok: #5cc995;
+  --color-ok-bg: #16321f;
+  --color-warn: #e8b85a;
+  --color-warn-bg: #352a12;
+  --color-bad: #ff8f85;
+  --color-bad-bg: #3a1b1c;
+}
+
 @layer base {
   html {
     color-scheme: light;
     -webkit-font-smoothing: antialiased;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
   }
   body {
     @apply bg-canvas text-ink font-sans text-[15px] leading-normal;
@@ -52,6 +93,10 @@
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--color-ube-200) transparent;
+  }
+  /* No lone last words under paragraphs in the narrow panel. */
+  p {
+    text-wrap: pretty;
   }
   .tabular {
     font-variant-numeric: tabular-nums;

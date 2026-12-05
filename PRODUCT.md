@@ -7,10 +7,10 @@
 web
 
 ## Users
-Job seekers in the Philippines applying online for remote or local roles, mostly on OnlineJobs.ph, LinkedIn and JobStreet. Four confirmed personas (SRD §2): career switchers with little matching history, fresh graduates applying to many entry-level posts, remote job seekers working across several sites, and active hunters (10+ applications a week, the paying users). They use LetterFit in a Chrome side panel open beside the job post they are reading, often in a long session of many applications.
+Job seekers in the Philippines applying online for remote or local roles, mostly on OnlineJobs.ph, LinkedIn and JobStreet. Four confirmed personas (SRD §2): career switchers with little matching history, fresh graduates applying to many entry-level posts, remote job seekers working across several sites, and active hunters (10+ applications a week, the paying users). They use FitLetter in a Chrome side panel open beside the job post they are reading, often in a long session of many applications.
 
 ## Product Purpose
-LetterFit reads a job post, scores how well the user's resume fits it (0–100, met requirements with sources, honest gaps) and drafts a tailored cover letter using only facts from that resume, in under 30 seconds. It replaces 20–40 minutes of hand-tailoring that most people skip. Success: drafts get copied and used (>60% of generated), users convert to Pro (3–5%).
+FitLetter reads a job post, scores how well the user's resume fits it (0–100, met requirements with sources, honest gaps) and drafts a tailored cover letter using only facts from that resume, in under 30 seconds. It replaces 20–40 minutes of hand-tailoring that most people skip. Success: drafts get copied and used (>60% of generated), users convert to Pro (3–5%).
 
 ## Positioning
 Never invents experience: every claim in a draft traces back to a cited line in the user's own resume, and gaps are named honestly rather than papered over. Built for Filipino job seekers and local payment methods (GCash, Maya, QR Ph via PayMongo).
@@ -22,10 +22,10 @@ Chrome desktop side panel, 320–500 px wide, beside a job post. Core loop: resu
 - v1: PDF resume upload (≤5 MB) parsed into skills, experience, projects, education, which the user reviews and corrects; match score and gaps; letters in Professional, Friendly or Concise tone; resume tweaks (Pro); application tracker; Free/Pro billing.
 - English drafts and English UI in v1; Taglish tone and Filipino UI are later.
 - Light mode first; dark mode later.
-- Full requirements: `LetterFit — Software Requirements Document` (FR/BR/NFR/SEC IDs).
+- Full requirements: `FitLetter — Software Requirements Document` (FR/BR/NFR/SEC IDs).
 
 ## Brand Commitments
-- Name: LetterFit.
+- Name: FitLetter.
 - Theme name: "Pastel Ube" (NFR-6). No existing canvas; to be designed fresh.
 - Voice: warm, plain English. Friendly and encouraging, short sentences, no jargon, like a helpful ate/kuya who knows hiring. Honest about gaps, never hype.
 - The user has existing logo/brand assets; location not yet provided. Do not fabricate a final logo; any mark used before they arrive is a placeholder.

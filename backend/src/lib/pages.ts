@@ -63,15 +63,15 @@ a{color:var(--ube-700);font-weight:600;text-underline-offset:4px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 `;
 
-const MARK = `<svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><rect width="24" height="24" rx="7" fill="#6a47a6"/><path d="M8 6.5v11h8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const MARK = `<svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><rect width="24" height="24" rx="7" fill="#6a47a6"/><path d="M8 17.5v-11h8M8 12h6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 const footer = (wide?: boolean) =>
-  `<footer${wide ? ' class="wide"' : ""}><a href="/">LetterFit</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms</a></footer>`;
+  `<footer${wide ? ' class="wide"' : ""}><a href="/">FitLetter</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms</a></footer>`;
 
 export function htmlPage(opts: { title: string; body: string; status?: number; head?: string; script?: string; wide?: boolean; footer?: boolean }): Response {
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>${esc(opts.title)} · LetterFit</title>${opts.head ?? ""}
-<style>${STYLE}</style></head><body><main${opts.wide ? ' class="wide"' : ""}><a class="brand" href="/" style="color:inherit;text-decoration:none">${MARK}LetterFit</a>${opts.body}</main>${opts.footer ? footer(opts.wide) : ""}${
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>${esc(opts.title)} · FitLetter</title>${opts.head ?? ""}
+<style>${STYLE}</style></head><body><main${opts.wide ? ' class="wide"' : ""}><a class="brand" href="/" style="color:inherit;text-decoration:none">${MARK}FitLetter</a>${opts.body}</main>${opts.footer ? footer(opts.wide) : ""}${
     opts.script ? `<script src="${opts.script}" defer></script>` : ""
   }</body></html>`;
   return new Response(html, {

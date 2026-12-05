@@ -1,4 +1,5 @@
 import type { AnalysisDoc, ApplicationDoc, DraftDoc, JobPostDoc } from "./db";
+import { CONFIRM_DELAY_MS } from "./tracker";
 
 export function publicJob(j: JobPostDoc) {
   return {
@@ -47,6 +48,14 @@ export function publicApplication(a: ApplicationDoc, job: JobPostDoc | null) {
     status: a.status,
     notes: a.notes,
     appliedAt: a.appliedAt?.toISOString() ?? null,
+    events: (a.events ?? [])
+      .slice()
+      .sort((x, y) => x.at.getTime() - y.at.getTime())
+      .map((e) => ({ id: e.id, kind: e.kind, at: e.at.toISOString(), allDay: e.allDay, note: e.note })),
+    followUpAt: a.followUpAt?.toISOString() ?? null,
+    followedUpAt: a.followedUpAt?.toISOString() ?? null,
+    // Rows from before the prompt existed: ask as if the letter was just copied when the row was made.
+    confirmAt: (a.confirmAt === undefined ? new Date(a.createdAt.getTime() + CONFIRM_DELAY_MS) : a.confirmAt)?.toISOString() ?? null,
     createdAt: a.createdAt.toISOString(),
     updatedAt: a.updatedAt.toISOString(),
     job: job

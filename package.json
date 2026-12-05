@@ -1,5 +1,5 @@
 {
-  "name": "letterfit",
+  "name": "fitletter",
   "private": true,
   "workspaces": ["backend", "extension"],
   "scripts": {

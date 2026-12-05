@@ -33,7 +33,7 @@ export function Review({
       <ScreenHeading title={resume.reviewed ? "Edit your resume" : "Check what we read"}>
         {resume.reviewed
           ? "Changes here apply to your next match and letter."
-          : "Fix anything we got wrong. LetterFit uses only what you confirm here."}
+          : "Fix anything we got wrong. FitLetter uses only what you confirm here."}
       </ScreenHeading>
 
       <div className="flex flex-col gap-3 px-4 pb-6">
@@ -148,7 +148,7 @@ function Panel({
 }) {
   const id = useId();
   return (
-    <section className="rounded-xl border border-line bg-white">
+    <section className="rounded-xl border border-line bg-surface">
       <h2>
         <button
           type="button"

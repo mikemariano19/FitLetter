@@ -1,7 +1,9 @@
-import { CheckCircle2, CircleAlert, FileText } from "lucide-react";
+import { BellRing, CalendarDays, CheckCircle2, ChevronRight, CircleAlert, Files, FileText, FileUp, Pencil } from "lucide-react";
 import type { ActiveJob } from "../../lib/job";
+import { awaitingConfirm, eventTitle, followUpsDue, upcomingEvents, whenPhrase } from "../../lib/reminders";
 import { JobPanel } from "../components/JobPanel";
-import type { Resume, User } from "../../lib/types";
+import { SentPrompt, type SentAnswer } from "../components/SentPrompt";
+import type { Application, Resume, SimilarApplication, User } from "../../lib/types";
 import { Banner, Button, Card, Screen } from "../components/ui";
 
 const DAY = 86_400_000;
@@ -59,6 +61,11 @@ export function Home({
   jobResumeId,
   onJobResume,
   onVersions,
+  applications,
+  onTracker,
+  similar,
+  onOpenSimilar,
+  onSent,
 }: {
   user: User;
   resume: Resume;
@@ -79,6 +86,13 @@ export function Home({
   /** Opens the versions list; Free sees it too, as the way to Pro's versions. */
   onVersions: () => void;
   onRetryJob: () => void;
+  /** The tracker, for the reminders card; null until loaded. */
+  applications: Application[] | null;
+  onTracker: () => void;
+  similar: SimilarApplication[];
+  onOpenSimilar: (applicationId: string) => void;
+  /** The answer to "Did you apply?" for a copied letter. */
+  onSent: (a: Application, answer: SentAnswer) => Promise<void>;
 }) {
   const first = (user.name ?? resume.parsed.name ?? "").split(" ")[0];
   const p = resume.parsed;
@@ -98,12 +112,16 @@ export function Home({
       </div>
 
       <div className="flex flex-col gap-3 px-4 pb-6">
-        {justSaved && <Banner tone="ok">Saved. LetterFit will use this resume for your matches and letters.</Banner>}
+        {justSaved && <Banner tone="ok">Saved. FitLetter will use this resume for your matches and letters.</Banner>}
         <PlanNotice user={user} justUpgraded={justUpgraded} onAction={onPlanAction} />
+        {applications && <SentPrompt pending={awaitingConfirm(applications)} onAnswer={onSent} />}
+        {applications && <Reminders applications={applications} onOpen={onTracker} />}
         <JobPanel active={activeJob} usage={checksLine} error={jobError} onCheck={onCheck} onPaste={onPaste} onRetry={onRetryJob}
           resumes={resumes}
           resumeId={jobResumeId ?? resume.id}
           onResume={onJobResume}
+          similar={similar}
+          onOpenSimilar={onOpenSimilar}
         />
         <Card className="p-4">
           <div className="flex items-start gap-3">
@@ -134,14 +152,17 @@ export function Home({
           </dl>
           <div className="mt-4 flex gap-2">
             <Button variant="secondary" className="flex-1" onClick={onEdit}>
+              <Pencil aria-hidden className="size-4 text-ube-600" />
               {resume.reviewed ? "Edit" : "Check it now"}
             </Button>
             {user.paid || resumes.length > 1 ? (
-              <Button variant="ghost" className="flex-1" onClick={onVersions}>
+              <Button variant="secondary" className="flex-1" onClick={onVersions}>
+                <Files aria-hidden className="size-4 text-ube-600" />
                 Versions
               </Button>
             ) : (
-              <Button variant="ghost" className="flex-1" onClick={onReplace}>
+              <Button variant="secondary" className="flex-1" onClick={onReplace}>
+                <FileUp aria-hidden className="size-4 text-ube-600" />
                 Replace
               </Button>
             )}
@@ -150,5 +171,40 @@ export function Home({
 
       </div>
     </Screen>
+  );
+}
+
+/** One line each: follow-ups due and the next date coming up. Opens the tracker. */
+function Reminders({ applications, onOpen }: { applications: Application[]; onOpen: () => void }) {
+  const due = followUpsDue(applications).length;
+  const next = upcomingEvents(applications, new Date(), 7)[0];
+  if (!due && !next) return null;
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="flex w-full items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-left transition-colors duration-150 hover:border-ube-300 hover:bg-ube-50"
+    >
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        {next && (
+          <span className="flex items-center gap-2 text-[14px]">
+            <CalendarDays aria-hidden className="size-4 shrink-0 text-ube-600" />
+            <span className="truncate">
+              <strong className="font-semibold">{eventTitle(next.event)}</strong> {whenPhrase(next.event)}
+              {next.application.job?.company && <span className="text-muted"> · {next.application.job.company}</span>}
+            </span>
+          </span>
+        )}
+        {due > 0 && (
+          <span className="flex items-center gap-2 text-[14px] text-warn">
+            <BellRing aria-hidden className="size-4 shrink-0" />
+            <span className="font-semibold">
+              {due} {due === 1 ? "job needs" : "jobs need"} a follow-up
+            </span>
+          </span>
+        )}
+      </span>
+      <ChevronRight aria-hidden className="size-4 shrink-0 text-subtle" />
+    </button>
   );
 }

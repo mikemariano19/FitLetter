@@ -102,7 +102,7 @@ export function Upgrade({
                 <label
                   key={p.id}
                   className={`relative flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-[border-color,background-color] duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ube-600 ${
-                    on ? "border-ube-300 bg-ube-50" : "border-line bg-white hover:border-ube-300"
+                    on ? "border-ube-300 bg-ube-50" : "border-line bg-surface hover:border-ube-300"
                   }`}
                 >
                   <input
@@ -152,7 +152,7 @@ export function Upgrade({
         <Button block loading={busy} onClick={() => onContinue(plan)}>
           Continue to payment
         </Button>
-        <p className="mt-2 text-center text-[13px] text-subtle">You'll pay on PayMongo's secure page. LetterFit never sees your card or wallet details.</p>
+        <p className="mt-2 text-center text-[13px] text-subtle">You'll pay on PayMongo's secure page. FitLetter never sees your card or wallet details.</p>
       </ActionBar>
     </Screen>
   );

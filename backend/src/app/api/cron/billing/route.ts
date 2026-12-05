@@ -35,14 +35,14 @@ export async function GET(request: Request) {
         await sendEmail(
           u.email,
           "Your Job Hunt Pass ends soon",
-          `Your LetterFit Job Hunt Pass ends on ${longDate(u.planExpiresAt!)}.\n\nStill hunting? Open LetterFit in Chrome and tap Free, then pick a new Pass or Pro. After it ends you're back on Free, and your resumes, letters and tracker stay.`,
+          `Your FitLetter Job Hunt Pass ends on ${longDate(u.planExpiresAt!)}.\n\nStill hunting? Open FitLetter in Chrome and tap Free, then pick a new Pass or Pro. After it ends you're back on Free, and your resumes, letters and tracker stay.`,
         );
         report.passReminders++;
       } else {
         await sendEmail(
           u.email,
-          "Your LetterFit Pro renews soon",
-          `Your yearly LetterFit Pro plan renews on ${longDate(u.planExpiresAt!)} for ₱1,590.\n\nNothing to do if you want to keep it. To stop it renewing, open LetterFit in Chrome and go to Settings.`,
+          "Your FitLetter Pro renews soon",
+          `Your yearly FitLetter Pro plan renews on ${longDate(u.planExpiresAt!)} for ₱1,590.\n\nNothing to do if you want to keep it. To stop it renewing, open FitLetter in Chrome and go to Settings.`,
         );
         report.renewalReminders++;
       }
@@ -81,7 +81,7 @@ export async function GET(request: Request) {
       if (share > 0.25) {
         await sendEmail(
           env.adminEmail,
-          `LetterFit AI cost is ${Math.round(share * 100)}% of the Pro price`,
+          `FitLetter AI cost is ${Math.round(share * 100)}% of the Pro price`,
           [
             `Average AI cost per paid user this month is ${Math.round(share * 100)}% of their monthly price (target: under 25%, NFR-4).`,
             ``,

@@ -6,7 +6,7 @@ const env = loadEnv(process.env.NODE_ENV === "production" ? "production" : "deve
 
 export default defineManifest({
   manifest_version: 3,
-  name: "LetterFit",
+  name: "FitLetter",
   description: "Score how well your resume fits a job post and draft an honest cover letter from it.",
   version: pkg.version,
   minimum_chrome_version: "116",
@@ -16,7 +16,8 @@ export default defineManifest({
   ...(env.VITE_API_URL?.startsWith("https://") && { homepage_url: env.VITE_API_URL.replace(/\/$/, "") }),
   ...(env.EXTENSION_KEY && { key: env.EXTENSION_KEY }),
   // NFR-9: only what's needed: the three job sites (SEC-1: read only when the panel asks).
-  permissions: ["sidePanel", "storage", "identity"],
+  // alarms + notifications: follow-up and interview reminders, which the user can turn off in Settings.
+  permissions: ["sidePanel", "storage", "identity", "alarms", "notifications"],
   host_permissions: ["https://www.onlinejobs.ph/*", "https://ph.jobstreet.com/*", "https://www.linkedin.com/*"],
   content_scripts: [
     {
@@ -28,7 +29,7 @@ export default defineManifest({
     },
   ],
   action: {
-    default_title: "Open LetterFit",
+    default_title: "Open FitLetter",
     default_icon: { 16: "icons/icon-16.png", 32: "icons/icon-32.png", 48: "icons/icon-48.png" },
   },
   background: { service_worker: "src/background/service-worker.ts", type: "module" },

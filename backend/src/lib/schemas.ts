@@ -151,8 +151,33 @@ export const ApplicationPatchSchema = z
   .object({
     status: z.enum(APPLICATION_STATUSES).optional(),
     notes: z.string().max(2_000).optional(),
+    /** A new reminder date, or null to stop reminding. */
+    followUpAt: z.iso.datetime({ offset: true }).nullable().optional(),
+    /** The user followed up: note it and remind again later. */
+    followedUp: z.literal(true).optional(),
+    /** When to ask "Did you send it?" again, or null to stop asking. */
+    confirmAt: z.iso.datetime({ offset: true }).nullable().optional(),
   })
-  .refine((p) => p.status !== undefined || p.notes !== undefined, "Nothing to update.");
+  .refine((p) => Object.values(p).some((v) => v !== undefined), "Nothing to update.");
+
+/** Calendar: one dated event on a tracked job. */
+export const APPLICATION_EVENT_KINDS = ["interview", "assessment", "follow_up", "other"] as const;
+export const ApplicationEventSchema = z.object({
+  kind: z.enum(APPLICATION_EVENT_KINDS),
+  at: z.iso.datetime({ offset: true }),
+  allDay: z.boolean(),
+  note: z.string().trim().max(500).default(""),
+});
+
+/** Similar-application check: a job by id, or one read from the page before it is saved. */
+export const SimilarSchema = z.union([
+  z.object({ jobPostId: objectId }),
+  z.object({
+    title: z.string().max(300).nullable(),
+    company: z.string().max(300).nullable(),
+    description: z.string().max(30_000),
+  }),
+]);
 
 // ── Billing (section 5.4) ───────────────────────────────────────────────────
 export const PAID_PLANS = ["pro_monthly", "pro_yearly", "pass"] as const;

@@ -26,6 +26,7 @@ export function DraftView({
   tracker,
   onOpenTracker,
   onUpgrade,
+  onMarkApplied,
 }: {
   draft: Draft | null;
   resume: ParsedResume;
@@ -40,7 +41,9 @@ export function DraftView({
   onRegenerate: () => void;
   /** FR-16: copying saves the job to the tracker. */
   onCopied: (text: string) => void;
-  tracker: "saving" | "saved" | "full" | "error" | null;
+  tracker: "saving" | "saved" | "marking" | "applied" | "full" | "error" | null;
+  /** Already sent it? Mark the saved job Applied straight away. */
+  onMarkApplied: () => void;
   onOpenTracker: () => void;
   onUpgrade: () => void;
 }) {
@@ -88,7 +91,7 @@ export function DraftView({
                   if (!selected) onTone(t.id);
                 }}
                 className={`flex min-h-11 items-center justify-center gap-1 rounded-[9px] text-[14px] font-semibold transition-[background-color,color,box-shadow] duration-150 ${
-                  selected ? "bg-white text-ube-800 shadow-[0_1px_3px_rgba(69,46,112,0.12)]" : locked ? "text-subtle" : "text-muted hover:text-ink"
+                  selected ? "border border-ube-200 bg-surface text-ube-800" : locked ? "border border-transparent text-subtle" : "border border-transparent text-muted hover:text-ink"
                 }`}
               >
                 {locked && <Lock aria-hidden className="size-3.5" />}
@@ -143,7 +146,7 @@ export function DraftView({
               autoFocus
               value={text}
               onChange={(e) => setText(e.target.value)}
-              className="block min-h-[420px] w-full resize-y rounded-xl bg-white p-4 text-[15px] leading-relaxed text-ink focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-ube-200"
+              className="block min-h-[420px] w-full resize-y rounded-xl bg-surface p-4 text-[15px] leading-relaxed text-ink focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-ube-200"
             />
           ) : (
             <div className="p-4 text-[15px] leading-relaxed whitespace-pre-wrap">
@@ -161,7 +164,7 @@ export function DraftView({
           {draft && !busy && (
             <div className="flex items-center justify-between border-t border-line px-2 py-1">
               <span className="tabular px-2 text-[13px] text-subtle">{words} words</span>
-              <Button variant="ghost" className="min-h-10 px-3 text-[14px]" onClick={() => setEditing((e) => !e)}>
+              <Button variant="ghost" className="min-h-11 px-3 text-[14px]" onClick={() => setEditing((e) => !e)}>
                 {editing ? <Check aria-hidden className="size-4" /> : <Pencil aria-hidden className="size-4" />}
                 {editing ? "Done editing" : "Edit"}
               </Button>
@@ -197,9 +200,21 @@ export function DraftView({
           </Button>
         </div>
         <p className="mt-2 text-center text-[13px] text-subtle" aria-live="polite">
-          {tracker === "saved" ? (
+          {tracker === "saved" || tracker === "marking" ? (
             <>
-              Copied and saved to your tracker.{" "}
+              Saved to your tracker. Sent it already?{" "}
+              <button
+                type="button"
+                disabled={tracker === "marking"}
+                onClick={onMarkApplied}
+                className="relative font-semibold text-ube-700 underline underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-3 disabled:opacity-60"
+              >
+                {tracker === "marking" ? "Saving…" : "Mark as applied"}
+              </button>
+            </>
+          ) : tracker === "applied" ? (
+            <>
+              Marked as applied. We&apos;ll remind you to follow up in 2 weeks.{" "}
               <button type="button" onClick={onOpenTracker} className="relative font-semibold text-ube-700 underline underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-3">
                 View
               </button>

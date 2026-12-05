@@ -20,7 +20,7 @@ async function post(path, attributes) {
 
 // SRD 5.1 prices, in centavos.
 const monthly = await post("/v1/subscriptions/plans", {
-  name: "LetterFit Pro, monthly",
+  name: "FitLetter Pro, monthly",
   description: "Unlimited job checks and cover letters, all tones, 5 resumes, unlimited tracker.",
   amount: 19900,
   currency: "PHP",
@@ -28,7 +28,7 @@ const monthly = await post("/v1/subscriptions/plans", {
   interval_count: 1,
 });
 const yearly = await post("/v1/subscriptions/plans", {
-  name: "LetterFit Pro, yearly",
+  name: "FitLetter Pro, yearly",
   description: "Unlimited job checks and cover letters, all tones, 5 resumes, unlimited tracker.",
   amount: 159000,
   currency: "PHP",

@@ -94,7 +94,7 @@ end.writeUInt32LE(offset - centralStart, 12);
 end.writeUInt32LE(centralStart, 16);
 chunks.push(end);
 
-const out = join(root, "release", `letterfit-${manifest.version}.zip`);
+const out = join(root, "release", `fitletter-${manifest.version}.zip`);
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, Buffer.concat(chunks));
 console.log(`\n✓ ${relative(root, out)}: ${entries.length} files, version ${manifest.version}, API ${env.VITE_API_URL}\n`);

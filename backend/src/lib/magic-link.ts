@@ -21,8 +21,8 @@ export async function sendMagicLink(email: string, token: string): Promise<void>
   const { error } = await new Resend(apiKey).emails.send({
     from: env.emailFrom,
     to: email,
-    subject: "Your LetterFit sign-in link",
-    text: `Click to sign in to LetterFit:\n\n${link}\n\nThe link works once and expires in 15 minutes. If you didn't ask for it, ignore this email.`,
+    subject: "Your FitLetter sign-in link",
+    text: `Click to sign in to FitLetter:\n\n${link}\n\nThe link works once and expires in 15 minutes. If you didn't ask for it, ignore this email.`,
   });
   if (error) throw new Error(`Resend failed: ${error.message}`);
 }

@@ -1,5 +1,8 @@
 import { CircleCheck, CircleDashed, CircleMinus, Lock, Sparkles } from "lucide-react";
-import type { Analysis, JobPost, ParsedResume, Tweak } from "../../lib/types";
+import type { Analysis, JobPost, ParsedResume, SimilarApplication, Tweak } from "../../lib/types";
+import type { ScamFlag } from "../../lib/scam";
+import { ScamNotice } from "../components/ScamNotice";
+import { SimilarNotice } from "../components/SimilarNotice";
 import { plural, sourceLabel } from "../lib";
 import { ActionBar, Banner, Button, Card, Screen } from "../components/ui";
 
@@ -23,6 +26,9 @@ export function Match({
   onTweaks,
   onMarkTweak,
   onUpgrade,
+  similar,
+  onOpenSimilar,
+  scam,
 }: {
   job: JobPost;
   analysis: Analysis;
@@ -37,6 +43,11 @@ export function Match({
   onTweaks: () => void;
   onMarkTweak: (t: Tweak, applied: boolean) => void;
   onUpgrade: () => void;
+  /** Tracked jobs like this one: a last check before writing another letter. */
+  similar: SimilarApplication[];
+  onOpenSimilar: (applicationId: string) => void;
+  /** Scam warning signs found in the post's text. */
+  scam: ScamFlag[];
 }) {
   const v = verdict(analysis.score);
   const required = job.requirements.length;
@@ -65,6 +76,8 @@ export function Match({
       </div>
 
       <div className="flex flex-col gap-3 px-4 pb-6">
+        <ScamNotice flags={scam} />
+        <SimilarNotice similar={similar} onOpen={onOpenSimilar} />
         <Card>
           <h2 className="px-4 pt-4 pb-2 text-[16px] font-semibold">What you have</h2>
           {analysis.met.length === 0 ? (

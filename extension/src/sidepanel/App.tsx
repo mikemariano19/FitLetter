@@ -1,9 +1,12 @@
 import { Loader2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError, getToken } from "../lib/api";
+import { api, ApiError, getToken, type ApplicationPatch } from "../lib/api";
 import { signOut } from "../lib/auth";
 import { onActiveTabChange, readActiveJob, type ActiveJob } from "../lib/job";
-import type { Analysis, Application, ApplicationStatus, Draft, JobPost, PaidPlan, ParsedResume, PlanLimits, Resume, Tone, Usage, User } from "../lib/types";
+import { attentionCount, DAY, OPEN_APPLICATION_KEY, pingReminders } from "../lib/reminders";
+import { scamFlags, type ScamFlag } from "../lib/scam";
+import type { SentAnswer } from "./components/SentPrompt";
+import type { Analysis, Application, ApplicationEvent, Draft, JobPost, PaidPlan, ParsedResume, PlanLimits, Resume, SimilarApplication, Tone, Usage, User } from "../lib/types";
 import { Progress } from "./components/Progress";
 import { TopBar } from "./components/TopBar";
 import { Banner, Button, Screen } from "./components/ui";
@@ -48,7 +51,7 @@ export function App() {
   const [limits, setLimits] = useState<PlanLimits | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
   const [contactEmail, setContactEmail] = useState<string | null>(null);
-  // FR-6: every version; the default is what LetterFit uses unless the user picks another for a job.
+  // FR-6: every version; the default is what FitLetter uses unless the user picks another for a job.
   const [resumes, setResumes] = useState<Resume[]>([]);
   const resume = resumes.find((r) => r.isDefault) ?? resumes[0] ?? null;
   const [jobResumeId, setJobResumeId] = useState<string | null>(null);
@@ -77,7 +80,11 @@ export function App() {
   const [applications, setApplications] = useState<Application[] | null>(null);
   const [trackerLimit, setTrackerLimit] = useState<number | null>(null);
   const [trackerError, setTrackerError] = useState<string | null>(null);
-  const [trackerNote, setTrackerNote] = useState<"saving" | "saved" | "full" | "error" | null>(null);
+  const [trackerNote, setTrackerNote] = useState<"saving" | "saved" | "marking" | "applied" | "full" | "error" | null>(null);
+  /** The tracker row the last copied letter saved to, for "Mark as applied". */
+  const [savedAppId, setSavedAppId] = useState<string | null>(null);
+  /** Scam warning signs in the job being matched (its text is only on hand at check time). */
+  const [jobScam, setJobScam] = useState<ScamFlag[]>([]);
   const [letterText, setLetterText] = useState<string | null>(null);
   const [appError, setAppError] = useState<string | null>(null);
 
@@ -88,6 +95,22 @@ export function App() {
   const [checkoutPending, setCheckoutPending] = useState<{ paid: boolean; expires: string | null; status: string | null } | null>(null);
   const [justUpgraded, setJustUpgraded] = useState(false);
 
+  const loadTracker = useCallback(async () => {
+    setTrackerError(null);
+    try {
+      const res = await api.listApplications();
+      setApplications(res.applications);
+      setTrackerLimit(res.limit);
+      pingReminders();
+    } catch (err) {
+      setTrackerError(message(err, "We couldn't load your applications. Please try again."));
+    }
+  }, []);
+
+  // Tracked jobs like the one being looked at (before checking it, and on its match).
+  const [pageSimilar, setPageSimilar] = useState<SimilarApplication[]>([]);
+  const [matchSimilar, setMatchSimilar] = useState<SimilarApplication[]>([]);
+
   const loadSignedIn = useCallback(async () => {
     const me = await api.me();
     setUser(me.user);
@@ -96,6 +119,8 @@ export function App() {
     setContactEmail(me.contactEmail ?? null);
     const { resumes: list } = await api.listResumes();
     setResumes(list);
+    // The tracker feeds Home's reminders and the duplicate check; it loads alongside.
+    void loadTracker();
     const current = list.find((r) => r.isDefault) ?? list[0] ?? null;
     // FR-2: nothing else until there is a resume; an unreviewed default goes to review first (FR-5).
     setView(
@@ -105,7 +130,7 @@ export function App() {
           ? { name: "home" }
           : { name: "review", id: current.id, error: null },
     );
-  }, []);
+  }, [loadTracker]);
 
   const boot = useCallback(async () => {
     setView({ name: "loading" });
@@ -121,6 +146,42 @@ export function App() {
   useEffect(() => {
     void boot();
   }, [boot]);
+
+  // A reminder notification was clicked: open that job once signed in (now, or when it changes while open).
+  const signedIn = !!user && !!resume?.reviewed;
+  useEffect(() => {
+    if (!signedIn) return;
+    const take = async () => {
+      const { [OPEN_APPLICATION_KEY]: id } = await chrome.storage.local.get(OPEN_APPLICATION_KEY);
+      if (typeof id !== "string") return;
+      await chrome.storage.local.remove(OPEN_APPLICATION_KEY);
+      void openApplication(id);
+    };
+    void take();
+    const onChange = (changes: Record<string, chrome.storage.StorageChange>) => {
+      if (changes[OPEN_APPLICATION_KEY]?.newValue) void take();
+    };
+    chrome.storage.onChanged?.addListener(onChange);
+    return () => chrome.storage.onChanged?.removeListener(onChange);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedIn]);
+
+  // Before a check is spent: has a job like the one on this page already gone out?
+  const pageJob = activeJob?.status === "found" ? activeJob.job : null;
+  const pageJobKey = pageJob ? `${pageJob.url}|${pageJob.title}` : null;
+  useEffect(() => {
+    setPageSimilar([]);
+    if (!pageJob || !signedIn) return;
+    let live = true;
+    api
+      .similar({ title: pageJob.title, company: pageJob.company, description: pageJob.description })
+      .then((r) => live && setPageSimilar(r.similar))
+      .catch(() => undefined); // a nice-to-have: never in the way
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageJobKey, signedIn]);
 
   // Read the job in the active tab while Home is showing, and follow tab switches.
   const refreshActiveJob = useCallback(async () => {
@@ -216,9 +277,15 @@ export function App() {
   async function checkFit(input: Parameters<typeof api.submitJob>[0], from: "home" | "paste") {
     setJobError(null);
     setView({ name: "checking", title: input.title });
+    setJobScam(scamFlags(input));
     try {
       const { job: saved } = await api.submitJob(input);
       setJob(saved);
+      setMatchSimilar([]);
+      void api
+        .similar({ jobPostId: saved.id })
+        .then((r) => setMatchSimilar(r.similar))
+        .catch(() => undefined);
       const picked = resumes.find((r) => r.id === jobResumeId && r.reviewed);
       const res = await api.analyze(saved.id, picked?.id);
       setAnalysis(res.analysis);
@@ -317,16 +384,6 @@ export function App() {
     return () => window.clearInterval(timer);
   }, [checkoutPending]);
 
-  const loadTracker = useCallback(async () => {
-    setTrackerError(null);
-    try {
-      const res = await api.listApplications();
-      setApplications(res.applications);
-      setTrackerLimit(res.limit);
-    } catch (err) {
-      setTrackerError(message(err, "We couldn't load your applications. Please try again."));
-    }
-  }, []);
   const onTrackerView = view.name === "tracker";
   useEffect(() => {
     if (onTrackerView) void loadTracker();
@@ -337,42 +394,73 @@ export function App() {
     if (!draft) return;
     setTrackerNote("saving");
     try {
-      await api.saveApplication(draft.id, text);
-      setTrackerNote("saved");
+      const { application } = await api.saveApplication(draft.id, text);
+      setSavedAppId(application.id);
+      setApplications((rows) => (rows ? [application, ...rows.filter((r) => r.id !== application.id)] : rows));
+      // Copied again after marking it applied: nothing more to ask.
+      setTrackerNote(application.status === "drafted" ? "saved" : "applied");
     } catch (err) {
       setTrackerNote(err instanceof ApiError && err.code === "tracker_full" ? "full" : "error");
     }
   }
 
-  async function openApplication(a: Application) {
+  /** Opens one tracked job, from the list, the calendar, a duplicate warning or a notification. */
+  async function openApplication(id: string) {
     setAppError(null);
     setLetterText(null);
-    setView({ name: "application", id: a.id });
+    setView({ name: "application", id });
     try {
-      const res = await api.getApplication(a.id);
-      setApplications((rows) => rows?.map((r) => (r.id === a.id ? res.application : r)) ?? rows);
+      const res = await api.getApplication(id);
+      setApplications((rows) => {
+        const list = rows ?? [];
+        return list.some((r) => r.id === id) ? list.map((r) => (r.id === id ? res.application : r)) : [res.application, ...list];
+      });
       setLetterText(res.letterText);
     } catch (err) {
       setAppError(message(err, "We couldn't load this application. Please try again."));
     }
   }
 
-  async function patchApplication(id: string, patch: { status?: ApplicationStatus; notes?: string }) {
+  /** Saves a change to one tracked job and puts the server's copy in the list. */
+  async function changeApplication(id: string, call: () => Promise<{ application: Application }>) {
     setAppError(null);
     try {
-      const { application } = await api.updateApplication(id, patch);
+      const { application } = await call();
       setApplications((rows) => rows?.map((r) => (r.id === id ? application : r)) ?? rows);
+      pingReminders();
     } catch (err) {
       setAppError(message(err, "We couldn't save that change. Please try again."));
       throw err;
     }
   }
+  const patchApplication = (id: string, patch: ApplicationPatch) => changeApplication(id, () => api.updateApplication(id, patch));
+
+  /** "Did you apply?": yes marks it Applied (and starts the follow-up reminder); not yet asks again tomorrow. */
+  const answerSent = (a: Application, answer: SentAnswer) =>
+    patchApplication(
+      a.id,
+      answer === "yes" ? { status: "applied" } : { confirmAt: answer === "later" ? new Date(Date.now() + DAY).toISOString() : null },
+    );
+
+  async function markSavedApplied() {
+    if (!savedAppId) return;
+    setTrackerNote("marking");
+    try {
+      await patchApplication(savedAppId, { status: "applied" });
+      setTrackerNote("applied");
+    } catch {
+      setTrackerNote("saved");
+    }
+  }
+  const addEvent = (id: string, e: Omit<ApplicationEvent, "id">) => changeApplication(id, () => api.addEvent(id, e));
+  const deleteEvent = (id: string, eventId: string) => changeApplication(id, () => api.deleteEvent(id, eventId));
 
   async function removeApplication(id: string) {
     setAppError(null);
     try {
       await api.deleteApplication(id);
       setApplications((rows) => rows?.filter((r) => r.id !== id) ?? rows);
+      pingReminders();
       setView({ name: "tracker" });
     } catch (err) {
       setAppError(message(err, "We couldn't remove it. Please try again."));
@@ -389,6 +477,9 @@ export function App() {
     setAnalysis(null);
     setDraft(null);
     setApplications(null);
+    setPageSimilar([]);
+    setMatchSimilar([]);
+    pingReminders();
     setView({ name: "signIn" });
   }
 
@@ -449,6 +540,7 @@ export function App() {
         onTracker={inApp && view.name !== "tracker" ? () => setView({ name: "tracker" }) : undefined}
         onUpgrade={inApp && view.name !== "upgrade" ? () => upgrade("browse") : undefined}
         onBack={back}
+        alerts={applications ? attentionCount(applications) : 0}
         onSettings={user && view.name !== "settings" && !busyView ? () => setView({ name: "settings" }) : undefined}
       />
       {view.name === "loading" && (
@@ -537,6 +629,11 @@ export function App() {
           onJobResume={setJobResumeId}
           onVersions={() => setView({ name: "resumes", error: null })}
           onReplace={() => setView({ name: "upload", replacing: resume, error: null })}
+          applications={applications}
+          onTracker={() => setView({ name: "tracker" })}
+          similar={pageSimilar}
+          onOpenSimilar={(id) => void openApplication(id)}
+          onSent={answerSent}
         />
       )}
       {view.name === "paste" && (
@@ -568,6 +665,9 @@ export function App() {
           onMarkTweak={(t, applied) => void markTweak(t.id, applied)}
           onUpgrade={() => upgrade("tweaks")}
           onWrite={() => (draft ? setView({ name: "draft" }) : void writeDraft(tone))}
+          similar={matchSimilar}
+          onOpenSimilar={(id) => void openApplication(id)}
+          scam={jobScam}
         />
       )}
       {view.name === "draft" && analysisResume && (
@@ -586,6 +686,7 @@ export function App() {
           tracker={trackerNote}
           onOpenTracker={() => setView({ name: "tracker" })}
           onUpgrade={() => upgrade("tone")}
+          onMarkApplied={() => void markSavedApplied()}
         />
       )}
       {view.name === "tracker" && (
@@ -593,9 +694,10 @@ export function App() {
           applications={applications}
           limit={trackerLimit}
           error={trackerError}
-          onOpen={(a) => void openApplication(a)}
+          onOpen={(a) => void openApplication(a.id)}
           onRetry={() => void loadTracker()}
           onUpgrade={() => upgrade("tracker")}
+          onFollowedUp={(a) => patchApplication(a.id, { followedUp: true })}
         />
       )}
       {view.name === "application" &&
@@ -610,6 +712,9 @@ export function App() {
               onStatus={(status) => patchApplication(a.id, { status })}
               onSaveNotes={(notes) => patchApplication(a.id, { notes })}
               onRemove={() => removeApplication(a.id)}
+              onFollowUp={(patch) => patchApplication(a.id, patch)}
+              onAddEvent={(e) => addEvent(a.id, e)}
+              onDeleteEvent={(eventId) => deleteEvent(a.id, eventId)}
             />
           ) : null;
         })()}

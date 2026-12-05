@@ -143,8 +143,33 @@ export interface ApplicationDoc {
   status: ApplicationStatus;
   notes: string;
   appliedAt: Date | null;
+  /** Calendar: interviews and other dates for this job. Missing on rows made before the calendar. */
+  events?: ApplicationEvent[];
+  /** When to remind the user to follow up, while the job is still at Applied. null: no reminder. */
+  followUpAt?: Date | null;
+  /** The last time the user said they followed up. */
+  followedUpAt?: Date | null;
+  /**
+   * While Drafted: when to ask "Did you send it?". Copying a letter isn't
+   * applying, and reminders only start once the job is Applied. null: don't ask.
+   */
+  confirmAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export type ApplicationEventKind = "interview" | "assessment" | "follow_up" | "other";
+
+/** One dated item on the user's calendar, tied to a tracked job. */
+export interface ApplicationEvent {
+  id: string;
+  kind: ApplicationEventKind;
+  /** The instant it starts. All-day events sit at 9 AM Manila time on their day. */
+  at: Date;
+  allDay: boolean;
+  /** Where, who, a link: whatever the user wants to see on the day. */
+  note: string;
+  createdAt: Date;
 }
 
 /** One upgrade attempt. Links PayMongo objects back to the user. */
@@ -195,7 +220,7 @@ interface Collections {
   rateLimits: Collection<RateLimitDoc>;
 }
 
-const globalForMongo = globalThis as unknown as { _letterfitMongo?: Promise<Db> };
+const globalForMongo = globalThis as unknown as { _fitletterMongo?: Promise<Db> };
 
 async function connect(): Promise<Db> {
   const client = new MongoClient(env.mongoUri);
@@ -225,11 +250,11 @@ async function connect(): Promise<Db> {
 }
 
 export async function getDb(): Promise<Db> {
-  globalForMongo._letterfitMongo ??= connect().catch((err) => {
-    globalForMongo._letterfitMongo = undefined;
+  globalForMongo._fitletterMongo ??= connect().catch((err) => {
+    globalForMongo._fitletterMongo = undefined;
     throw err;
   });
-  return globalForMongo._letterfitMongo;
+  return globalForMongo._fitletterMongo;
 }
 
 export async function collections(): Promise<Collections> {

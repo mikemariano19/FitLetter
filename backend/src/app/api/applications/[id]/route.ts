@@ -4,6 +4,7 @@ import { collections } from "@/lib/db";
 import { ApiError, handle } from "@/lib/http";
 import { ApplicationPatchSchema } from "@/lib/schemas";
 import { publicApplication } from "@/lib/serialize";
+import { DAY, FOLLOW_UP_DAYS } from "@/lib/tracker";
 import { requireUser } from "@/lib/session";
 
 type Ctx = RouteContext<"/api/applications/[id]">;
@@ -24,7 +25,11 @@ export const GET = handle(async (request: NextRequest, ctx: Ctx) => {
   return NextResponse.json({ application: publicApplication(row, job), letterText: row.letterText });
 });
 
-/** FR-17: change status or notes. The first move to Applied stamps the date. */
+/**
+ * FR-17: change status or notes. The first move to Applied stamps the date and
+ * sets a follow-up reminder for two weeks later; the panel shows it only while
+ * the job is still at Applied.
+ */
 export const PATCH = handle(async (request: NextRequest, ctx: Ctx) => {
   const user = await requireUser(request);
   const _id = await applicationId(ctx);
@@ -35,12 +40,22 @@ export const PATCH = handle(async (request: NextRequest, ctx: Ctx) => {
   const set: Record<string, unknown> = { updatedAt: now };
   if (patch.status !== undefined) set.status = patch.status;
   if (patch.notes !== undefined) set.notes = patch.notes;
+  if (patch.followedUp) {
+    set.followedUpAt = now;
+    set.followUpAt = new Date(now.getTime() + FOLLOW_UP_DAYS * DAY);
+  }
+  if (patch.confirmAt !== undefined) set.confirmAt = patch.confirmAt === null ? null : new Date(patch.confirmAt);
+  if (patch.followUpAt !== undefined) set.followUpAt = patch.followUpAt === null ? null : new Date(patch.followUpAt);
   const row = await applications.findOneAndUpdate({ _id, userId: user._id }, { $set: set }, { returnDocument: "after" });
   if (!row) throw new ApiError(404, "not_found", "That application wasn't found.");
 
   if (patch.status && patch.status !== "drafted" && !row.appliedAt) {
-    row.appliedAt = now;
-    await applications.updateOne({ _id }, { $set: { appliedAt: now } });
+    const extra: { appliedAt: Date; followUpAt?: Date } = { appliedAt: now };
+    if (patch.followUpAt === undefined) {
+      extra.followUpAt = new Date(now.getTime() + FOLLOW_UP_DAYS * DAY);
+    }
+    Object.assign(row, extra);
+    await applications.updateOne({ _id }, { $set: extra });
   }
   const job = await jobPosts.findOne({ _id: row.jobPostId, userId: user._id });
   return NextResponse.json({ application: publicApplication(row, job) });

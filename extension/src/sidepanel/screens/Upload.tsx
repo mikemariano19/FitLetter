@@ -48,8 +48,8 @@ export function Upload({
     <Screen>
       <ScreenHeading title={adding ? "Add a resume version" : replacing ? "Upload your new resume" : "Start with your resume"}>
         {adding
-          ? "Upload the version you use for a different kind of job. You'll check it before LetterFit uses it."
-          : "LetterFit only writes what your resume can back up, so it all starts here."}
+          ? "Upload the version you use for a different kind of job. You'll check it before FitLetter uses it."
+          : "FitLetter only writes what your resume can back up, so it all starts here."}
       </ScreenHeading>
       <div className="flex flex-col gap-4 px-4 pb-6">
         {shown && <Banner>{shown}</Banner>}
@@ -70,7 +70,7 @@ export function Upload({
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
           className={`group flex cursor-pointer flex-col items-center rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors duration-150 focus-within:border-ube-600 focus-within:bg-ube-50 ${
-            dragging ? "border-ube-600 bg-ube-50" : "border-ube-200 bg-white hover:border-ube-300 hover:bg-ube-50"
+            dragging ? "border-ube-600 bg-ube-50" : "border-ube-200 bg-surface hover:border-ube-300 hover:bg-ube-50"
           }`}
         >
           <span className="grid size-12 place-items-center rounded-xl bg-ube-100 text-ube-700 transition-transform duration-200 ease-out group-hover:-translate-y-0.5">

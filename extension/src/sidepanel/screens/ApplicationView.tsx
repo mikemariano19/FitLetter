@@ -1,7 +1,9 @@
-import { Check, Copy, ExternalLink } from "lucide-react";
+import { BellOff, BellRing, CalendarPlus, Check, Copy, ExternalLink, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { Application, ApplicationStatus } from "../../lib/types";
-import { Banner, Button, Card, Screen, TextArea } from "../components/ui";
+import type { ApplicationPatch } from "../../lib/api";
+import { DAY, daysFromToday, daysSince, EVENT_KINDS, eventLabel, fromManila, manilaDay, whenLabel } from "../../lib/reminders";
+import type { Application, ApplicationEvent, ApplicationEventKind, ApplicationStatus } from "../../lib/types";
+import { Banner, Button, Card, IconButton, Screen, SelectField, TextArea, TextField } from "../components/ui";
 import { shortDate, STATUSES } from "../lib";
 
 /** FR-17: change status, keep notes, and get back to the letter that was sent. */
@@ -12,6 +14,9 @@ export function ApplicationView({
   onStatus,
   onSaveNotes,
   onRemove,
+  onFollowUp,
+  onAddEvent,
+  onDeleteEvent,
 }: {
   application: Application;
   /** null while it loads */
@@ -20,7 +25,12 @@ export function ApplicationView({
   onStatus: (s: ApplicationStatus) => Promise<void>;
   onSaveNotes: (notes: string) => Promise<void>;
   onRemove: () => Promise<void>;
+  onFollowUp: (patch: Pick<ApplicationPatch, "followUpAt" | "followedUp">) => Promise<void>;
+  onAddEvent: (event: Omit<ApplicationEvent, "id">) => Promise<void>;
+  onDeleteEvent: (eventId: string) => Promise<void>;
 }) {
+  // Moving to Interview with nothing on the calendar: ask when it is.
+  const [askInterview, setAskInterview] = useState(false);
   const [notes, setNotes] = useState(application.notes);
   const [savingNotes, setSavingNotes] = useState(false);
   const [saved, setSaved] = useState<"status" | "notes" | null>(null);
@@ -42,6 +52,8 @@ export function ApplicationView({
     try {
       await onStatus(s);
       flash("status");
+      const upcoming = application.events.some((e) => daysFromToday(e.at) >= 0);
+      if (s === "interview" && !upcoming) setAskInterview(true);
     } catch {
       /* the parent shows the error */
     }
@@ -113,7 +125,7 @@ export function ApplicationView({
                   aria-checked={on}
                   onClick={() => void pick(s.id)}
                   className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-[15px] font-medium transition-colors duration-150 ${
-                    on ? "border-ube-300 bg-ube-100 font-semibold text-ube-800" : "border-line bg-white text-ink hover:border-ube-300 hover:bg-ube-50"
+                    on ? "border-ube-300 bg-ube-100 font-semibold text-ube-800" : "border-line bg-surface text-ink hover:border-ube-300 hover:bg-ube-50"
                   }`}
                 >
                   {on && <Check aria-hidden className="size-4" />}
@@ -126,7 +138,19 @@ export function ApplicationView({
             {application.appliedAt ? `Applied ${shortDate(application.appliedAt)}. ` : ""}
             Letter drafted {shortDate(application.createdAt)}.
           </p>
+          {application.status === "applied" && <FollowUp application={application} onFollowUp={onFollowUp} />}
         </section>
+
+        <Dates
+          key={askInterview ? "ask" : "idle"}
+          events={application.events}
+          askInterview={askInterview}
+          onAdd={async (e) => {
+            await onAddEvent(e);
+            setAskInterview(false);
+          }}
+          onDelete={onDeleteEvent}
+        />
 
         <section>
           <TextArea
@@ -165,10 +189,10 @@ export function ApplicationView({
                   <p className={`text-[15px] leading-relaxed whitespace-pre-wrap ${showLetter ? "" : "line-clamp-5"}`}>{letterText}</p>
                 </div>
                 <div className="flex items-center justify-between border-t border-line px-2 py-1">
-                  <Button variant="ghost" className="min-h-10 px-3 text-[14px]" aria-expanded={showLetter} onClick={() => setShowLetter((v) => !v)}>
+                  <Button variant="ghost" className="min-h-11 px-3 text-[14px]" aria-expanded={showLetter} onClick={() => setShowLetter((v) => !v)}>
                     {showLetter ? "Show less" : "Show full letter"}
                   </Button>
-                  <Button variant="ghost" className="min-h-10 px-3 text-[14px]" onClick={() => void copy()}>
+                  <Button variant="ghost" className="min-h-11 px-3 text-[14px]" onClick={() => void copy()}>
                     {copied ? <Check aria-hidden className="size-4" /> : <Copy aria-hidden className="size-4" />}
                     {copied ? "Copied" : "Copy again"}
                   </Button>
@@ -211,5 +235,223 @@ export function ApplicationView({
         </section>
       </div>
     </Screen>
+  );
+}
+
+const inDays = (n: number) => new Date(Date.now() + n * DAY).toISOString();
+
+/** While a job sits at Applied: when FitLetter will nudge a follow-up, and a way to change it. */
+function FollowUp({
+  application: a,
+  onFollowUp,
+}: {
+  application: Application;
+  onFollowUp: (patch: Pick<ApplicationPatch, "followUpAt" | "followedUp">) => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const run = async (patch: Pick<ApplicationPatch, "followUpAt" | "followedUp">) => {
+    setBusy(true);
+    try {
+      await onFollowUp(patch);
+    } catch {
+      /* the parent shows the error */
+    } finally {
+      setBusy(false);
+    }
+  };
+  const due = a.followUpAt && Date.parse(a.followUpAt) <= Date.now();
+
+  if (due) {
+    const since = a.followedUpAt ? `You followed up ${daysSince(a.followedUpAt)} days ago` : `You applied ${daysSince(a.appliedAt ?? a.createdAt)} days ago`;
+    return (
+      <div className="mt-3 rounded-xl border border-warn/30 bg-warn-bg p-3">
+        <p className="flex items-start gap-2 text-[14px] leading-snug text-warn">
+          <BellRing aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <span>
+            <strong className="font-semibold">{since} and haven't heard back.</strong> A short, polite email asking about your application can help.
+          </span>
+        </p>
+        <div className="mt-2.5 flex gap-2">
+          <Button variant="secondary" className="min-h-11 flex-1 px-3 text-[14px]" loading={busy} onClick={() => void run({ followedUp: true })}>
+            I followed up
+          </Button>
+          <Button variant="ghost" className="min-h-11 flex-1 px-3 text-[14px]" disabled={busy} onClick={() => void run({ followUpAt: null })}>
+            Stop reminders
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const options = [
+    { value: "7", label: "In 1 week" },
+    { value: "14", label: "In 2 weeks" },
+    { value: "21", label: "In 3 weeks" },
+    { value: "off", label: "Don't remind me" },
+  ];
+  return (
+    <div className="mt-3 flex items-end gap-3 rounded-xl border border-line bg-canvas p-3">
+      <p className="min-w-0 flex-1 pb-1 text-[13px] leading-snug text-muted">
+        {a.followUpAt ? (
+          <>
+            <BellRing aria-hidden className="mr-1 inline size-3.5 -translate-y-px text-ube-600" />
+            We'll remind you to follow up on <strong className="font-semibold text-ink">{shortDate(a.followUpAt)}</strong> if you haven't heard back.
+          </>
+        ) : (
+          <>
+            <BellOff aria-hidden className="mr-1 inline size-3.5 -translate-y-px" />
+            Follow-up reminders are off for this job.
+          </>
+        )}
+      </p>
+      <SelectField
+        label="Remind me"
+        className="w-34 shrink-0"
+        value=""
+        disabled={busy}
+        onChange={(e) => {
+          const v = e.target.value;
+          if (v) void run({ followUpAt: v === "off" ? null : inDays(Number(v)) });
+        }}
+      >
+        <option value="">Change</option>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </SelectField>
+    </div>
+  );
+}
+
+/** Calendar: interviews, tests and other dates for this job. */
+function Dates({
+  events,
+  askInterview,
+  onAdd,
+  onDelete,
+}: {
+  events: ApplicationEvent[];
+  askInterview: boolean;
+  onAdd: (e: Omit<ApplicationEvent, "id">) => Promise<void>;
+  onDelete: (eventId: string) => Promise<void>;
+}) {
+  const [open, setOpen] = useState(askInterview);
+  const [kind, setKind] = useState<ApplicationEventKind>("interview");
+  const [day, setDay] = useState("");
+  const [time, setTime] = useState("");
+  const [note, setNote] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  async function save() {
+    if (!day) return setFormError("Pick the day.");
+    setSaving(true);
+    setFormError(null);
+    try {
+      await onAdd({ kind, at: fromManila(day, time || null), allDay: !time, note: note.trim() });
+      setOpen(false);
+      setDay("");
+      setTime("");
+      setNote("");
+    } catch {
+      /* the parent shows the error */
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby="dates-h">
+      <h2 id="dates-h" className="text-[16px] font-semibold">
+        Dates
+      </h2>
+      {events.length === 0 && !open && <p className="mt-1 text-[14px] text-muted">Interviews, tests or a day to follow up. They show on your calendar.</p>}
+
+      {events.length > 0 && (
+        <Card className="mt-2 overflow-hidden">
+          <ul className="divide-y divide-line">
+            {events.map((e) => {
+              const past = daysFromToday(e.at) < 0;
+              return (
+                <li key={e.id} className="flex items-start gap-3 py-2 pr-1 pl-4">
+                  <span className="min-w-0 flex-1 py-1">
+                    <span className={`flex items-center gap-2 text-[14px] font-semibold ${past ? "text-muted" : ""}`}>
+                      {eventLabel(e.kind)}
+                      {past && <span className="rounded-full border border-line px-2 py-px text-[12px] font-medium text-subtle">Past</span>}
+                    </span>
+                    <span className={`block text-[13px] ${past ? "text-subtle" : "text-ube-700"}`}>
+                      {whenLabel(e)}
+                      {e.allDay && " (all day)"}
+                    </span>
+                    {e.note && <span className="mt-0.5 block text-[13px] text-muted">{e.note}</span>}
+                  </span>
+                  <IconButton
+                    label={`Remove ${eventLabel(e.kind).toLowerCase()} on ${whenLabel(e)}`}
+                    disabled={removing === e.id}
+                    className="hover:bg-bad-bg hover:text-bad"
+                    onClick={async () => {
+                      setRemoving(e.id);
+                      try {
+                        await onDelete(e.id);
+                      } catch {
+                        /* the parent shows the error */
+                      } finally {
+                        setRemoving(null);
+                      }
+                    }}
+                  >
+                    <Trash2 aria-hidden className="size-4" />
+                  </IconButton>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
+
+      {open ? (
+        <Card className="mt-2 p-4">
+          {askInterview && <p className="mb-3 text-[14px] font-semibold text-ube-800">Nice! When is the interview?</p>}
+          <div className="flex flex-col gap-3">
+            <SelectField label="What" value={kind} onChange={(e) => setKind(e.target.value as ApplicationEventKind)}>
+              {EVENT_KINDS.map((k) => (
+                <option key={k.id} value={k.id}>
+                  {k.label}
+                </option>
+              ))}
+            </SelectField>
+            <div className="grid grid-cols-[1fr_8.5rem] gap-2">
+              <TextField label="Day" type="date" value={day} min={manilaDay(Date.now() - 365 * DAY)} onChange={(e) => setDay(e.target.value)} />
+              <TextField label="Time (optional)" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+            </div>
+            <TextField
+              label="Note (optional)"
+              placeholder="Zoom link or who you'll meet"
+              maxLength={500}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+            <p className="-mt-1 text-[13px] text-subtle">Times are Philippine time. We'll remind you the day before.</p>
+            {formError && <Banner>{formError}</Banner>}
+            <div className="flex gap-2">
+              <Button variant="secondary" className="flex-1" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button className="flex-1" loading={saving} onClick={() => void save()}>
+                Save date
+              </Button>
+            </div>
+          </div>
+        </Card>
+      ) : (
+        <Button variant="secondary" block className="mt-2" onClick={() => setOpen(true)}>
+          <CalendarPlus aria-hidden className="size-4" />
+          Add a date
+        </Button>
+      )}
+    </section>
   );
 }

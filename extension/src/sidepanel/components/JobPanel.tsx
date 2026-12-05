@@ -1,6 +1,10 @@
 import { Briefcase, ClipboardPaste, RefreshCw, Search } from "lucide-react";
+import { useMemo } from "react";
 import { SITE_NAMES, type ActiveJob } from "../../lib/job";
-import type { Resume } from "../../lib/types";
+import type { Resume, SimilarApplication } from "../../lib/types";
+import { scamFlags } from "../../lib/scam";
+import { ScamNotice } from "./ScamNotice";
+import { SimilarNotice } from "./SimilarNotice";
 import { Banner, Button, Card, SelectField } from "./ui";
 
 /** Home's job area: the post in the active tab, or a way to paste one (FR-7, FR-8, NFR-8). */
@@ -14,6 +18,8 @@ export function JobPanel({
   resumes = [],
   resumeId = null,
   onResume,
+  similar = [],
+  onOpenSimilar,
 }: {
   active: ActiveJob | null;
   usage: string | null;
@@ -25,11 +31,17 @@ export function JobPanel({
   resumes?: Resume[];
   resumeId?: string | null;
   onResume?: (id: string) => void;
+  /** Tracked jobs like this one, shown before a check is spent on it. */
+  similar?: SimilarApplication[];
+  onOpenSimilar?: (applicationId: string) => void;
 }) {
+  // Scam signs depend only on the post's text: work them out once per post, not on every render.
+  const flags = useMemo(() => (active?.status === "found" ? scamFlags(active.job) : []), [active]);
   if (active?.status === "found") {
     const { job } = active;
     // Each site names these differently; show what it has, in a steady order.
     const facts = [
+      SITE_NAMES[job.site],
       job.company,
       job.location,
       job.meta["type of work"] ?? job.meta["work type"],
@@ -37,11 +49,21 @@ export function JobPanel({
     ].filter(Boolean);
     return (
       <Card className="p-4">
-        <p className="flex items-center gap-1.5 text-[13px] font-medium text-muted">
-          <Briefcase aria-hidden className="size-4 text-ube-500" /> On this page · {SITE_NAMES[job.site]}
-        </p>
-        <h2 className="mt-1.5 text-[16px] leading-snug font-semibold text-balance">{job.title ?? "Untitled job post"}</h2>
-        {facts.length > 0 && <p className="mt-1 text-[14px] text-muted">{facts.join(" · ")}</p>}
+        <h2 className="flex items-start gap-2 text-[16px] leading-snug font-semibold text-balance">
+          <Briefcase aria-hidden className="mt-0.5 size-4.5 shrink-0 text-ube-500" />
+          <span>
+            <span className="sr-only">Job on this page: </span>
+            {job.title ?? "Untitled job post"}
+          </span>
+        </h2>
+        <p className="mt-1 pl-6.5 text-[14px] text-muted">{facts.join(" · ")}</p>
+        {/* Warnings run edge to edge inside the card: a band, not a box within a box. */}
+        {(flags.length > 0 || (similar.length > 0 && onOpenSimilar)) && (
+          <div className="-mx-4 mt-3 flex flex-col">
+            <ScamNotice flags={flags} flush />
+            {onOpenSimilar && <SimilarNotice similar={similar} onOpen={onOpenSimilar} flush />}
+          </div>
+        )}
         {error && (
           <div className="mt-3">
             <Banner>{error}</Banner>

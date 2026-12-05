@@ -8,7 +8,7 @@ import { getPaymentIntent } from "@/lib/paymongo";
  * Pay page for Pro (subscription first invoice, or a past-due invoice).
  * PayMongo has no hosted page for subscriptions, so this page collects the
  * card or Maya choice and /pay.js sends it straight from the browser to
- * PayMongo with the public key. Card details never reach LetterFit (SEC-4).
+ * PayMongo with the public key. Card details never reach FitLetter (SEC-4).
  */
 export async function GET(_request: Request, ctx: RouteContext<"/billing/pay/[token]">) {
   const { token } = await ctx.params;
@@ -17,18 +17,18 @@ export async function GET(_request: Request, ctx: RouteContext<"/billing/pay/[to
   const done = `${env.appUrl}/billing/done?c=${encodeURIComponent(token)}`;
 
   if (!checkout || !checkout.paymentIntentId) {
-    return htmlPage({ title: "Link not valid", status: 404, body: `<h1>This payment link isn't valid</h1><p>Start again from the LetterFit side panel in Chrome.</p>` });
+    return htmlPage({ title: "Link not valid", status: 404, body: `<h1>This payment link isn't valid</h1><p>Start again from the FitLetter side panel in Chrome.</p>` });
   }
   if (checkout.status === "paid") return Response.redirect(done, 303);
   if (checkout.kind === "subscription" && Date.now() - checkout.createdAt.getTime() > 24 * 3600_000) {
-    return htmlPage({ title: "Link expired", status: 410, body: `<h1>This payment link has expired</h1><p>Nothing was charged. Start again from the LetterFit side panel in Chrome.</p>` });
+    return htmlPage({ title: "Link expired", status: 410, body: `<h1>This payment link has expired</h1><p>Nothing was charged. Start again from the FitLetter side panel in Chrome.</p>` });
   }
 
   const [{ data: intent }, user] = await Promise.all([getPaymentIntent(checkout.paymentIntentId), users.findOne({ _id: checkout.userId })]);
   if (intent.attributes.status === "succeeded" || intent.attributes.status === "processing") return Response.redirect(done, 303);
 
   return htmlPage({
-    title: checkout.kind === "invoice" ? "Pay your LetterFit bill" : "Pay for LetterFit Pro",
+    title: checkout.kind === "invoice" ? "Pay your FitLetter bill" : "Pay for FitLetter Pro",
     script: "/pay.js",
     body: payPageBody({
       kind: checkout.kind === "invoice" ? "invoice" : "subscription",

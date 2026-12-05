@@ -1,5 +1,7 @@
-import { Download, ExternalLink, MessageSquare } from "lucide-react";
-import { useState } from "react";
+import { BellRing, Download, ExternalLink, MessageSquare, Monitor, Moon, Sun } from "lucide-react";
+import { useEffect, useState } from "react";
+import { NOTIFY_KEY, pingReminders } from "../../lib/reminders";
+import { getTheme, setTheme, type ThemePref } from "../../lib/theme";
 import { ApiError, WEB_URL } from "../../lib/api";
 import type { User } from "../../lib/types";
 import { Banner, Button, Card, Screen, ScreenHeading, TextField } from "../components/ui";
@@ -56,7 +58,7 @@ export function Settings({
 
   const version = chrome.runtime?.getManifest?.().version ?? "";
   const feedbackHref = contactEmail
-    ? `mailto:${contactEmail}?subject=${encodeURIComponent(`LetterFit feedback (version ${version})`)}`
+    ? `mailto:${contactEmail}?subject=${encodeURIComponent(`FitLetter feedback (version ${version})`)}`
     : null;
   const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState("");
@@ -187,9 +189,13 @@ export function Settings({
           )}
         </Card>
 
+        <AppearanceSetting />
+
+        <RemindersSetting />
+
         <Card className="p-4">
           <h2 className="text-[16px] font-semibold">Your data and help</h2>
-          <p className="mt-1 text-[14px] text-muted">Get a copy of everything LetterFit keeps about you, as a file you can open or take elsewhere.</p>
+          <p className="mt-1 text-[14px] text-muted">Get a copy of everything FitLetter keeps about you, as a file you can open or take elsewhere.</p>
           {exportError && (
             <div className="mt-3">
               <Banner>{exportError}</Banner>
@@ -226,13 +232,13 @@ export function Settings({
               </a>
             </li>
           </ul>
-          {version && <p className="tabular mt-2 text-[12px] text-subtle">LetterFit {version}</p>}
+          {version && <p className="tabular mt-2 text-[12px] text-subtle">FitLetter {version}</p>}
         </Card>
 
         <div className="mt-8 rounded-xl border border-bad/25 p-4">
           <h2 className="text-[16px] font-semibold">Delete account</h2>
           <p className="mt-1 text-[14px] text-muted">
-            This removes your account, resumes and all your LetterFit data. It can't be undone.
+            This removes your account, resumes and all your FitLetter data. It can't be undone.
           </p>
           {error && (
             <div className="mt-3">
@@ -278,5 +284,97 @@ export function Settings({
         </div>
       </div>
     </Screen>
+  );
+}
+
+/** Chrome notifications for follow-ups and interviews. On unless turned off; stored on this computer only. */
+function RemindersSetting() {
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    void chrome.storage.local.get(NOTIFY_KEY).then((r) => setOn(r[NOTIFY_KEY] !== false));
+  }, []);
+
+  async function toggle() {
+    const next = !on;
+    setOn(next);
+    await chrome.storage.local.set({ [NOTIFY_KEY]: next });
+    // The background worker clears or refreshes the toolbar badge.
+    pingReminders();
+  }
+
+  return (
+    <Card className="p-4">
+      <div className="flex items-start gap-3">
+        <BellRing aria-hidden className="mt-0.5 size-5 shrink-0 text-ube-600" />
+        <div className="min-w-0 flex-1">
+          <h2 id="reminders-h" className="text-[16px] font-semibold">
+            Reminders
+          </h2>
+          <p id="reminders-d" className="mt-1 text-[14px] text-muted">
+            A Chrome notification when it's time to follow up on a job, and the day before an interview or other date.
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={!!on}
+          aria-labelledby="reminders-h"
+          aria-describedby="reminders-d"
+          disabled={on === null}
+          onClick={() => void toggle()}
+          className="group grid min-h-11 shrink-0 place-items-center"
+        >
+          <span
+            className={`relative h-7 w-12 rounded-full border-2 transition-colors duration-150 ${on ? "border-ube-600 bg-ube-600" : "border-subtle bg-surface"}`}
+          >
+            <span
+              className={`absolute top-[3px] left-[3px] size-[18px] rounded-full transition-[transform,background-color] duration-150 ease-out motion-reduce:transition-none ${on ? "translate-x-5 bg-surface" : "bg-subtle"}`}
+            />
+          </span>
+        </button>
+      </div>
+    </Card>
+  );
+}
+
+/** Light, dark, or follow Chrome. Applies at once and is remembered on this computer. */
+function AppearanceSetting() {
+  const [pref, setPref] = useState<ThemePref>(getTheme);
+  const options = [
+    { id: "light", label: "Light", Icon: Sun },
+    { id: "dark", label: "Dark", Icon: Moon },
+    { id: "system", label: "Auto", Icon: Monitor },
+  ] as const;
+
+  return (
+    <Card className="p-4">
+      <h2 id="appearance-h" className="text-[16px] font-semibold">
+        Appearance
+      </h2>
+      <p className="mt-1 text-[14px] text-muted">Dark is easier on the eyes at night. Auto follows your computer's setting.</p>
+      <div role="radiogroup" aria-labelledby="appearance-h" className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-ube-50 p-1">
+        {options.map(({ id, label, Icon }) => {
+          const on = pref === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => {
+                setPref(id);
+                setTheme(id);
+              }}
+              className={`flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-[10px] border px-1 py-1.5 text-[13px] font-semibold transition-colors duration-150 ${
+                on ? "border-ube-200 bg-surface text-ube-800" : "border-transparent text-muted hover:text-ink"
+              }`}
+            >
+              <Icon aria-hidden className="size-4" />
+              {label}
+            </button>
+          );
+        })}
+      </div>
+    </Card>
   );
 }

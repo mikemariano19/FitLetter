@@ -8,7 +8,7 @@ import { CancelSchema } from "@/lib/schemas";
 import { publicUser, requireUser } from "@/lib/session";
 
 /**
- * BR-5: stop renewing. PayMongo cancels at once, so LetterFit keeps Pro until
+ * BR-5: stop renewing. PayMongo cancels at once, so FitLetter keeps Pro until
  * planExpiresAt (the next billing date) and the daily job ends it then.
  * Cancelling while past due ends Pro now: that period was never paid.
  */

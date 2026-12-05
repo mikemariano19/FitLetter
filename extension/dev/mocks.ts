@@ -4,6 +4,11 @@
 //   |tracker|trackerempty|trackerfull|application|upgrade|outofchecks|copied
 // Milestone 5: versions | picker | tweaks | tweaksfree; add &site=jobstreet|linkedin to change the page job.
 // Milestone 6: streaming (a letter half-written).
+// Calendar and reminders: reminders (tracker with follow-ups due) | calendar | appdates (a job's dates)
+//   | interviewask (moving a job to Interview) | duplicate (home warns about a similar application)
+//   | duplicatematch (the same warning on the match screen) | samecompany (milder note: same company, other role)
+// sentprompt ("Did you apply?" on Home) | scam (home warns about a scam post) | scammatch (on the match screen)
+//   | scammild (only a medium sign) | copied now offers "Mark as applied"
 import type { Resume, User } from "../src/lib/types";
 
 const state = new URLSearchParams(location.search).get("state") ?? "home";
@@ -101,6 +106,10 @@ const pageJobs = {
     meta: {},
   },
 };
+const scamText = {
+  scam: "Hiring home-based data encoders! No experience needed, earn up to ₱3,000 per day. A one-time registration fee of ₱450 is needed to activate your account. Interested? Message our HR on Telegram @hr_jessa for the interview.",
+  scammild: "Earn up to ₱2,500 per day! No experience needed, students and moms welcome. Send your resume and we'll contact you.",
+}[state.replace("match", "") as "scam" | "scammild"];
 const pageJob = pageJobs[site as keyof typeof pageJobs] ?? {
   site: "onlinejobs",
   url: "https://www.onlinejobs.ph/jobseekers/job/virtual-assistant-customer-support-1770001",
@@ -165,17 +174,63 @@ const limits = user.paid
 const job = (id: string, title: string, company: string | null, site = "onlinejobs") => ({
   id, site, url: site === "pasted" ? null : `https://www.onlinejobs.ph/jobseekers/job/${id}`, title, company, location: "Remote",
 });
-const applications = state === "trackerempty" ? [] : [
-  { id: "ap1", status: "drafted", notes: "", appliedAt: null, createdAt: "2026-12-05T02:00:00Z", updatedAt: "2026-12-05T02:00:00Z", job: job("j1", pageJob.title, "Hearth & Home Goods") },
-  { id: "ap2", status: "interview", notes: "Video call with Sarah (ops lead) on Tue Dec 9, 9 PM Manila time. Prepare Zendesk macros example.", appliedAt: "2026-11-28T03:00:00Z", createdAt: "2026-11-27T03:00:00Z", updatedAt: "2026-12-03T03:00:00Z", job: job("j2", "Executive Assistant to a Real Estate Broker (Part-time, Flexible Hours)", "Coastline Realty Group") },
-  { id: "ap3", status: "applied", notes: "", appliedAt: "2026-12-02T03:00:00Z", createdAt: "2026-12-01T03:00:00Z", updatedAt: "2026-12-02T03:00:00Z", job: job("j3", "Shopee and Lazada Store Assistant", null, "pasted") },
-  { id: "ap4", status: "rejected", notes: "", appliedAt: "2026-11-20T03:00:00Z", createdAt: "2026-11-19T03:00:00Z", updatedAt: "2026-11-30T03:00:00Z", job: job("j4", "Customer Support Specialist", "Brightdesk") },
-  { id: "ap5", status: "offer", notes: "", appliedAt: "2026-11-10T03:00:00Z", createdAt: "2026-11-09T03:00:00Z", updatedAt: "2026-12-04T03:00:00Z", job: job("j5", "Data Entry and Bookkeeping VA", "Ledgerly") },
+// Dates relative to today, so reminders and the calendar look right whenever the preview opens.
+const DAY_MS = 86_400_000;
+const daysAgo = (n: number) => new Date(Date.now() - n * DAY_MS).toISOString();
+/** A Manila date n days from today at "HH:MM" (or 9 AM for all-day). */
+const manilaAt = (n: number, hhmm = "09:00") => {
+  const d = new Date(Date.now() + 8 * 3_600_000 + n * DAY_MS).toISOString().slice(0, 10);
+  return new Date(`${d}T${hhmm}:00+08:00`).toISOString();
+};
+type Ev = { id: string; kind: "interview" | "assessment" | "follow_up" | "other"; at: string; allDay: boolean; note: string };
+type MockApp = {
+  id: string; status: string; notes: string; appliedAt: string | null; createdAt: string; updatedAt: string;
+  events: Ev[]; followUpAt: string | null; followedUpAt: string | null; confirmAt: string | null; job: ReturnType<typeof job>;
+};
+const app = (a: Partial<MockApp> & Pick<MockApp, "id" | "status" | "job">): MockApp => ({
+  notes: "", appliedAt: null, createdAt: daysAgo(1), updatedAt: daysAgo(1), events: [], followUpAt: null, followedUpAt: null, confirmAt: null, ...a,
+});
+if (scamText) Object.assign(pageJob, { title: "Home-Based Data Encoder (No Experience)", description: scamText.repeat(2) });
+
+const applications: MockApp[] = state === "trackerempty" ? [] : [
+  app({ id: "ap1", status: "drafted", createdAt: daysAgo(0), confirmAt: state === "sentprompt" ? daysAgo(0.2) : null, job: job("j1", pageJob.title, "Hearth & Home Goods") }),
+  ...(state === "sentprompt"
+    ? [app({ id: "ap9", status: "drafted", createdAt: daysAgo(2), updatedAt: daysAgo(2), confirmAt: daysAgo(1), job: job("j9", "Social Media Assistant (Part-time)", "Kape Kultura") })]
+    : []),
+  app({
+    id: "ap2", status: "interview", appliedAt: daysAgo(8), createdAt: daysAgo(9), updatedAt: daysAgo(2),
+    notes: "Prepare a Zendesk macros example.",
+    events: [
+      { id: "ev1", kind: "interview", at: manilaAt(1, "21:00"), allDay: false, note: "Video call with Sarah (ops lead). Zoom link is in the email." },
+      { id: "ev0", kind: "assessment", at: manilaAt(-3, "10:00"), allDay: false, note: "Typing test, 45 wpm needed" },
+    ],
+    job: job("j2", "Executive Assistant to a Real Estate Broker (Part-time, Flexible Hours)", "Coastline Realty Group"),
+  }),
+  app({ id: "ap3", status: "applied", appliedAt: daysAgo(16), createdAt: daysAgo(17), updatedAt: daysAgo(16), followUpAt: daysAgo(2), job: job("j3", "Shopee and Lazada Store Assistant", null, "pasted") }),
+  app({ id: "ap6", status: "applied", appliedAt: daysAgo(21), createdAt: daysAgo(21), updatedAt: daysAgo(15), followedUpAt: daysAgo(15), followUpAt: daysAgo(1), job: job("j6", "Customer Support Virtual Assistant", "Brightline Retail") }),
+  app({ id: "ap7", status: "applied", appliedAt: daysAgo(4), createdAt: daysAgo(4), updatedAt: daysAgo(4), followUpAt: manilaAt(10), job: job("j7", "Chat Support Agent (Night Shift)", "Northwind Contact Center") }),
+  app({ id: "ap4", status: "rejected", appliedAt: daysAgo(15), createdAt: daysAgo(16), updatedAt: daysAgo(5), job: job("j4", "Customer Support Specialist", "Brightdesk") }),
+  app({
+    id: "ap5", status: "offer", appliedAt: daysAgo(25), createdAt: daysAgo(26), updatedAt: daysAgo(1),
+    events: [{ id: "ev2", kind: "other", at: manilaAt(4), allDay: true, note: "Sign the contract and send a valid ID" }],
+    job: job("j5", "Data Entry and Bookkeeping VA", "Ledgerly"),
+  }),
 ];
-if (state === "trackerfull") for (let i = 6; i <= 25; i++) applications.push({ ...applications[3], id: `ap${i}`, job: job(`j${i}`, `Virtual Assistant role ${i}`, "Sample Co") });
+if (state === "trackerfull") for (let i = 8; i <= 25; i++) applications.push({ ...applications[5], id: `ap${i}`, events: [], job: job(`j${i}`, `Virtual Assistant role ${i}`, "Sample Co") });
+
+/** What the similar-application check finds, per preview state. */
+const similar =
+  state === "duplicate" || state === "duplicatematch"
+    ? [
+        { applicationId: "ap6", kind: "same_role", title: "Customer Support Virtual Assistant", company: "Brightline Retail", status: "applied", appliedAt: daysAgo(21), createdAt: daysAgo(21) },
+        { applicationId: "ap4", kind: "similar_post", title: "Customer Support Specialist", company: "Brightdesk", status: "rejected", appliedAt: daysAgo(15), createdAt: daysAgo(16) },
+      ]
+    : state === "samecompany"
+      ? [{ applicationId: "ap5", kind: "same_company", title: "Data Entry and Bookkeeping VA", company: "Ledgerly", status: "offer", appliedAt: daysAgo(25), createdAt: daysAgo(26) }]
+      : [];
 
 // &store: Chrome Web Store screenshots. Real employers and marketplaces become fictional ones,
-// so the images don't suggest any company endorses LetterFit.
+// so the images don't suggest any company endorses FitLetter.
 if (new URLSearchParams(location.search).has("store")) {
   const swaps: [RegExp, string][] = [
     [/Concentrix/g, "Northwind Contact Center"],
@@ -199,10 +254,10 @@ const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { sta
 window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = String(input);
   const method = init?.method ?? "GET";
-  if (url.endsWith("/api/me")) return json({ user, limits, usage, contactEmail: "hello@letterfit.example" });
+  if (url.endsWith("/api/me")) return json({ user, limits, usage, contactEmail: "hello@fitletter.example" });
   if (url.endsWith("/api/account/export"))
     return new Response(JSON.stringify({ account: { email: user.email }, resumes }, null, 2), {
-      headers: { "content-type": "application/json", "content-disposition": 'attachment; filename="letterfit-data-2026-12-05.json"' },
+      headers: { "content-type": "application/json", "content-disposition": 'attachment; filename="fitletter-data-2026-12-05.json"' },
     });
   if (url.endsWith("/api/resumes") && method === "GET")
     return json({ resumes: state === "upload" || state === "parsing" ? [] : resumes, limits });
@@ -229,14 +284,27 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const { resumeId } = JSON.parse(String(init?.body ?? "{}"));
     return json({ analysis: { ...analysis, resumeId: resumeId ?? "r1", tweaks: state === "tweaks" ? tweaks : null }, usage, cached: false });
   }
+  if (url.endsWith("/api/applications/similar")) return json({ similar });
+  if (url.includes("/events/") && method === "DELETE") {
+    const a = applications.find((x) => url.includes(`/${x.id}/`))!;
+    a.events = a.events.filter((e) => !url.endsWith(e.id));
+    return json({ application: a });
+  }
+  if (url.endsWith("/events") && method === "POST") {
+    const a = applications.find((x) => url.includes(`/${x.id}/`))!;
+    a.events = [...a.events, { id: `ev${Date.now()}`, ...JSON.parse(String(init?.body)) }].sort((x, y) => x.at.localeCompare(y.at));
+    return json({ application: a }, 201);
+  }
   if (url.endsWith("/api/applications") && method === "GET") return json({ applications, limit: 25 });
   if (url.endsWith("/api/applications") && method === "POST")
     return state === "trackerfull" ? json({ error: { code: "tracker_full", message: "full" } }, 403) : json({ application: applications[0], created: true }, 201);
   if (url.includes("/api/applications/") && method === "GET") return json({ application: applications.find((a) => url.endsWith(a.id)), letterText: draft.text });
   if (url.includes("/api/applications/") && method === "PATCH") {
     const a = applications.find((x) => url.endsWith(x.id))!;
-    Object.assign(a, JSON.parse(String(init?.body)), { updatedAt: new Date().toISOString() });
-    if (a.status !== "drafted" && !a.appliedAt) a.appliedAt = new Date().toISOString();
+    const { followedUp, ...patch } = JSON.parse(String(init?.body));
+    Object.assign(a, patch, { updatedAt: new Date().toISOString() });
+    if (followedUp) Object.assign(a, { followedUpAt: new Date().toISOString(), followUpAt: manilaAt(14) });
+    if (a.status !== "drafted" && !a.appliedAt) Object.assign(a, { appliedAt: new Date().toISOString(), followUpAt: a.followUpAt ?? manilaAt(14) });
     return json({ application: a });
   }
   if (url.endsWith("/api/billing/checkout"))
@@ -299,17 +367,24 @@ if (["match", "draft", "drafting", "streaming", "copied", "outofchecks", "tracke
 }
 async function clickLabel(label: string) {
   for (let i = 0; i < 50; i++) {
-    const b = document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+    const b = document.querySelector<HTMLButtonElement>(`button[aria-label^="${label}"]`);
     if (b) return b.click();
     await new Promise((r) => setTimeout(r, 100));
   }
 }
-if (["tracker", "trackerempty", "application"].includes(state)) {
+if (["tracker", "trackerempty", "application", "reminders", "calendar", "appdates", "interviewask"].includes(state)) {
   void (async () => {
     await clickLabel("Your applications");
-    if (state === "application") await clickWhenReady(/Executive Assistant/);
+    if (state === "application" || state === "appdates") await clickWhenReady(/^Executive Assistant/);
+    if (state === "calendar") await clickWhenReady(/^Calendar$/);
+    if (state === "interviewask") {
+      await clickWhenReady(/^Chat Support Agent/);
+      await new Promise((r) => setTimeout(r, 400));
+      await clickWhenReady(/^Interview$/);
+    }
   })();
 }
+if (["duplicatematch", "samecompany", "scammatch"].includes(state)) void clickWhenReady(/Check my fit/);
 if (state === "versions") void clickWhenReady(/^Versions$/);
 if (state === "upgrade") void clickLabel("Free plan. See Pro plans");
 if (["pro", "pastdue", "passending", "expired"].includes(state) && new URLSearchParams(location.search).has("settings")) void clickLabel("Settings");

@@ -71,7 +71,7 @@ export const POST = handle(async (request: Request) => {
     if (!customerId) {
       const [first, ...rest] = (user.name ?? user.email.split("@")[0]).trim().split(/\s+/);
       const { data } = await createCustomer(
-        { firstName: first || "LetterFit", lastName: rest.join(" ") || "User", email: user.email },
+        { firstName: first || "FitLetter", lastName: rest.join(" ") || "User", email: user.email },
         `cus-${user._id.toHexString()}`,
       );
       customerId = data.id;

@@ -3,7 +3,7 @@ import { longDate } from "@/lib/email";
 import { esc, htmlPage } from "@/lib/pages";
 import { getPaymentIntent } from "@/lib/paymongo";
 
-const back = `<p>Go back to the LetterFit side panel in Chrome. It updates on its own. You can close this tab.</p>`;
+const back = `<p>Go back to the FitLetter side panel in Chrome. It updates on its own. You can close this tab.</p>`;
 
 /**
  * Section 5.4 step 4: where PayMongo sends the user after paying. It only reads
@@ -54,7 +54,7 @@ export async function GET(request: Request) {
   if (tries >= 20) {
     return htmlPage({
       title: "Still confirming",
-      body: `<h1>We're still confirming your payment</h1><p>This can take a few minutes. We'll email your receipt as soon as it's confirmed, and LetterFit updates on its own.</p>${back}`,
+      body: `<h1>We're still confirming your payment</h1><p>This can take a few minutes. We'll email your receipt as soon as it's confirmed, and FitLetter updates on its own.</p>${back}`,
     });
   }
   const next = `/billing/done?c=${encodeURIComponent(token)}&n=${tries + 1}`;

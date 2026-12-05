@@ -3,7 +3,7 @@ import { handle } from "@/lib/http";
 import { requireUser } from "@/lib/session";
 
 /**
- * RA 10173 rights of access and data portability: everything LetterFit holds
+ * RA 10173 rights of access and data portability: everything FitLetter holds
  * about the user, as one JSON file. Internal fields (hashes, PayMongo payloads)
  * are left out; ids are kept so records can be matched up.
  */
@@ -28,7 +28,7 @@ export const GET = handle(async (request: Request) => {
 
   const data = {
     exportedAt: new Date().toISOString(),
-    about: "Everything LetterFit holds about your account. Amounts are in centavos. See /privacy for what each part is.",
+    about: "Everything FitLetter holds about your account. Amounts are in centavos. See /privacy for what each part is.",
     account: {
       email: user.email,
       name: user.name,
@@ -51,7 +51,7 @@ export const GET = handle(async (request: Request) => {
   return new Response(JSON.stringify(data, null, 2), {
     headers: {
       "content-type": "application/json; charset=utf-8",
-      "content-disposition": `attachment; filename="letterfit-data-${day}.json"`,
+      "content-disposition": `attachment; filename="fitletter-data-${day}.json"`,
       "cache-control": "no-store",
     },
   });
