@@ -3,6 +3,7 @@ import { dropToFree } from "@/lib/billing";
 import { collections } from "@/lib/db";
 import { longDate, sendEmail } from "@/lib/email";
 import { env } from "@/lib/env";
+import { launchMetrics } from "@/lib/metrics";
 import { cancelSubscription } from "@/lib/paymongo";
 
 const DAY = 86_400_000;
@@ -10,6 +11,7 @@ const DAY = 86_400_000;
 /**
  * Daily billing job (vercel.json). Vercel Cron sends "Authorization: Bearer $CRON_SECRET".
  * - BR-6: remind 3 days before a Pass ends. BR-7: remind 3 days before a yearly renewal.
+ * - NFR-4: email the operator when average AI cost per paid user goes over 25% of their monthly price.
  * - Section 5.5: end Passes and canceled plans at their end date; end past-due plans after the grace period (BR-4).
  */
 export async function GET(request: Request) {
@@ -70,5 +72,32 @@ export async function GET(request: Request) {
     report.graceEnded++;
   }
 
-  return NextResponse.json(report);
+  let costAlert: "sent" | "ok" | "skipped" = "skipped";
+  try {
+    const m = await launchMetrics(now);
+    const share = m.targets.aiCostShareOfPrice.value;
+    if (share !== null && env.adminEmail) {
+      costAlert = "ok";
+      if (share > 0.25) {
+        await sendEmail(
+          env.adminEmail,
+          `LetterFit AI cost is ${Math.round(share * 100)}% of the Pro price`,
+          [
+            `Average AI cost per paid user this month is ${Math.round(share * 100)}% of their monthly price (target: under 25%, NFR-4).`,
+            ``,
+            `Paid users: ${m.users.paid}. Total AI cost this month: US$${m.aiCost.totalUsd}.`,
+            `Highest-cost paid users (ids): ${m.aiCost.topPaidUsers.map((u) => `${u.userId} US$${u.costUsd}`).join(", ") || "none"}`,
+            ``,
+            `Details: GET /api/admin/metrics with the cron secret.`,
+          ].join("\n"),
+        );
+        costAlert = "sent";
+      }
+    }
+  } catch (err) {
+    console.error("Cost check failed", err);
+    report.errors++;
+  }
+
+  return NextResponse.json({ ...report, costAlert });
 }

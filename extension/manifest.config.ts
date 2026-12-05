@@ -10,6 +10,10 @@ export default defineManifest({
   description: "Score how well your resume fits a job post and draft an honest cover letter from it.",
   version: pkg.version,
   minimum_chrome_version: "116",
+  // Placeholder mark until the brand assets arrive: replace the files in public/icons, same names and sizes.
+  icons: { 16: "icons/icon-16.png", 32: "icons/icon-32.png", 48: "icons/icon-48.png", 128: "icons/icon-128.png" },
+  // The backend serves the home page, privacy policy and terms.
+  ...(env.VITE_API_URL?.startsWith("https://") && { homepage_url: env.VITE_API_URL.replace(/\/$/, "") }),
   ...(env.EXTENSION_KEY && { key: env.EXTENSION_KEY }),
   // NFR-9: only what's needed: the three job sites (SEC-1: read only when the panel asks).
   permissions: ["sidePanel", "storage", "identity"],
@@ -23,7 +27,10 @@ export default defineManifest({
       run_at: "document_idle",
     },
   ],
-  action: { default_title: "Open LetterFit" },
+  action: {
+    default_title: "Open LetterFit",
+    default_icon: { 16: "icons/icon-16.png", 32: "icons/icon-32.png", 48: "icons/icon-48.png" },
+  },
   background: { service_worker: "src/background/service-worker.ts", type: "module" },
   side_panel: { default_path: "src/sidepanel/index.html" },
   oauth2: {

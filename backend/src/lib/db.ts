@@ -25,6 +25,8 @@ export interface UserDoc {
   paidSince?: Date | null;
   /** planExpiresAt value the last reminder email was sent for (BR-6, BR-7). */
   reminderSentFor?: Date | null;
+  /** Last signed-in request, to the hour. Weekly active users (SRD 11.2). */
+  lastSeenAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -112,8 +114,20 @@ export interface UsageDoc {
   matchChecks: number;
   drafts: number;
   aiActions: number;
+  /** Letters copied from the panel (SRD 11.2: drafts copied per draft generated). */
+  copies?: number;
+  /** NFR-4: tokens by model, from lib/meter.ts. No prompt or reply content. */
+  tokens?: Record<string, { input?: number; output?: number; calls?: number }>;
   createdAt: Date;
   updatedAt: Date;
+}
+
+/** SEC-6: one fixed rate-limit window. MongoDB removes it once it expires. */
+export interface RateLimitDoc {
+  _id: ObjectId;
+  key: string;
+  count: number;
+  expiresAt: Date;
 }
 
 export type ApplicationStatus = "drafted" | "applied" | "interview" | "offer" | "rejected";
@@ -178,6 +192,7 @@ interface Collections {
   applications: Collection<ApplicationDoc>;
   checkouts: Collection<CheckoutDoc>;
   payments: Collection<PaymentDoc>;
+  rateLimits: Collection<RateLimitDoc>;
 }
 
 const globalForMongo = globalThis as unknown as { _letterfitMongo?: Promise<Db> };
@@ -203,6 +218,8 @@ async function connect(): Promise<Db> {
     db.collection("checkouts").createIndex({ subscriptionId: 1 }),
     db.collection("payments").createIndex({ eventId: 1 }, { unique: true }),
     db.collection("users").createIndex({ subscriptionId: 1 }),
+    db.collection("rateLimits").createIndex({ key: 1 }, { unique: true }),
+    db.collection("rateLimits").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
   ]);
   return db;
 }
@@ -228,5 +245,6 @@ export async function collections(): Promise<Collections> {
     applications: db.collection<ApplicationDoc>("applications"),
     checkouts: db.collection<CheckoutDoc>("checkouts"),
     payments: db.collection<PaymentDoc>("payments"),
+    rateLimits: db.collection<RateLimitDoc>("rateLimits"),
   };
 }

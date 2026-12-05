@@ -4,6 +4,7 @@ import { ObjectId } from "mongodb";
 import { collections, type UserDoc } from "./db";
 import { env } from "./env";
 import { ApiError } from "./http";
+import { meterUser } from "./meter";
 
 const ISSUER = "letterfit";
 const SESSION_DAYS = 30;
@@ -40,6 +41,12 @@ export async function requireUser(request: Request): Promise<UserDoc> {
   const { users } = await collections();
   const user = await users.findOne({ _id: new ObjectId(sub) });
   if (!user) throw new ApiError(401, "unauthenticated", "Please sign in.");
+  meterUser(user._id);
+  // Weekly active users: one write an hour per user at most.
+  const now = new Date();
+  if (!user.lastSeenAt || now.getTime() - user.lastSeenAt.getTime() > 3_600_000) {
+    await users.updateOne({ _id: user._id }, { $set: { lastSeenAt: now } });
+  }
   return user;
 }
 

@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { ApiError } from "./http";
+import { meterCall } from "./meter";
 import { ExtractedResumeSchema, type ParsedResume } from "./schemas";
 
 /** SRD section 7: Haiku for extraction and scoring, Sonnet for letters. */
@@ -40,6 +41,7 @@ export function mapAiError(err: unknown): never {
 
 /** NFR-4 / §9: log prompt version, model and tokens for every call. */
 export function logAiCall(prompt: string, r: { model: string; usage: { input_tokens: number; output_tokens: number }; stop_reason: string | null }) {
+  meterCall(r.model, r.usage.input_tokens, r.usage.output_tokens);
   console.info(
     JSON.stringify({ event: "ai_call", prompt, model: r.model, inputTokens: r.usage.input_tokens, outputTokens: r.usage.output_tokens, stopReason: r.stop_reason }),
   );

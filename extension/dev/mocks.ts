@@ -3,6 +3,7 @@
 // Open /dev/preview.html?state=signin|pending|upload|parsing|review|home|settings|empty|job|match|draft|nojob
 //   |tracker|trackerempty|trackerfull|application|upgrade|outofchecks|copied
 // Milestone 5: versions | picker | tweaks | tweaksfree; add &site=jobstreet|linkedin to change the page job.
+// Milestone 6: streaming (a letter half-written).
 import type { Resume, User } from "../src/lib/types";
 
 const state = new URLSearchParams(location.search).get("state") ?? "home";
@@ -22,6 +23,7 @@ if (state === "pending") {
       remove: async (k: string) => void delete store[k],
     },
   },
+  runtime: { getManifest: () => ({ version: "0.9.0" }) },
   tabs: {
     query: async () => [state === "nojob" ? { id: 1, url: undefined } : { id: 1, url: pageJob.url }],
     sendMessage: async () => (state === "nojob" ? undefined : { job: pageJob }),
@@ -172,12 +174,36 @@ const applications = state === "trackerempty" ? [] : [
 ];
 if (state === "trackerfull") for (let i = 6; i <= 25; i++) applications.push({ ...applications[3], id: `ap${i}`, job: job(`j${i}`, `Virtual Assistant role ${i}`, "Sample Co") });
 
+// &store: Chrome Web Store screenshots. Real employers and marketplaces become fictional ones,
+// so the images don't suggest any company endorses LetterFit.
+if (new URLSearchParams(location.search).has("store")) {
+  const swaps: [RegExp, string][] = [
+    [/Concentrix/g, "Northwind Contact Center"],
+    [/SM Department Store/g, "Fairview Department Store"],
+    [/Polytechnic University of the Philippines/g, "Manila Business College"],
+    [/Lola Nena's Kakanin \(Shopee\)/g, "Lola Nena's Kakanin"],
+    [/Shopee Seller Center/g, "Seller Center"],
+    [/Shopee and Lazada/g, "Online"],
+    [/on Shopee/g, "online"],
+    [/a small Shopee shop/g, "a small online shop"],
+    [/Shopee/g, "online shop"],
+    [/Rhino Squad/g, "Brightline Retail"],
+  ];
+  const scrub = <T extends object>(o: T) =>
+    Object.assign(o, JSON.parse(swaps.reduce((s, [re, to]) => s.replace(re, to), JSON.stringify(o))));
+  [resume, ...resumes.slice(1), pageJob, analysis, draft, ...applications, ...tweaks].forEach(scrub);
+}
+
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "content-type": "application/json" } });
 
 window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = String(input);
   const method = init?.method ?? "GET";
-  if (url.endsWith("/api/me")) return json({ user, limits, usage });
+  if (url.endsWith("/api/me")) return json({ user, limits, usage, contactEmail: "hello@letterfit.example" });
+  if (url.endsWith("/api/account/export"))
+    return new Response(JSON.stringify({ account: { email: user.email }, resumes }, null, 2), {
+      headers: { "content-type": "application/json", "content-disposition": 'attachment; filename="letterfit-data-2026-12-05.json"' },
+    });
   if (url.endsWith("/api/resumes") && method === "GET")
     return json({ resumes: state === "upload" || state === "parsing" ? [] : resumes, limits });
   if (url.endsWith("/api/resumes") && method === "POST") return new Promise<Response>(() => {});
@@ -215,6 +241,20 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   }
   if (url.endsWith("/api/billing/checkout"))
     return json({ error: { code: "billing_unavailable", message: "Upgrades aren't open yet. Your free uses come back on the 1st of each month." } }, 503);
+  if (url.endsWith("/api/drafts") && state === "streaming") {
+    // Streams half the letter word by word, then holds, so the writing state can be seen.
+    const words = draft.text.slice(0, Math.floor(draft.text.length / 2)).split(/(?<=\s)/);
+    const enc = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({
+      async start(c) {
+        for (const w of words) {
+          c.enqueue(enc.encode(JSON.stringify({ type: "text", text: w }) + "\n"));
+          await new Promise((r) => setTimeout(r, 15));
+        }
+      },
+    });
+    return new Response(body, { headers: { "content-type": "application/x-ndjson" } });
+  }
   if (url.endsWith("/api/drafts")) return state === "drafting" ? new Promise<Response>(() => {}) : json({ draft, usage: { ...usage, draftsLeft: 3 } });
   return json({ ok: true });
 };
@@ -239,7 +279,7 @@ async function clickWhenReady(name: RegExp) {
     await new Promise((r) => setTimeout(r, 100));
   }
 }
-if (["match", "draft", "drafting", "copied", "outofchecks", "trackerfull", "tweaks", "tweaksfree"].includes(state)) {
+if (["match", "draft", "drafting", "streaming", "copied", "outofchecks", "trackerfull", "tweaks", "tweaksfree"].includes(state)) {
   void (async () => {
     await clickWhenReady(/Check my fit/);
     if (["match", "outofchecks", "tweaks", "tweaksfree"].includes(state)) return;

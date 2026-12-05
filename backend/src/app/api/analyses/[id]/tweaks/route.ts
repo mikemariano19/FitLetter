@@ -4,6 +4,7 @@ import { collections } from "@/lib/db";
 import { ApiError, handle } from "@/lib/http";
 import { isPaid } from "@/lib/plans";
 import { publicAnalysis } from "@/lib/serialize";
+import { aiRateLimit } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/session";
 import { suggestTweaks } from "@/lib/tweaks-ai";
 import { assertCanUse, recordUse } from "@/lib/usage";
@@ -11,6 +12,7 @@ import { assertCanUse, recordUse } from "@/lib/usage";
 /** FR-15 (Pro): 2–3 resume changes for this job. Generated once per analysis. */
 export const POST = handle(async (request: NextRequest, ctx: RouteContext<"/api/analyses/[id]/tweaks">) => {
   const user = await requireUser(request);
+  await aiRateLimit(request, user);
   if (!isPaid(user)) throw new ApiError(403, "pro_only", "Resume tweaks come with Pro.");
   const { id } = await ctx.params;
   if (!ObjectId.isValid(id)) throw new ApiError(404, "not_found", "Check your fit for this job first.");

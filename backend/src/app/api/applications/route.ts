@@ -6,6 +6,7 @@ import { limitsFor } from "@/lib/plans";
 import { ApplicationCreateSchema } from "@/lib/schemas";
 import { publicApplication } from "@/lib/serialize";
 import { requireUser } from "@/lib/session";
+import { recordCopy } from "@/lib/usage";
 
 /** FR-17/18: every tracker row, newest activity first. The panel filters by status. */
 export const GET = handle(async (request: Request) => {
@@ -27,6 +28,8 @@ export const GET = handle(async (request: Request) => {
 export const POST = handle(async (request: Request) => {
   const user = await requireUser(request);
   const { draftId, letterText } = ApplicationCreateSchema.parse(await request.json());
+  // The panel saves to the tracker each time a letter is copied.
+  await recordCopy(user._id);
   const { applications, drafts, analyses, jobPosts } = await collections();
 
   const draft = await drafts.findOne({ _id: new ObjectId(draftId), userId: user._id });

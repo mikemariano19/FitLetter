@@ -14,6 +14,7 @@ extension/   Chrome MV3 extension: Vite + CRXJS + React + Tailwind v4.
 - Milestone 3: application tracker, free-use counts in the header, upgrade screen.
 - Milestone 4: PayMongo billing. Job Hunt Pass through PayMongo's hosted checkout; Pro monthly and yearly as PayMongo subscriptions paid on `/billing/pay/<token>`; verified webhooks; daily billing job for Pass expiry, grace periods and reminder emails.
 - Milestone 5: JobStreet (ph.jobstreet.com) and LinkedIn job reading, including jobs opened beside search results; Pro resume versions (up to 5, a default, and a per-job picker); Pro resume tweaks (2 or 3 honest changes per job, checked against the resume); accessibility pass. The LinkedIn reader is verified against public job pages and synthetic markup only: test it while signed in before launch.
+- Milestone 6: launch readiness. Letters stream in as they are written; Download my data (`/api/account/export`) and Send feedback in Settings; home page, `/privacy` and `/terms` served by the backend; rate limits (SEC-6); per-user AI cost metering with a daily alert email (NFR-4); launch metrics at `/api/admin/metrics`; placeholder icons; store screenshots in `store/`; `npm run package -w extension` builds the store zip.
 
 ## Setup
 
@@ -31,7 +32,15 @@ extension/   Chrome MV3 extension: Vite + CRXJS + React + Tailwind v4.
 4. Set `CRON_SECRET`. On Vercel, `backend/vercel.json` runs `/api/cron/billing` daily at 09:00 Manila; elsewhere, call it daily with `Authorization: Bearer $CRON_SECRET`.
 5. Before launch, send a test event from the PayMongo dashboard and confirm the webhook returns 200 (the signature format is checked both ways in `backend/src/lib/paymongo.ts`), and test subscription cancel in test mode (PayMongo's guide and API reference disagree on the cancel call).
 
-After publishing to the Chrome Web Store, add the store-assigned extension ID to the OAuth client and to `EXTENSION_ORIGINS`.
+### Launch checklist
+
+1. Fill in the milestone 6 env (see `backend/.env.example`): `LEGAL_NAME` and `CONTACT_EMAIL` (required for `/privacy` and `/terms` to render), and optionally `LEGAL_ADDRESS`, `PRIVACY_EMAIL`, and `ADMIN_EMAIL` with `USD_PHP_RATE` for the AI cost alert.
+2. Replace the placeholder icons in `extension/public/icons` with the brand mark (same names and sizes).
+3. Test the LinkedIn reader while signed in, and finish the PayMongo checks above.
+4. Put `VITE_API_URL` (the https backend) and `VITE_GOOGLE_CLIENT_ID` in `extension/.env.production.local`, then run `npm run package -w extension`. It refuses to build if the bundle still points at localhost, drops the dev-only manifest `key`, and writes `release/letterfit-<version>.zip`.
+5. Upload the zip with the listing in `CHROMEWEBSTORE.md`. Check launch metrics with `curl -H "Authorization: Bearer $CRON_SECRET" <backend>/api/admin/metrics`.
+
+After publishing to the Chrome Web Store, add the store-assigned extension ID to the OAuth client and to `EXTENSION_ORIGINS`, and set `CHROME_STORE_URL` so the home page links to the listing.
 
 ## Previewing the UI without a backend
 

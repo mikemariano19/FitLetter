@@ -2,6 +2,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { anthropic, logAiCall, mapAiError, MODELS } from "./claude";
 import { ApiError } from "./http";
+import { partialStringField } from "./partial-json";
 import {
   ExtractedJobSchema,
   MatchVerdictSchema,
@@ -203,7 +204,10 @@ export interface LetterInput {
   tone: Tone;
 }
 
-async function writeOnce(input: LetterInput, retryNote?: string): Promise<WrittenLetter> {
+/** Called with the whole letter so far, each time more of it arrives (NFR-1). */
+export type OnLetter = (soFar: string) => void;
+
+async function writeOnce(input: LetterInput, retryNote?: string, onLetter?: OnLetter): Promise<WrittenLetter> {
   const content = [
     `<resume>\n${resumeForPrompt(input.resume)}\n</resume>`,
     `Candidate name: ${input.resume.name ?? "unknown"}`,
@@ -215,17 +219,35 @@ async function writeOnce(input: LetterInput, retryNote?: string): Promise<Writte
     .filter(Boolean)
     .join("\n\n");
 
+  const params = {
+    model: MODELS.write,
+    max_tokens: 8000,
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default" as const,
+    output_config: { effort: "medium" as const, format: betaZodOutputFormat(WrittenLetterSchema) },
+    system: WRITE_SYSTEM,
+    messages: [{ role: "user" as const, content }],
+  };
+
   let response;
   try {
-    response = await anthropic().beta.messages.parse({
-      model: MODELS.write,
-      max_tokens: 8000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "medium", format: betaZodOutputFormat(WrittenLetterSchema) },
-      system: WRITE_SYSTEM,
-      messages: [{ role: "user", content }],
-    });
+    if (onLetter) {
+      // The JSON arrives in pieces; pass on the letter field as it grows.
+      const stream = anthropic().beta.messages.stream(params);
+      let json = "";
+      let sent = 0;
+      stream.on("text", (delta) => {
+        json += delta;
+        const soFar = partialStringField(json, "letter");
+        if (soFar !== null && soFar.length > sent) {
+          sent = soFar.length;
+          onLetter(soFar);
+        }
+      });
+      response = await stream.finalMessage();
+    } else {
+      response = await anthropic().beta.messages.parse(params);
+    }
   } catch (err) {
     mapAiError(err);
   }
@@ -245,14 +267,23 @@ const isPhone = (m: string) => {
 };
 
 /** §9 checks before a draft is shown. Returns the cleaned letter, attempts used and any warning. */
-export async function writeLetter(input: LetterInput): Promise<WrittenLetter & { warning: string | null; attempts: number }> {
+export async function writeLetter(
+  input: LetterInput,
+  /** Streaming (NFR-1): the letter so far, and a signal that a retry is starting over. */
+  stream?: { onLetter: OnLetter; onRestart: () => void },
+): Promise<WrittenLetter & { warning: string | null; attempts: number }> {
   const sources = validSources(input.resume);
-  let out = await writeOnce(input);
+  let out = await writeOnce(input, undefined, stream?.onLetter);
   let attempts = 1;
   let bad = out.sourcesUsed.filter((s) => !sources.has(s));
   if (bad.length) {
     attempts = 2;
-    out = await writeOnce(input, `Your previous draft cited resume entries that do not exist (${bad.join(", ")}). Use only ids from the resume.`);
+    stream?.onRestart();
+    out = await writeOnce(
+      input,
+      `Your previous draft cited resume entries that do not exist (${bad.join(", ")}). Use only ids from the resume.`,
+      stream?.onLetter,
+    );
     bad = out.sourcesUsed.filter((s) => !sources.has(s));
   }
 

@@ -1,6 +1,6 @@
 # Chrome Web Store Listing — LetterFit
 
-> Last Updated: 2026-12-05 · Status: in development (milestone 5 of 6), not ready to submit
+> Last Updated: 2026-12-05 · Status: milestone 6 of 6 built; ready to submit once the launch checklist in README.md is done
 
 ## Store Listing
 
@@ -11,7 +11,20 @@ LetterFit
 See how well your resume fits a job post and draft an honest cover letter using only facts from your own resume.
 
 **Detailed Description**
-_Draft. Finish when job matching and cover letters ship (milestone 2+). Lead with function, not feeling._
+LetterFit sits in Chrome's side panel, next to the job post you're reading. Upload your resume once, then open any job on OnlineJobs.ph, JobStreet or LinkedIn and LetterFit will:
+
+• Score how well your resume fits the job, and show the proof: each requirement you meet is matched to a line from your resume.
+• Show what's missing, so you know what to address before you apply.
+• Write a cover letter for that job using only facts from your resume. It never invents experience, titles or numbers.
+• Keep track of the jobs you've applied to, with status and notes.
+
+On other job sites, paste the job description and get the same check and letter.
+
+Free: 10 job checks and 5 cover letters a month.
+Pro (₱199 a month or ₱1,590 a year): no monthly limits, up to 5 resume versions, and suggested resume tweaks for each job.
+Job Hunt Pass (₱249 for 30 days): Pro for one month, no renewal.
+
+Your resume and letters are yours. LetterFit never sells your data or uses it to train AI models, and you can download or delete everything from Settings.
 
 **Category**
 Productivity
@@ -26,9 +39,15 @@ English
 
 | Asset | Dimensions | Status | Filename |
 |-------|-----------|--------|----------|
-| Store Icon | 128×128 PNG | ⬜ Not created (waiting on brand assets) | |
-| Screenshot 1 | 1280×800 | ⬜ Not created | |
-| Small Promo Tile | 440×280 | ⬜ Not created | |
+| Store Icon | 128×128 PNG | 🟨 Placeholder mark; replace with the brand icon (same names and sizes) | extension/public/icons/icon-128.png |
+| Screenshot 1: fit score with proof | 1280×800 | ✅ | store/1-match.png |
+| Screenshot 2: cover letter | 1280×800 | ✅ | store/2-letter.png |
+| Screenshot 3: supported job sites | 1280×800 | ✅ | store/3-sites.png |
+| Screenshot 4: resume tweaks (Pro) | 1280×800 | ✅ | store/4-tweaks.png |
+| Screenshot 5: application tracker | 1280×800 | ✅ | store/5-tracker.png |
+| Small Promo Tile | 440×280 | ✅ | store/promo-440x280.png |
+
+Screenshots come from the UI preview with `&store` added to the URL (for example `?state=match&store`), which swaps real employers and marketplaces for fictional names so no company appears to endorse LetterFit.
 
 ## Permissions Justification
 
@@ -58,7 +77,8 @@ English
 - Data is not sold to third parties, and never used to train AI models (SRD SEC-8).
 - Data is not used or transferred for purposes unrelated to the single purpose.
 - Data is not used to determine creditworthiness or for lending.
-- Privacy policy URL: ⬜ required before submission (SEC-9).
+- Privacy policy URL: `<backend URL>/privacy` (terms at `/terms`). The pages refuse to render in production until `LEGAL_NAME` and `CONTACT_EMAIL` are set.
+- Users can download everything LetterFit holds about them (Settings → Download my data) and delete their account.
 
 ## Version History
 
@@ -69,3 +89,4 @@ English
 | 0.1.0 | 2026-12-05 | Milestone 3 (unreleased): application tracker (copying a letter saves the job; status, notes, filters), free-use counts in the header, upgrade screen with plan comparison. No new permissions. |
 | 0.1.0 | 2026-12-05 | Milestone 5 (unreleased): reads JobStreet and LinkedIn job posts; Pro keeps up to 5 resume versions and picks one per job; Pro resume tweaks for each job; accessibility pass (keyboard focus moves to each new screen, labelled controls, 44px targets). **New permissions:** ph.jobstreet.com and www.linkedin.com host permissions and content script matches, justified above. Users updating from an earlier build will see Chrome ask to approve them. |
 | 0.1.0 | 2026-12-05 | Milestone 4 (unreleased): Pro and Job Hunt Pass upgrades open PayMongo in a new tab; Settings shows renewal or end date, cancel and pay-now. No new permissions. |
+| 0.9.0 | 2026-12-05 | Milestone 6 (launch candidate): cover letters stream in as they are written; Settings adds Download my data, Send feedback, and privacy and terms links; extension icons and homepage link. Backend adds the home page, privacy policy and terms, rate limits, per-user AI cost tracking with a daily alert, and launch metrics. No new permissions. |

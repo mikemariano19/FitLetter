@@ -47,6 +47,7 @@ export function App() {
   const [user, setUser] = useState<User | null>(null);
   const [limits, setLimits] = useState<PlanLimits | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
+  const [contactEmail, setContactEmail] = useState<string | null>(null);
   // FR-6: every version; the default is what LetterFit uses unless the user picks another for a job.
   const [resumes, setResumes] = useState<Resume[]>([]);
   const resume = resumes.find((r) => r.isDefault) ?? resumes[0] ?? null;
@@ -66,6 +67,7 @@ export function App() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [tone, setTone] = useState<Tone>("professional");
   const [drafting, setDrafting] = useState(false);
+  const [streamText, setStreamText] = useState("");
   const [draftError, setDraftError] = useState<string | null>(null);
   const draftReq = useRef(0);
   const [tweaksBusy, setTweaksBusy] = useState(false);
@@ -91,6 +93,7 @@ export function App() {
     setUser(me.user);
     setLimits(me.limits);
     setUsage(me.usage);
+    setContactEmail(me.contactEmail ?? null);
     const { resumes: list } = await api.listResumes();
     setResumes(list);
     const current = list.find((r) => r.isDefault) ?? list[0] ?? null;
@@ -242,11 +245,14 @@ export function App() {
     const req = ++draftReq.current;
     setTone(nextTone);
     setDrafting(true);
+    setStreamText("");
     setDraftError(null);
     setTrackerNote(null);
     setView({ name: "draft" });
     try {
-      const res = await api.draft(analysis.id, nextTone);
+      const res = await api.draft(analysis.id, nextTone, (soFar) => {
+        if (req === draftReq.current) setStreamText(soFar);
+      });
       if (req !== draftReq.current) return;
       setDraft(res.draft);
       setUsage(res.usage);
@@ -571,6 +577,7 @@ export function App() {
           tones={limits?.tones ?? ["professional"]}
           tone={tone}
           busy={drafting}
+          streaming={streamText}
           error={draftError}
           usage={draftsLine}
           onTone={(t) => void writeDraft(t)}
@@ -633,6 +640,16 @@ export function App() {
             setCheckoutPending({ paid: user.paid, expires: user.planExpiresAt, status: user.planStatus });
           }}
           onSignOut={() => void doSignOut()}
+          contactEmail={contactEmail}
+          onDownloadData={async () => {
+            const { blob, fileName } = await api.exportData();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = fileName;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 10_000);
+          }}
           onDeleteAccount={async () => {
             await api.deleteAccount();
             await doSignOut();

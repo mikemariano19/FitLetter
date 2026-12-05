@@ -5,6 +5,7 @@ import { parseResumePdf } from "@/lib/claude";
 import { ApiError, handle } from "@/lib/http";
 import { limitsFor } from "@/lib/plans";
 import { publicResume } from "@/lib/resumes";
+import { aiRateLimit, rateLimit } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/session";
 
 const MAX_BYTES = 5 * 1024 * 1024; // FR-4
@@ -19,6 +20,12 @@ export const GET = handle(async (request: Request) => {
 /** FR-4: upload a PDF (multipart field "file", optional "label"), parse it, store the parsed data. */
 export const POST = handle(async (request: Request) => {
   const user = await requireUser(request);
+  await aiRateLimit(request, user);
+  // Uploads use no monthly credit, so cap how often one account can have a PDF read.
+  await rateLimit(
+    [{ key: `upload:user:${user._id.toHexString()}`, limit: 10, windowSec: 86_400 }],
+    "You've uploaded a lot of resumes today. Please try again tomorrow.",
+  );
   const { resumes } = await collections();
 
   const count = await resumes.countDocuments({ userId: user._id });

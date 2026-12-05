@@ -6,6 +6,7 @@ import { handle } from "@/lib/http";
 import { extractJob } from "@/lib/job-ai";
 import { JobInputSchema } from "@/lib/schemas";
 import { publicJob } from "@/lib/serialize";
+import { aiRateLimit } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/session";
 import { assertCanUse, recordUse } from "@/lib/usage";
 
@@ -15,6 +16,7 @@ import { assertCanUse, recordUse } from "@/lib/usage";
  */
 export const POST = handle(async (request: Request) => {
   const user = await requireUser(request);
+  await aiRateLimit(request, user);
   const input = JobInputSchema.parse(await request.json());
   const contentHash = createHash("sha256").update(input.description.replace(/\s+/g, " ").trim()).digest("hex");
 

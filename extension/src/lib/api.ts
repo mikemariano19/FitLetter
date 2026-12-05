@@ -1,8 +1,12 @@
 import type { Analysis, Application, ApplicationStatus, Draft, JobPost, Limits, PaidPlan, PlanLimits, Resume, Tone, Usage, User } from "./types";
 import type { PageJob } from "../content/parsers";
 
-const BASE = import.meta.env.VITE_API_URL?.replace(/\/$/, "") ?? "http://localhost:3000";
+// The local backend is a development fallback only; production builds must set VITE_API_URL (scripts/package.mjs checks).
+const BASE = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:3000" : "")).replace(/\/$/, "");
 const TOKEN_KEY = "sessionToken";
+
+/** The backend's public pages: privacy policy, terms. */
+export const WEB_URL = BASE;
 
 export class ApiError extends Error {
   constructor(
@@ -59,7 +63,24 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ requestId }),
     }),
-  me: () => request<{ user: User; limits: PlanLimits; usage: Usage }>("/api/me"),
+  me: () => request<{ user: User; limits: PlanLimits; usage: Usage; contactEmail?: string | null }>("/api/me"),
+  /** RA 10173 access and portability: everything as one JSON file. */
+  async exportData(): Promise<{ blob: Blob; fileName: string }> {
+    const token = await getToken();
+    let res: Response;
+    try {
+      res = await fetch(`${BASE}/api/account/export`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    } catch {
+      throw new ApiError(0, "offline", "Can't reach LetterFit. Check your connection and try again.");
+    }
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { error?: { code: string; message: string } } | null;
+      if (res.status === 401) await setToken(null);
+      throw new ApiError(res.status, body?.error?.code ?? "server_error", body?.error?.message ?? "We couldn't prepare your data. Please try again.");
+    }
+    const fileName = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "letterfit-data.json";
+    return { blob: await res.blob(), fileName };
+  },
   deleteAccount: () => request<void>("/api/account", { method: "DELETE" }),
   listResumes: () => request<{ resumes: Resume[]; limits: Limits }>("/api/resumes"),
   uploadResume: (file: File, label?: string) => {
@@ -84,8 +105,73 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify({ applied }),
     }),
-  draft: (analysisId: string, tone: Tone) =>
-    request<{ draft: Draft; usage: Usage }>("/api/drafts", { method: "POST", body: JSON.stringify({ analysisId, tone }) }),
+  /**
+   * NFR-1: the letter streams in as it's written. onText gets the whole letter
+   * so far each time it grows. Resolves with the saved draft.
+   */
+  async draft(analysisId: string, tone: Tone, onText?: (soFar: string) => void): Promise<{ draft: Draft; usage: Usage }> {
+    const token = await getToken();
+    let res: Response;
+    try {
+      res = await fetch(`${BASE}/api/drafts`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/x-ndjson",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ analysisId, tone }),
+      });
+    } catch {
+      throw new ApiError(0, "offline", "Can't reach LetterFit. Check your connection and try again.");
+    }
+    // Checks before writing starts (limits, tone) come back as an ordinary JSON error.
+    if (!res.ok || !res.body || !(res.headers.get("content-type") ?? "").includes("ndjson")) {
+      const body = (await res.json().catch(() => null)) as ({ error?: { code: string; message: string } } & { draft?: Draft; usage?: Usage }) | null;
+      if (res.ok && body?.draft && body.usage) return { draft: body.draft, usage: body.usage };
+      if (res.status === 401) await setToken(null);
+      throw new ApiError(res.status, body?.error?.code ?? "server_error", body?.error?.message ?? "Something went wrong. Please try again.");
+    }
+
+    type Event =
+      | { type: "text"; text: string }
+      | { type: "restart" }
+      | { type: "done"; draft: Draft; usage: Usage }
+      | { type: "error"; error: { code: string; message: string } };
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = "";
+    let letter = "";
+    const lost = () => new ApiError(0, "stream_lost", "The connection dropped while writing. Please try again.");
+    for (;;) {
+      let chunk: ReadableStreamReadResult<string>;
+      try {
+        chunk = await reader.read();
+      } catch {
+        throw lost();
+      }
+      if (chunk.done) throw lost(); // the stream ended without "done"
+      buffer += chunk.value;
+      let nl: number;
+      while ((nl = buffer.indexOf("\n")) >= 0) {
+        const line = buffer.slice(0, nl).trim();
+        buffer = buffer.slice(nl + 1);
+        if (!line) continue;
+        const ev = JSON.parse(line) as Event;
+        if (ev.type === "text") {
+          letter += ev.text;
+          onText?.(letter);
+        } else if (ev.type === "restart") {
+          letter = "";
+          onText?.(letter);
+        } else if (ev.type === "done") {
+          void reader.cancel().catch(() => undefined);
+          return { draft: ev.draft, usage: ev.usage };
+        } else if (ev.type === "error") {
+          throw new ApiError(500, ev.error.code, ev.error.message);
+        }
+      }
+    }
+  },
   listApplications: () => request<{ applications: Application[]; limit: number | null }>("/api/applications"),
   saveApplication: (draftId: string, letterText: string) =>
     request<{ application: Application; created: boolean }>("/api/applications", {

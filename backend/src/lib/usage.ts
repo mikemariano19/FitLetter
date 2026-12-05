@@ -60,6 +60,17 @@ export async function recordUse(userId: ObjectId, counter: Counter | null, aiAct
   );
 }
 
+/** A letter copied from the panel. Counts toward no limit; it's for the launch metrics. */
+export async function recordCopy(userId: ObjectId): Promise<void> {
+  const { usage } = await collections();
+  const now = new Date();
+  await usage.updateOne(
+    { userId, periodStart: currentPeriodStart(now) },
+    { $inc: { copies: 1 }, $set: { updatedAt: now }, $setOnInsert: { _id: new ObjectId(), matchChecks: 0, drafts: 0, aiActions: 0, createdAt: now } },
+    { upsert: true },
+  );
+}
+
 export async function usageSummary(user: UserDoc) {
   const limits = limitsFor(user);
   const used = await getUsage(user._id);

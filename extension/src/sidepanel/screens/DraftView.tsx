@@ -17,6 +17,7 @@ export function DraftView({
   tones,
   tone,
   busy,
+  streaming = "",
   error,
   usage,
   onTone,
@@ -31,6 +32,8 @@ export function DraftView({
   tones: Tone[];
   tone: Tone;
   busy: boolean;
+  /** NFR-1: the letter so far while it's being written. */
+  streaming?: string;
   error: string | null;
   usage: string | null;
   onTone: (t: Tone) => void;
@@ -112,7 +115,18 @@ export function DraftView({
 
         {(busy || draft) && (
         <Card className="relative">
-          {busy || !draft ? (
+          {busy && streaming ? (
+            // Screen readers hear "Writing your letter" once, not every word as it arrives.
+            <div className="p-4 text-[15px] leading-relaxed whitespace-pre-wrap" aria-busy="true">
+              <span className="sr-only" role="status">
+                Writing your letter
+              </span>
+              <span aria-hidden>
+                {streaming}
+                <span className="ml-0.5 inline-block h-[1.1em] w-[2px] translate-y-[3px] animate-pulse bg-ube-500 motion-reduce:animate-none" />
+              </span>
+            </div>
+          ) : busy || !draft ? (
             <div className="flex flex-col gap-2.5 p-4" role="status" aria-label="Writing your letter">
               {[92, 100, 85, 97, 60, 0, 95, 88, 100, 40].map((w, i) =>
                 w ? (

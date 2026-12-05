@@ -1,6 +1,6 @@
 import { MailCheck } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ApiError } from "../../lib/api";
+import { ApiError, WEB_URL } from "../../lib/api";
 import { cancelEmailSignIn, getPendingEmailSignIn, pollEmailSignIn, signInWithGoogle, startEmailSignIn } from "../../lib/auth";
 import type { User } from "../../lib/types";
 import { Banner, Button, Screen, ScreenHeading, TextField } from "../components/ui";
@@ -134,6 +134,17 @@ export function SignIn({ onSignedIn }: { onSignedIn: (user: User) => void }) {
         </form>
         <p className="text-[13px] leading-relaxed text-subtle">
           We only read the job post you're viewing, and only when this panel is open. Your data is never sold or used to train AI.
+        </p>
+        <p className="text-[13px] leading-relaxed text-subtle">
+          By continuing, you agree to our{" "}
+          <a href={`${WEB_URL}/terms`} target="_blank" rel="noreferrer" className="relative font-semibold text-ube-700 underline underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-3">
+            Terms
+          </a>{" "}
+          and{" "}
+          <a href={`${WEB_URL}/privacy`} target="_blank" rel="noreferrer" className="relative font-semibold text-ube-700 underline underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-3">
+            Privacy policy
+          </a>
+          .
         </p>
       </div>
     </Screen>

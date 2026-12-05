@@ -40,16 +40,38 @@ input:focus{outline:none;border-color:var(--ube-600);box-shadow:0 0 0 2px var(--
 .ok{background:var(--ok-bg);color:var(--ok)}
 .info{background:var(--ube-50);color:var(--ube-800)}
 [hidden]{display:none!important}
+main.wide{max-width:42rem}
+.doc h2{font-size:17px;line-height:1.35;margin:32px 0 8px;scroll-margin-top:16px}
+.doc h3{font-size:15px;margin:20px 0 6px}
+.doc p,.doc li{color:var(--ink);line-height:1.65}
+.doc ul{margin:0 0 12px;padding-left:20px}
+.doc li{margin:4px 0}
+.doc li::marker{color:var(--ube-600)}
+.doc table{width:100%;border-collapse:collapse;margin:8px 0 16px;font-size:14px}
+.doc th,.doc td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+.doc th{font-weight:600;color:var(--muted);font-size:13px}
+.doc .lede{font-size:16px;color:var(--muted)}
+.doc .meta{font-size:13px;color:var(--subtle)}
+.doc nav ul{list-style:none;padding:0;columns:2;column-gap:20px}
+.doc nav a{display:inline-block;padding:3px 0}
+.warn-box{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 16px}
+footer{max-width:28rem;margin:0 auto;padding:0 20px 40px;font-size:13px;color:var(--subtle);display:flex;gap:16px;flex-wrap:wrap}
+footer a{font-weight:500;color:var(--muted);display:inline-block;padding:12px 0}
+footer.wide{max-width:42rem}
+@media (max-width:420px){.doc nav ul{columns:1}}
 a{color:var(--ube-700);font-weight:600;text-underline-offset:4px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 `;
 
 const MARK = `<svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><rect width="24" height="24" rx="7" fill="#6a47a6"/><path d="M8 6.5v11h8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-export function htmlPage(opts: { title: string; body: string; status?: number; head?: string; script?: string }): Response {
+const footer = (wide?: boolean) =>
+  `<footer${wide ? ' class="wide"' : ""}><a href="/">LetterFit</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms</a></footer>`;
+
+export function htmlPage(opts: { title: string; body: string; status?: number; head?: string; script?: string; wide?: boolean; footer?: boolean }): Response {
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>${esc(opts.title)} · LetterFit</title>${opts.head ?? ""}
-<style>${STYLE}</style></head><body><main><div class="brand">${MARK}LetterFit</div>${opts.body}</main>${
+<style>${STYLE}</style></head><body><main${opts.wide ? ' class="wide"' : ""}><a class="brand" href="/" style="color:inherit;text-decoration:none">${MARK}LetterFit</a>${opts.body}</main>${opts.footer ? footer(opts.wide) : ""}${
     opts.script ? `<script src="${opts.script}" defer></script>` : ""
   }</body></html>`;
   return new Response(html, {

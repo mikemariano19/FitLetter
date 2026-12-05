@@ -5,6 +5,7 @@ import { collections, type AnalysisDoc } from "@/lib/db";
 import { ApiError, handle } from "@/lib/http";
 import { matchResume } from "@/lib/job-ai";
 import { publicAnalysis } from "@/lib/serialize";
+import { aiRateLimit } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/session";
 import { assertCanUse, recordUse, usageSummary } from "@/lib/usage";
 
@@ -16,6 +17,7 @@ const Body = z.object({
 /** FR-9: score the user's resume against a job post. One analysis per resume version + job. */
 export const POST = handle(async (request: Request) => {
   const user = await requireUser(request);
+  await aiRateLimit(request, user);
   const body = Body.parse(await request.json());
   const { jobPosts, resumes, analyses } = await collections();
 

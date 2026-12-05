@@ -55,6 +55,34 @@ export const env = {
   get paymongoLivemode() {
     return (process.env.PAYMONGO_SECRET_KEY ?? "").startsWith("sk_live_");
   },
+  // ── Launch (milestone 6). Shown on /privacy and /terms (SEC-9, RA 10173: who runs LetterFit and how to reach them).
+  /** The person or registered business that runs LetterFit, e.g. "Juan dela Cruz (LetterFit)". */
+  get legalName() {
+    return process.env.LEGAL_NAME?.trim() || null;
+  },
+  get legalAddress() {
+    return process.env.LEGAL_ADDRESS?.trim() || null;
+  },
+  /** Support, refunds and feedback. */
+  get contactEmail() {
+    return process.env.CONTACT_EMAIL?.trim() || null;
+  },
+  /** Privacy requests; the Data Protection Officer's address if there is one. */
+  get privacyEmail() {
+    return process.env.PRIVACY_EMAIL?.trim() || process.env.CONTACT_EMAIL?.trim() || null;
+  },
+  /** Gets the daily AI cost alert (NFR-4). */
+  get adminEmail() {
+    return process.env.ADMIN_EMAIL?.trim() || null;
+  },
+  /** Pesos per US dollar, to compare AI cost (USD) with plan prices (PHP). Update it now and then. */
+  get usdPhpRate() {
+    const n = Number(process.env.USD_PHP_RATE);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  },
+  get chromeStoreUrl() {
+    return process.env.CHROME_STORE_URL?.trim() || null;
+  },
   /** Vercel Cron sends it as a Bearer token. */
   get cronSecret() {
     return required("CRON_SECRET");

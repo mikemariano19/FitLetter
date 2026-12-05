@@ -1,5 +1,6 @@
+import { Download, ExternalLink, MessageSquare } from "lucide-react";
 import { useState } from "react";
-import { ApiError } from "../../lib/api";
+import { ApiError, WEB_URL } from "../../lib/api";
 import type { User } from "../../lib/types";
 import { Banner, Button, Card, Screen, ScreenHeading, TextField } from "../components/ui";
 
@@ -9,6 +10,9 @@ const planLabels: Record<User["plan"], string> = {
   pro_yearly: "Pro, yearly",
   pass: "Job Hunt Pass (30 days)",
 };
+
+const linkRow =
+  "flex min-h-11 items-center gap-2 rounded-lg px-1 text-[15px] font-medium text-ink transition-colors duration-150 hover:text-ube-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ube-600";
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-PH", { month: "long", day: "numeric", year: "numeric", timeZone: "Asia/Manila" });
@@ -22,6 +26,8 @@ export function Settings({
   onPayDue,
   onSignOut,
   onDeleteAccount,
+  onDownloadData,
+  contactEmail,
 }: {
   user: User;
   onUpgrade: () => void;
@@ -29,7 +35,29 @@ export function Settings({
   onPayDue: () => Promise<void>;
   onSignOut: () => void;
   onDeleteAccount: () => Promise<void>;
+  onDownloadData: () => Promise<void>;
+  /** Feedback and refund requests (beta, BR-8). Hidden until the backend has one. */
+  contactEmail: string | null;
 }) {
+  const [exporting, setExporting] = useState<"busy" | "done" | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  async function download() {
+    setExporting("busy");
+    setExportError(null);
+    try {
+      await onDownloadData();
+      setExporting("done");
+    } catch (err) {
+      setExportError(err instanceof ApiError ? err.message : "We couldn't prepare your data. Please try again.");
+      setExporting(null);
+    }
+  }
+
+  const version = chrome.runtime?.getManifest?.().version ?? "";
+  const feedbackHref = contactEmail
+    ? `mailto:${contactEmail}?subject=${encodeURIComponent(`LetterFit feedback (version ${version})`)}`
+    : null;
   const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState("");
   const [deleting, setDeleting] = useState(false);
@@ -157,6 +185,48 @@ export function Settings({
               )}
             </div>
           )}
+        </Card>
+
+        <Card className="p-4">
+          <h2 className="text-[16px] font-semibold">Your data and help</h2>
+          <p className="mt-1 text-[14px] text-muted">Get a copy of everything LetterFit keeps about you, as a file you can open or take elsewhere.</p>
+          {exportError && (
+            <div className="mt-3">
+              <Banner>{exportError}</Banner>
+            </div>
+          )}
+          <Button variant="secondary" block className="mt-3" loading={exporting === "busy"} onClick={() => void download()}>
+            <Download aria-hidden className="size-4" />
+            Download my data
+          </Button>
+          <p className="mt-2 text-[13px] text-subtle" role="status">
+            {exporting === "done" ? "Saved to your Downloads folder." : ""}
+          </p>
+          <ul className="mt-1 flex flex-col border-t border-line pt-1">
+            {feedbackHref && (
+              <li>
+                <a href={feedbackHref} className={linkRow}>
+                  <MessageSquare aria-hidden className="size-4 text-ube-500" />
+                  Send feedback
+                </a>
+              </li>
+            )}
+            <li>
+              <a href={`${WEB_URL}/privacy`} target="_blank" rel="noreferrer" className={linkRow}>
+                <ExternalLink aria-hidden className="size-4 text-ube-500" />
+                Privacy policy
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            </li>
+            <li>
+              <a href={`${WEB_URL}/terms`} target="_blank" rel="noreferrer" className={linkRow}>
+                <ExternalLink aria-hidden className="size-4 text-ube-500" />
+                Terms of use
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            </li>
+          </ul>
+          {version && <p className="tabular mt-2 text-[12px] text-subtle">LetterFit {version}</p>}
         </Card>
 
         <div className="mt-8 rounded-xl border border-bad/25 p-4">
