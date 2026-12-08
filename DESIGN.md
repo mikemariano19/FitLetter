@@ -73,7 +73,7 @@ typography:
     fontWeight: 600
     lineHeight: 1.3
 rounded:
-  control: "10px"
+  control: "8px"
   card: "12px"
   pill: "9999px"
 spacing:
@@ -88,8 +88,8 @@ components:
     textColor: "{colors.white}"
     typography: "{typography.body}"
     rounded: "{rounded.control}"
-    padding: "0 16px"
-    height: "44px"
+    padding: "0 14px"
+    height: "36px"
   button-primary-hover:
     backgroundColor: "{colors.ube-700}"
   button-primary-disabled:
@@ -98,29 +98,29 @@ components:
     backgroundColor: "{colors.white}"
     textColor: "{colors.ink}"
     rounded: "{rounded.control}"
-    padding: "0 16px"
-    height: "44px"
+    padding: "0 14px"
+    height: "36px"
   button-secondary-hover:
     backgroundColor: "{colors.ube-50}"
   button-ghost:
     textColor: "{colors.ube-700}"
     rounded: "{rounded.control}"
-    padding: "0 16px"
-    height: "44px"
+    padding: "0 14px"
+    height: "36px"
   button-ghost-hover:
     backgroundColor: "{colors.ube-50}"
   button-danger:
     backgroundColor: "{colors.white}"
     textColor: "{colors.bad}"
     rounded: "{rounded.control}"
-    padding: "0 16px"
-    height: "44px"
+    padding: "0 14px"
+    height: "36px"
   button-danger-hover:
     backgroundColor: "{colors.bad-bg}"
   icon-button:
     textColor: "{colors.muted}"
     rounded: "{rounded.control}"
-    size: "44px"
+    size: "36px"
   icon-button-hover:
     backgroundColor: "{colors.ube-50}"
     textColor: "{colors.ube-700}"
@@ -130,7 +130,7 @@ components:
     typography: "{typography.body}"
     rounded: "{rounded.control}"
     padding: "0 12px"
-    height: "44px"
+    height: "36px"
   card:
     backgroundColor: "{colors.white}"
     rounded: "{rounded.card}"
@@ -178,14 +178,14 @@ components:
 
 FitLetter is a narrow, quiet working panel that sits beside a job post for long sessions. The system plays the side-panel category straight: white cards on a faintly ube-tinted canvas, hairline borders, one deep ube for the action that moves you forward, and a pale ube wash for anything selected or informational. Nothing competes with the content; the user's own resume, shown as clear countable sections, is the loudest thing on screen.
 
-Density is comfortable rather than compact: 44px touch targets everywhere, 16px gutters, 12px gaps between cards. Hierarchy comes from weight and size inside one system UI stack, never from color blocks or decoration. Status color is strictly semantic: green means saved or checked, amber means needs your review, red means an error. Motion is restrained to a single authored moment, a short settle-in when each screen appears, plus quick state feedback on controls.
+Density is compact, sized for a mouse in a narrow desktop side panel: 36px controls, 14px card padding, 16px gutters, 12px gaps between cards. Small in-card actions drop to 32px. No control goes below the 24px WCAG target minimum. Hierarchy comes from weight and size inside one system UI stack, never from color blocks or decoration. Status color is strictly semantic: green means saved or checked, amber means needs your review, red means an error. Motion is restrained to a single authored moment, a short settle-in when each screen appears, plus quick state feedback on controls.
 
 **Key Characteristics:**
 - Pastel Ube on white: ube-tinted neutrals, one deep ube action color.
 - Flat white cards with 1px hairline borders, no shadows.
 - System UI type, five working sizes from 12px to 22px.
 - Sticky top bar and sticky bottom action bar frame a scrolling middle.
-- 44px minimum hit area on every interactive control.
+- 36px standard control height; 32px for small in-card actions; never below 24px.
 
 ## Colors
 
@@ -262,13 +262,13 @@ The system is flat. No box-shadows exist anywhere in the build. Depth comes from
 
 ## Shapes
 
-Two radii carry the system: gently rounded controls (10px) for buttons, fields, icon buttons, icon tiles, and banners; slightly softer cards (12px) for cards, section panels, and the dropzone. Pills and chips are fully round. The sign-in hero tile is the one 16px corner. Borders are 1px hairlines; the upload dropzone alone uses a 2px dashed Ube Veil border that turns Deep Ube while dragging or focused.
+Two radii carry the system: gently rounded controls (8px) for buttons, fields, icon buttons, icon tiles, and banners; slightly softer cards (12px) for cards, section panels, and the dropzone. Pills and chips are fully round. The sign-in hero tile is the one 16px corner. Borders are 1px hairlines; the upload dropzone alone uses a 2px dashed Ube Veil border that turns Deep Ube while dragging or focused.
 
 ## Components
 
 ### Buttons
 Calm and solid; one weight of press feedback for all.
-- **Shape:** gently rounded (10px), 44px minimum height, 16px side padding, 15px semibold label, 8px icon gap.
+- **Shape:** gently rounded (8px), 36px minimum height, 14px side padding, 14px semibold label, 6px icon gap. Small size (inside cards and notices): 32px, 12px padding, 13px label.
 - **Primary:** Deep Ube fill, white text; hover Pressed Ube; disabled Ube Haze. Shows an inline spinner while loading.
 - **Secondary:** white with Hairline border and Ink text; hover adds Ube Haze border and Ube Wash fill.
 - **Ghost:** no fill, Pressed Ube text; hover Ube Wash. Used for "Replace" and "Add a job" style additive actions.
@@ -276,13 +276,13 @@ Calm and solid; one weight of press feedback for all.
 - **Press:** all buttons scale to 0.97 on press (icon buttons 0.94) over 150ms ease-out; color transitions share the 150ms timing.
 
 ### Icon Buttons
-- 44px square, 10px radius, Muted Plum Grey icon at 20px; hover Ube Wash with Pressed Ube icon. Always carry an accessible label and title.
+- 36px square, 8px radius, Muted Plum Grey icon at 20px; hover Ube Wash with Pressed Ube icon. Always carry an accessible label and title.
 
 ### Chips and Pills
 - **Count / plan pill:** Ube Wash fill, Pressed Ube 13px semibold text, fully round.
 - **Status pill:** status-bg fill, status text color, 12px semibold, 14px leading icon, fully round.
 - **Application status pill:** 12px semibold, fully round. Drafted is a Hairline outline on Canvas in Muted; Applied is Ube Wash with Pressed Ube; Interview is Ube Veil with Midnight Ube; Offer uses the ok pair; Rejected is a Hairline outline in Subtle. Rejected is never red: red reports errors, and a rejection is not one.
-- **Filter chip:** 36px visible pill inside a 44px hit area, Hairline border on white, 14px medium Muted label with a Subtle tabular count. Selected: Ube Veil fill, Ube 300 border, Midnight Ube text. Chip rows scroll sideways with the scrollbar hidden.
+- **Filter chip:** 36px pill, Hairline border on white, 14px medium Muted label with a Subtle tabular count. Selected: Ube Veil fill, Ube 300 border, Midnight Ube text. Chip rows scroll sideways with the scrollbar hidden.
 - **Selection (status choices, plan cards):** selected items use an ube wash with an Ube 300 border, never a Deep Ube fill (The One Deep Ube Rule).
 - **Skill chip:** Ube Wash fill, Ube Veil border, Midnight Ube 14px text, fully round, with a round 36px remove button (hit area extended beyond the visible circle).
 
@@ -298,7 +298,7 @@ Calm and solid; one weight of press feedback for all.
 The resume-review accordion. A card whose header is a full-width 52px button: 16px semibold title, a count pill, and a chevron that rotates 180 degrees over 200ms. Header hover is Ube Wash. The open body sits below a Hairline rule with 16px padding. List items inside are 48px rows (semibold title plus muted 13px meta, both truncated) with a trailing delete icon button; the open row takes the Ube Wash fill and expands its fields beneath.
 
 ### Inputs / Fields
-- **Style:** white, 1px Hairline border, 10px radius, 44px minimum height, 12px side padding, 15px Ink text, Subtle placeholder. Label above in 13px medium Muted; hint below in 13px Subtle. Text areas start at 96px with relaxed leading.
+- **Style:** white, 1px Hairline border, 8px radius, 36px minimum height, 12px side padding, 14px Ink text, Subtle placeholder. Label above in 13px medium Muted; hint below in 13px Subtle. Text areas start at 96px with relaxed leading.
 - **Hover:** border to Ube Haze.
 - **Focus:** border to Deep Ube plus a 2px Ube Veil ring (replaces the global outline).
 
@@ -317,7 +317,7 @@ The resume-review accordion. A card whose header is a full-width 52px button: 16
 ### Do:
 - **Do** reserve Deep Ube (ube-600) for primary action fills, focus outlines, and the caret.
 - **Do** use the Ube Wash (ube-50) for selected, hover, and informational states.
-- **Do** keep every interactive control at a 44px minimum hit area.
+- **Do** keep controls at 36px (32px for small in-card actions); keep cards tight so the job and its action fit on one screen.
 - **Do** separate surfaces with 1px Hairline borders on white cards over the Lilac Paper canvas.
 - **Do** pin each screen's primary action full width in the sticky bottom action bar.
 - **Do** keep status color semantic: green saved, amber needs review, red errors.

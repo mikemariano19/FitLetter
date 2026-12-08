@@ -1,4 +1,4 @@
-import type { Analysis, Application, ApplicationEvent, ApplicationStatus, Draft, SimilarApplication, JobPost, Limits, PaidPlan, PlanLimits, Resume, Tone, Usage, User } from "./types";
+import type { Analysis, Application, ApplicationEvent, ApplicationStatus, Draft, SimilarApplication, JobPost, Limits, PaidPlan, PlanLimits, ReadProject, Resume, Tone, Usage, User } from "./types";
 import type { PageJob } from "../content/parsers";
 
 // The local backend is a development fallback only; production builds must set VITE_API_URL (scripts/package.mjs checks).
@@ -103,6 +103,9 @@ export const api = {
   updateResume: (id: string, patch: { label?: string; parsed?: Resume["parsed"]; reviewed?: true; isDefault?: true }) =>
     request<{ resume: Resume }>(`/api/resumes/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
   deleteResume: (id: string) => request<void>(`/api/resumes/${id}`, { method: "DELETE" }),
+  /** Reads a project from its link, or from pasted text, into project fields. Nothing is saved. */
+  readProject: (input: { url?: string | null; text?: string | null }) =>
+    request<{ project: ReadProject }>("/api/projects/read", { method: "POST", body: JSON.stringify(input) }),
   submitJob: (job: Omit<PageJob, "site" | "url"> & { site: JobPost["site"]; url: string | null }) =>
     request<{ job: JobPost }>("/api/jobs", { method: "POST", body: JSON.stringify(job) }),
   analyze: (jobPostId: string, resumeId?: string) =>
@@ -120,7 +123,7 @@ export const api = {
    * NFR-1: the letter streams in as it's written. onText gets the whole letter
    * so far each time it grows. Resolves with the saved draft.
    */
-  async draft(analysisId: string, tone: Tone, onText?: (soFar: string) => void): Promise<{ draft: Draft; usage: Usage }> {
+  async draft(analysisId: string, tone: Tone, onText?: (soFar: string) => void): Promise<{ draft: Draft; versions: Draft[]; usage: Usage }> {
     const token = await getToken();
     let res: Response;
     try {
@@ -138,8 +141,8 @@ export const api = {
     }
     // Checks before writing starts (limits, tone) come back as an ordinary JSON error.
     if (!res.ok || !res.body || !(res.headers.get("content-type") ?? "").includes("ndjson")) {
-      const body = (await res.json().catch(() => null)) as ({ error?: { code: string; message: string } } & { draft?: Draft; usage?: Usage }) | null;
-      if (res.ok && body?.draft && body.usage) return { draft: body.draft, usage: body.usage };
+      const body = (await res.json().catch(() => null)) as ({ error?: { code: string; message: string } } & { draft?: Draft; versions?: Draft[]; usage?: Usage }) | null;
+      if (res.ok && body?.draft && body.usage) return { draft: body.draft, versions: body.versions ?? [body.draft], usage: body.usage };
       if (res.status === 401) await setToken(null);
       throw new ApiError(res.status, body?.error?.code ?? "server_error", body?.error?.message ?? "Something went wrong. Please try again.");
     }
@@ -147,7 +150,7 @@ export const api = {
     type Event =
       | { type: "text"; text: string }
       | { type: "restart" }
-      | { type: "done"; draft: Draft; usage: Usage }
+      | { type: "done"; draft: Draft; versions?: Draft[]; usage: Usage }
       | { type: "error"; error: { code: string; message: string } };
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
     let buffer = "";
@@ -176,13 +179,15 @@ export const api = {
           onText?.(letter);
         } else if (ev.type === "done") {
           void reader.cancel().catch(() => undefined);
-          return { draft: ev.draft, usage: ev.usage };
+          return { draft: ev.draft, versions: ev.versions ?? [ev.draft], usage: ev.usage };
         } else if (ev.type === "error") {
           throw new ApiError(500, ev.error.code, ev.error.message);
         }
       }
     }
   },
+  /** Saved letter versions for one analysis, newest first. No credit used. */
+  draftVersions: (analysisId: string) => request<{ versions: Draft[] }>(`/api/drafts?analysisId=${encodeURIComponent(analysisId)}`),
   listApplications: () => request<{ applications: Application[]; limit: number | null }>("/api/applications"),
   saveApplication: (draftId: string, letterText: string) =>
     request<{ application: Application; created: boolean }>("/api/applications", {

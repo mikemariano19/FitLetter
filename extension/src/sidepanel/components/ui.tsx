@@ -17,14 +17,16 @@ export function Button({
   className = "",
   children,
   disabled,
+  size = "md",
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; loading?: boolean; block?: boolean }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; loading?: boolean; block?: boolean; size?: "md" | "sm" }) {
+  const sizing = size === "sm" ? "min-h-8 px-3 text-[13px]" : "min-h-9 px-3.5 text-[14px]";
   return (
     <button
       {...rest}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] px-4 text-[15px] font-semibold transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100 ${variants[variant]} ${block ? "w-full" : ""} ${className}`}
+      className={`inline-flex ${sizing} items-center justify-center gap-1.5 rounded-lg font-semibold transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100 ${variants[variant]} ${block ? "w-full" : ""} ${className}`}
     >
       {loading && <Loader2 aria-hidden className="size-4 animate-spin" />}
       {children}
@@ -43,7 +45,7 @@ export function IconButton({
       {...rest}
       aria-label={label}
       title={label}
-      className={`inline-grid size-11 shrink-0 place-items-center rounded-[10px] text-muted transition-[background-color,color,transform] duration-150 ease-out hover:bg-ube-50 hover:text-ube-700 active:scale-[0.94] ${className}`}
+      className={`inline-grid size-9 shrink-0 place-items-center rounded-lg text-muted transition-[background-color,color,transform] duration-150 ease-out hover:bg-ube-50 hover:text-ube-700 active:scale-[0.94] ${className}`}
     >
       {children}
     </button>
@@ -51,7 +53,7 @@ export function IconButton({
 }
 
 const fieldClass =
-  "w-full rounded-[10px] border border-line bg-surface px-3 text-[15px] text-ink placeholder:text-subtle transition-colors duration-150 hover:border-ube-300 focus:border-ube-600 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-ube-200";
+  "w-full rounded-lg border border-line bg-surface px-3 text-[14px] text-ink placeholder:text-subtle transition-colors duration-150 hover:border-ube-300 focus:border-ube-600 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-ube-200";
 
 export const TextField = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string }>(
   function TextField({ label, hint, className = "", ...rest }, ref) {
@@ -61,7 +63,7 @@ export const TextField = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLIn
         <label htmlFor={id} className="mb-1 block text-[13px] font-medium text-muted">
           {label}
         </label>
-        <input ref={ref} id={id} {...rest} className={`${fieldClass} min-h-11`} />
+        <input ref={ref} id={id} {...rest} className={`${fieldClass} min-h-9`} />
         {hint && <p className="mt-1 text-[13px] text-subtle">{hint}</p>}
       </div>
     );
@@ -81,7 +83,7 @@ export function SelectField({
       <label htmlFor={id} className="mb-1 block text-[13px] font-medium text-muted">
         {label}
       </label>
-      <select id={id} {...rest} className={`${fieldClass} min-h-11 cursor-pointer`}>
+      <select id={id} {...rest} className={`${fieldClass} min-h-9 cursor-pointer`}>
         {children}
       </select>
     </div>

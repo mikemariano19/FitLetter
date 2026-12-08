@@ -84,9 +84,10 @@ Rules:
 function resumeForPrompt(r: ParsedResume) {
   return JSON.stringify({
     summary: r.summary,
+    portfolioUrl: r.portfolioUrl ?? null,
     skills: r.skills,
     experience: r.experience.map(({ id, title, company, startDate, endDate, bullets }) => ({ id, title, company, startDate, endDate, bullets })),
-    projects: r.projects.map(({ id, name, description, tech, bullets }) => ({ id, name, description, tech, bullets })),
+    projects: r.projects.map(({ id, name, description, tech, bullets, url }) => ({ id, name, description, tech, bullets, url: url ?? null })),
     education: r.education.map(({ id, school, degree, field, startDate, endDate }) => ({ id, school, degree, field, startDate, endDate })),
   });
 }
@@ -173,22 +174,38 @@ function scoreOf(met: MetItem[], items: { kind: "required" | "nice" }[]): number
 
 /* ---------- 3. Write ---------- */
 
-const WRITE_VERSION = "write@1";
+const WRITE_VERSION = "write@2";
 const TONE_GUIDE: Record<Tone, string> = {
   professional: "Professional: clear, confident and polite. Full sentences, no slang.",
   friendly: "Friendly: warm and personable, still professional. Contractions are fine.",
   concise: "Concise: short and direct. Aim for the low end of the word range, short paragraphs.",
 };
 
-const WRITE_SYSTEM = `You write a cover letter for a job seeker, using only facts from their resume.
+const WRITE_SYSTEM = `You write a cover letter for a job seeker, using only facts from their resume. A recruiter reads it in under a minute, next to dozens of others. It must sound like a capable person wrote it about their own work, not like a template.
 
-Hard rules:
+Hard rules (truth):
 - Use only facts in the resume JSON. Never invent employers, job titles, years, numbers, degrees, tools or achievements.
-- Never claim a requirement listed under "gaps". You may honestly point to related experience or willingness to learn, using the tip given, or leave it out.
+- Never claim a requirement listed under "gaps".
 - Do not guess the hiring manager's name. If none is given, greet "Dear Hiring Manager,". If the company is unknown, write [Company] where its name would go.
-- Do not open with a cliché like "I am writing to express my interest". Open with the strongest match.
-- 120 to 200 words in the body. Plain text, no markdown. End with "Sincerely," (or a tone-appropriate sign-off) and the candidate's name if known.
 - Do not include an email address or phone number.
+
+Shape:
+1. Opening (2 or 3 sentences): the single most impressive, most relevant thing the candidate has built or done, named, with what it does and how it was made. For technical and creative jobs (design, writing, video, marketing), a project or portfolio piece the reader can open usually beats a job title. Never open with a list of skills or tools, with who you are, or with why you are writing.
+2. Proof (1 or 2 short paragraphs): connect two or three of the job's must-haves to concrete resume facts, one fact each: a tool used for a named thing, a scope, a result, a number the resume states. Show, do not label.
+3. Gap (optional, one sentence): if a gap is central to the job, name the single most important one plainly ("I haven't used Python professionally yet.") and, if the resume has one, the closest related fact. Never list several gaps. Never write "eager to learn" or "quick learner".
+4. Close (one sentence): ask for a specific next step, such as a short call, ideally offering to show or walk through something from the opening.
+Then the sign-off ("Sincerely," or one that suits the tone) and the candidate's name if known.
+
+Project links: if a project you mention has a "url", give it once, right after the project's name or at the end of its sentence, written out in full (for example "FitLetter (https://github.com/...)"). A recruiter who can open the work is worth more than any adjective. Never invent or shorten a link.
+Portfolio link: if "portfolioUrl" is set and the letter does not already give that same link, put it on its own line directly under the candidate's name at the end, as "Portfolio: <link>" (or "Profile: <link>" if it is a LinkedIn or GitHub profile).
+
+Voice:
+- Plain, specific words. Vary sentence length. Mostly short sentences.
+- No self-praise that the letter does not prove in the same sentence: never "passionate", "passion for", "detail-oriented", "driven", "hard-working", "team player", "results-oriented", "self-starter", "dynamic", "go-getter". If the resume summary contains such phrases, leave them out.
+- Do not repeat the job post's own phrases back to it (for example "fast-moving team" or "do things right the first time"). Answer what it asks for with facts instead.
+- Never use: "I am writing to", "I am excited to apply", "I would love the opportunity", "I am confident that", "I believe I would be", "perfect fit", "great fit", "valuable asset", "make a meaningful impact", "hit the ground running", "leverage", "synergy", "proven track record", "thrive", "fast-paced environment", "I look forward to hearing from you", "Thank you for your time and consideration".
+- No em dashes. No rhetorical questions. No lists of three adjectives.
+- 170 to 260 words in the body, in 3 or 4 short paragraphs. Plain text, no markdown.
 
 Output:
 - "letter": the full letter text.
@@ -266,6 +283,39 @@ const isPhone = (m: string) => {
   return digits >= 10 && digits <= 13;
 };
 
+/**
+ * Stock phrases that make a letter read as generic or machine-written. Each is a
+ * regex so small variations ("a passion for", "passionate about") are caught.
+ */
+const STOCK_PHRASES: { label: string; re: RegExp }[] = [
+  ["I am writing to", /\bI am writing to\b/i],
+  ["excited to apply", /\b(?:excited|thrilled) to apply\b/i],
+  ["passion / passionate", /\bpassion(?:ate)?\b/i],
+  ["detail-oriented", /\bdetail[- ]oriented\b/i],
+  ["driven by / results-driven", /\b(?:driven by|results[- ]driven|highly driven)\b/i],
+  ["hard-working", /\bhard[- ]working\b/i],
+  ["team player", /\bteam player\b/i],
+  ["self-starter", /\bself[- ]starter\b/i],
+  ["eager to learn / quick learner", /\b(?:eager to learn|quick learner|learn (?:them |it )?quickly)\b/i],
+  ["I would love / welcome the opportunity", /\b(?:love|welcome) the (?:opportunity|chance)\b/i],
+  ["I am confident", /\bI am confident\b/i],
+  ["perfect / great fit", /\b(?:perfect|great|ideal) fit\b/i],
+  ["valuable asset", /\bvaluable asset\b/i],
+  ["meaningful impact", /\bmeaningful impact\b/i],
+  ["hit the ground running", /\bhit the ground running\b/i],
+  ["leverage", /\bleverag(?:e|ing)\b/i],
+  ["proven track record", /\bproven track record\b/i],
+  ["thrive", /\bthrive\b/i],
+  ["fast-paced environment", /\bfast[- ]paced\b/i],
+  ["I look forward to hearing from you", /\blook forward to hearing\b/i],
+  ["thank you for your time and consideration", /\btime and consideration\b/i],
+  ["em dash", /—/],
+].map(([label, re]) => ({ label: label as string, re: re as RegExp }));
+
+export function stockPhrasesIn(letter: string): string[] {
+  return STOCK_PHRASES.filter((p) => p.re.test(letter)).map((p) => p.label);
+}
+
 /** §9 checks before a draft is shown. Returns the cleaned letter, attempts used and any warning. */
 export async function writeLetter(
   input: LetterInput,
@@ -276,20 +326,32 @@ export async function writeLetter(
   let out = await writeOnce(input, undefined, stream?.onLetter);
   let attempts = 1;
   let bad = out.sourcesUsed.filter((s) => !sources.has(s));
-  if (bad.length) {
+  const stock = stockPhrasesIn(out.letter);
+  // One retry at most, carrying every problem found.
+  if (bad.length || stock.length) {
     attempts = 2;
     stream?.onRestart();
-    out = await writeOnce(
-      input,
-      `Your previous draft cited resume entries that do not exist (${bad.join(", ")}). Use only ids from the resume.`,
-      stream?.onLetter,
-    );
+    const notes = [
+      bad.length && `Your previous draft cited resume entries that do not exist (${bad.join(", ")}). Use only ids from the resume.`,
+      stock.length &&
+        `Your previous draft used stock phrases that make it read as generic: ${stock.join("; ")}. Write it again without them, replacing each with a concrete fact from the resume or cutting it.`,
+    ].filter(Boolean);
+    out = await writeOnce(input, notes.join("\n"), stream?.onLetter);
     bad = out.sourcesUsed.filter((s) => !sources.has(s));
   }
 
   // Strip contact details the user didn't provide.
   const own = new Set([input.resume.email, input.resume.phone].filter(Boolean).map((s) => s!.replace(/\s/g, "")));
+  // Links: only the user's own project links survive, never one the model made up.
+  const links = new Set(
+    [input.resume.portfolioUrl, ...input.resume.projects.map((p) => p.url)].map((u) => u?.trim().replace(/\/$/, "")).filter(Boolean),
+  );
   const letter = out.letter
+    .replace(/https?:\/\/[^\s)\]]+/g, (m) => {
+      const bare = m.replace(/[.,;:!?]+$/, "");
+      return links.has(bare.replace(/\/$/, "")) ? m : m.slice(bare.length);
+    })
+    .replace(/\(\s*\)/g, "")
     .replace(EMAIL, (m) => (own.has(m) ? m : ""))
     .replace(PHONE, (m) => (!isPhone(m) || own.has(m.replace(/\s/g, "")) ? m : ""))
     .replace(/[ \t]{2,}/g, " ")

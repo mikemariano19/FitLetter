@@ -20,7 +20,19 @@ export const ProjectSchema = z.object({
   description: z.string().nullable(),
   tech: z.array(z.string()),
   bullets: z.array(z.string()),
+  /** A live app, site or repo. Optional: resumes saved before links existed have none. */
+  url: z.string().max(500).nullish(),
 });
+
+/** What FitLetter reads from a project's link, for the user to confirm before saving. */
+export const ReadProjectSchema = z.object({
+  readable: z.boolean(),
+  name: z.string(),
+  description: z.string().nullable(),
+  tech: z.array(z.string()),
+  bullets: z.array(z.string()),
+});
+export type ReadProject = z.infer<typeof ReadProjectSchema>;
 
 export const EducationSchema = z.object({
   id: z.string(),
@@ -36,6 +48,8 @@ export const ParsedResumeSchema = z.object({
   email: z.string().nullable(),
   phone: z.string().nullable(),
   location: z.string().nullable(),
+  /** One main link: a portfolio, personal site or profile. Older resumes have none. */
+  portfolioUrl: z.string().max(500).nullish(),
   summary: z.string().nullable(),
   skills: z.array(z.string()),
   experience: z.array(ExperienceSchema),
@@ -51,10 +65,11 @@ export const ExtractedResumeSchema = z.object({
   email: z.string().nullable(),
   phone: z.string().nullable(),
   location: z.string().nullable(),
+  portfolioUrl: z.string().nullable(),
   summary: z.string().nullable(),
   skills: z.array(z.string()),
   experience: z.array(ExperienceSchema.omit({ id: true })),
-  projects: z.array(ProjectSchema.omit({ id: true })),
+  projects: z.array(ProjectSchema.omit({ id: true, url: true }).extend({ url: z.string().nullable() })),
   education: z.array(EducationSchema.omit({ id: true })),
 });
 

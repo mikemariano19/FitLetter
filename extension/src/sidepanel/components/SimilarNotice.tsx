@@ -38,13 +38,13 @@ export function SimilarNotice({
   return (
     <section
       aria-labelledby="similar-h"
-      className={`px-4 py-3.5 ${flush ? "border-y" : "rounded-xl border"} ${strong ? "border-warn/30 bg-warn-bg" : "border-ube-200 bg-ube-50"}`}
+      className={`px-3.5 py-2.5 ${flush ? "border-y" : "rounded-xl border"} ${strong ? "border-warn/30 bg-warn-bg" : "border-ube-200 bg-ube-50"}`}
     >
-      <h2 id="similar-h" className={`flex items-start gap-2 text-[15px] leading-snug font-semibold ${strong ? "text-warn" : "text-ube-800"}`}>
-        <CopyCheck aria-hidden className="mt-0.5 size-4.5 shrink-0" />
+      <h2 id="similar-h" className={`flex items-start gap-2 text-[14px] leading-snug font-semibold ${strong ? "text-warn" : "text-ube-800"}`}>
+        <CopyCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
         {headline(top)}
       </h2>
-      <ul className={`mt-2 divide-y border-y ${strong ? "divide-warn/15 border-warn/15" : "divide-ube-200 border-ube-200"}`}>
+      <ul className={`mt-1.5 divide-y border-y ${strong ? "divide-warn/15 border-warn/15" : "divide-ube-200 border-ube-200"}`}>
         {similar.map((s) => {
           const meta = statusMeta(s.status);
           return (
@@ -52,11 +52,11 @@ export function SimilarNotice({
               <button
                 type="button"
                 onClick={() => onOpen(s.applicationId)}
-                className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-[10px] px-2 py-2.5 text-left transition-colors duration-150 hover:bg-surface/60"
+                className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors duration-150 hover:bg-surface/60"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="line-clamp-2 text-[14px] leading-snug font-semibold text-ink">{s.title}</span>
-                  <span className="mt-1 flex min-w-0 items-center gap-2">
+                  <span className="line-clamp-1 text-[13px] leading-snug font-semibold text-ink">{s.title}</span>
+                  <span className="mt-0.5 flex min-w-0 items-center gap-2">
                     <span className={`shrink-0 rounded-full px-2 py-0.5 text-[12px] font-semibold ${meta.badge}`}>{meta.label}</span>
                     <span className="truncate text-[13px] text-muted">
                       {s.appliedAt ? `Applied ${shortDate(s.appliedAt)}` : `Drafted ${shortDate(s.createdAt)}`}
@@ -71,10 +71,10 @@ export function SimilarNotice({
           );
         })}
       </ul>
-      <p className={`pt-2.5 text-[13px] leading-snug ${strong ? "text-warn" : "text-ube-800"}`}>
+      <p className={`pt-2 text-[12px] leading-snug ${strong ? "text-warn" : "text-ube-800"}`}>
         {strong
-          ? "Sending the same application twice can look like spam to the employer. If you haven't heard back, a short follow-up usually works better than applying again."
-          : "Applying for more than one role at the same company is fine. Keep it to the ones you really fit."}
+          ? "Applying twice can look like spam. If you haven't heard back, send a short follow-up instead."
+          : "Applying for more than one role here is fine. Keep it to the ones you really fit."}
       </p>
     </section>
   );

@@ -48,18 +48,18 @@ export function JobPanel({
       job.meta["wage / salary"] ?? job.meta["salary"],
     ].filter(Boolean);
     return (
-      <Card className="p-4">
-        <h2 className="flex items-start gap-2 text-[16px] leading-snug font-semibold text-balance">
-          <Briefcase aria-hidden className="mt-0.5 size-4.5 shrink-0 text-ube-500" />
+      <Card className="p-3.5">
+        <h2 className="flex items-start gap-2 text-[15px] leading-snug font-semibold text-balance">
+          <Briefcase aria-hidden className="mt-0.5 size-4 shrink-0 text-ube-500" />
           <span>
             <span className="sr-only">Job on this page: </span>
             {job.title ?? "Untitled job post"}
           </span>
         </h2>
-        <p className="mt-1 pl-6.5 text-[14px] text-muted">{facts.join(" · ")}</p>
+        <p className="mt-0.5 pl-6 text-[13px] text-muted">{facts.join(" · ")}</p>
         {/* Warnings run edge to edge inside the card: a band, not a box within a box. */}
         {(flags.length > 0 || (similar.length > 0 && onOpenSimilar)) && (
-          <div className="-mx-4 mt-3 flex flex-col">
+          <div className="-mx-3.5 mt-2.5 flex flex-col">
             <ScamNotice flags={flags} flush />
             {onOpenSimilar && <SimilarNotice similar={similar} onOpen={onOpenSimilar} flush />}
           </div>
@@ -70,7 +70,7 @@ export function JobPanel({
           </div>
         )}
         {resumes.length > 1 && onResume && (
-          <SelectField label="Check it with" className="mt-4" value={resumeId ?? ""} onChange={(e) => onResume(e.target.value)}>
+          <SelectField label="Check it with" className="mt-3" value={resumeId ?? ""} onChange={(e) => onResume(e.target.value)}>
             {resumes.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.label}
@@ -79,10 +79,10 @@ export function JobPanel({
             ))}
           </SelectField>
         )}
-        <Button block className="mt-4" onClick={onCheck}>
+        <Button block className="mt-3" onClick={onCheck}>
           Check my fit
         </Button>
-        {usage && <p className="mt-2 text-center text-[13px] text-subtle">{usage}</p>}
+        {usage && <p className="mt-1.5 text-center text-[13px] text-subtle">{usage}</p>}
       </Card>
     );
   }

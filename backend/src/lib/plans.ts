@@ -34,6 +34,10 @@ export function limitsFor(user: PlanFields) {
   const paid = isPaid(user);
   return {
     resumeVersions: paid ? 5 : 1,
+    /** Letter versions kept per job; writing past it replaces the oldest. */
+    letterVersions: paid ? 5 : 2,
+    /** Projects with a link FitLetter can read, per resume. */
+    projectLinks: paid ? 5 : 2,
     /** null = unlimited, subject to the fair-use cap on aiActions. */
     matchChecks: paid ? null : 10,
     drafts: paid ? null : 5,

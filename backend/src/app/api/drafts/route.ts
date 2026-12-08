@@ -23,7 +23,8 @@ export const maxDuration = 60;
 const NDJSON = "application/x-ndjson";
 
 /**
- * FR-11 / FR-12: write a letter from an analysis. Each call is a new version (regenerate).
+ * FR-11 / FR-12: write a letter from an analysis. Each call is a new version (regenerate);
+ * earlier versions stay, up to the plan's letterVersions, and the answer lists them all.
  *
  * NFR-1: send "Accept: application/x-ndjson" to get the letter as it's written,
  * one JSON object per line:
@@ -123,5 +124,24 @@ async function save(user: UserDoc, analysis: AnalysisDoc, tone: Tone, out: Await
     updatedAt: now,
   };
   await drafts.insertOne(doc);
-  return { draft: publicDraft(doc), usage: await usageSummary(user) };
+  // Keep the newest versions up to the plan's limit; only the oldest beyond it go.
+  const keep = limitsFor(user).letterVersions;
+  const all = await drafts.find({ analysisId: analysis._id, userId: user._id }).sort({ version: -1 }).toArray();
+  const extra = all.slice(keep).map((d) => d._id);
+  if (extra.length) await drafts.deleteMany({ _id: { $in: extra } });
+  return { draft: publicDraft(doc), versions: all.slice(0, keep).map(publicDraft), usage: await usageSummary(user) };
 }
+
+const ListQuery = z.object({ analysisId: z.string().refine(ObjectId.isValid) });
+
+/** The saved letter versions for one analysis, newest first. No credit used. */
+export const GET = handle(async (request: Request) => {
+  const user = await requireUser(request);
+  const { analysisId } = ListQuery.parse(Object.fromEntries(new URL(request.url).searchParams));
+  const { drafts } = await collections();
+  const list = await drafts
+    .find({ analysisId: new ObjectId(analysisId), userId: user._id })
+    .sort({ version: -1 })
+    .toArray();
+  return NextResponse.json({ versions: list.map(publicDraft) });
+});

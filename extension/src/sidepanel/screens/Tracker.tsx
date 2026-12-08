@@ -54,7 +54,7 @@ export function Tracker({
               type="button"
               aria-pressed={mode === id}
               onClick={() => setMode(id)}
-              className={`flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] text-[14px] font-semibold transition-colors duration-150 ${
+              className={`flex min-h-9 items-center justify-center gap-1.5 rounded-[10px] text-[14px] font-semibold transition-colors duration-150 ${
                 mode === id ? "border border-ube-200 bg-surface text-ube-800" : "border border-transparent text-muted hover:text-ink"
               }`}
             >
@@ -107,7 +107,7 @@ export function Tracker({
                   type="button"
                   aria-pressed={on}
                   onClick={() => setFilter(f.id)}
-                  className="group flex min-h-11 shrink-0 items-center rounded-full focus-visible:outline-offset-0"
+                  className="group flex min-h-9 shrink-0 items-center rounded-full focus-visible:outline-offset-0"
                 >
                   <span
                     className={`flex h-9 items-center gap-1.5 rounded-full border px-3 text-[14px] font-medium transition-colors duration-150 ${
@@ -223,7 +223,7 @@ function Attention({
                 <div className="mt-2 flex gap-2">
                   <Button
                     variant="secondary"
-                    className="min-h-11 flex-1 px-3 text-[14px]"
+                    className="flex-1"
                     loading={busy === a.id}
                     onClick={async () => {
                       setBusy(a.id);
@@ -239,7 +239,7 @@ function Attention({
                   >
                     I followed up
                   </Button>
-                  <Button variant="ghost" className="min-h-11 flex-1 px-3 text-[14px]" onClick={() => onOpen(a)}>
+                  <Button variant="ghost" className="flex-1" onClick={() => onOpen(a)}>
                     Update status
                   </Button>
                 </div>

@@ -14,7 +14,7 @@ const planLabels: Record<User["plan"], string> = {
 };
 
 const linkRow =
-  "flex min-h-11 items-center gap-2 rounded-lg px-1 text-[15px] font-medium text-ink transition-colors duration-150 hover:text-ube-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ube-600";
+  "flex min-h-9 items-center gap-2 rounded-lg px-1 text-[15px] font-medium text-ink transition-colors duration-150 hover:text-ube-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ube-600";
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-PH", { month: "long", day: "numeric", year: "numeric", timeZone: "Asia/Manila" });
@@ -322,7 +322,7 @@ function RemindersSetting() {
           aria-describedby="reminders-d"
           disabled={on === null}
           onClick={() => void toggle()}
-          className="group grid min-h-11 shrink-0 place-items-center"
+          className="group grid min-h-9 shrink-0 place-items-center"
         >
           <span
             className={`relative h-7 w-12 rounded-full border-2 transition-colors duration-150 ${on ? "border-ube-600 bg-ube-600" : "border-subtle bg-surface"}`}
@@ -365,7 +365,7 @@ function AppearanceSetting() {
                 setPref(id);
                 setTheme(id);
               }}
-              className={`flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-[10px] border px-1 py-1.5 text-[13px] font-semibold transition-colors duration-150 ${
+              className={`flex min-h-9 flex-col items-center justify-center gap-0.5 rounded-[10px] border px-1 py-1.5 text-[13px] font-semibold transition-colors duration-150 ${
                 on ? "border-ube-200 bg-surface text-ube-800" : "border-transparent text-muted hover:text-ink"
               }`}
             >

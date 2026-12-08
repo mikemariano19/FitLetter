@@ -22,8 +22,10 @@ async function ensureAlarm() {
 }
 
 async function setBadge(n: number) {
-  await chrome.action.setBadgeBackgroundColor({ color: "#6a47a6" });
-  await chrome.action.setBadgeText({ text: n > 0 ? String(Math.min(n, 99)) : "" });
+  // Red reads as "needs you" at a glance. Chrome sets the badge's size and padding; short text keeps it small.
+  await chrome.action.setBadgeBackgroundColor({ color: "#d92d20" });
+  await chrome.action.setBadgeTextColor({ color: "#ffffff" });
+  await chrome.action.setBadgeText({ text: n > 0 ? (n > 9 ? "9+" : String(n)) : "" });
 }
 
 async function checkReminders(notify: boolean) {

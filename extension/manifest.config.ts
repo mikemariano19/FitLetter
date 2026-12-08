@@ -30,7 +30,7 @@ export default defineManifest({
   ],
   action: {
     default_title: "Open FitLetter",
-    default_icon: { 16: "icons/icon-16.png", 32: "icons/icon-32.png", 48: "icons/icon-48.png" },
+    default_icon: { 16: "icons/action-16.png", 24: "icons/action-24.png", 32: "icons/action-32.png" },
   },
   background: { service_worker: "src/background/service-worker.ts", type: "module" },
   side_panel: { default_path: "src/sidepanel/index.html" },

@@ -93,7 +93,7 @@ export function ApplicationView({
             href={job.url}
             target="_blank"
             rel="noreferrer"
-            className="-ml-1 mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-[10px] px-1 text-[15px] font-semibold text-ube-700 underline-offset-4 hover:underline"
+            className="-ml-1 mt-1 inline-flex min-h-9 items-center gap-1.5 rounded-[10px] px-1 text-[15px] font-semibold text-ube-700 underline-offset-4 hover:underline"
           >
             Open the job post
             <ExternalLink aria-hidden className="size-4" />
@@ -124,7 +124,7 @@ export function ApplicationView({
                   role="radio"
                   aria-checked={on}
                   onClick={() => void pick(s.id)}
-                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-[15px] font-medium transition-colors duration-150 ${
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-4 text-[15px] font-medium transition-colors duration-150 ${
                     on ? "border-ube-300 bg-ube-100 font-semibold text-ube-800" : "border-line bg-surface text-ink hover:border-ube-300 hover:bg-ube-50"
                   }`}
                 >
@@ -189,10 +189,10 @@ export function ApplicationView({
                   <p className={`text-[15px] leading-relaxed whitespace-pre-wrap ${showLetter ? "" : "line-clamp-5"}`}>{letterText}</p>
                 </div>
                 <div className="flex items-center justify-between border-t border-line px-2 py-1">
-                  <Button variant="ghost" className="min-h-11 px-3 text-[14px]" aria-expanded={showLetter} onClick={() => setShowLetter((v) => !v)}>
+                  <Button variant="ghost" aria-expanded={showLetter} onClick={() => setShowLetter((v) => !v)}>
                     {showLetter ? "Show less" : "Show full letter"}
                   </Button>
-                  <Button variant="ghost" className="min-h-11 px-3 text-[14px]" onClick={() => void copy()}>
+                  <Button variant="ghost" onClick={() => void copy()}>
                     {copied ? <Check aria-hidden className="size-4" /> : <Copy aria-hidden className="size-4" />}
                     {copied ? "Copied" : "Copy again"}
                   </Button>
@@ -272,10 +272,10 @@ function FollowUp({
           </span>
         </p>
         <div className="mt-2.5 flex gap-2">
-          <Button variant="secondary" className="min-h-11 flex-1 px-3 text-[14px]" loading={busy} onClick={() => void run({ followedUp: true })}>
+          <Button variant="secondary" className="flex-1" loading={busy} onClick={() => void run({ followedUp: true })}>
             I followed up
           </Button>
-          <Button variant="ghost" className="min-h-11 flex-1 px-3 text-[14px]" disabled={busy} onClick={() => void run({ followUpAt: null })}>
+          <Button variant="ghost" className="flex-1" disabled={busy} onClick={() => void run({ followUpAt: null })}>
             Stop reminders
           </Button>
         </div>

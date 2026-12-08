@@ -38,6 +38,17 @@ export interface Project {
   description: string | null;
   tech: string[];
   bullets: string[];
+  /** A live app, site or repo, shown to recruiters in letters. */
+  url?: string | null;
+}
+
+/** What FitLetter read from a project's link, for the user to check. */
+export interface ReadProject {
+  name: string;
+  description: string | null;
+  tech: string[];
+  bullets: string[];
+  url: string | null;
 }
 
 export interface Education {
@@ -54,6 +65,8 @@ export interface ParsedResume {
   email: string | null;
   phone: string | null;
   location: string | null;
+  /** One main link: a portfolio, personal site or profile. */
+  portfolioUrl?: string | null;
   summary: string | null;
   skills: string[];
   experience: Experience[];
@@ -82,6 +95,10 @@ export interface Usage {
 }
 
 export interface PlanLimits extends Limits {
+  /** Letter versions kept per job; a new one past this replaces the oldest. */
+  letterVersions: number;
+  /** Projects with a link, per resume. */
+  projectLinks: number;
   matchChecks: number | null;
   drafts: number | null;
   tones: Tone[];

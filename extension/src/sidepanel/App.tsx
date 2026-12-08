@@ -67,7 +67,14 @@ export function App() {
   const [jobError, setJobError] = useState<string | null>(null);
   const [job, setJob] = useState<JobPost | null>(null);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
+  /** The letter on screen: one of `versions`, or the one just written. */
   const [draft, setDraft] = useState<Draft | null>(null);
+  /** Saved letters for this job, newest first (up to the plan's letterVersions). */
+  const [versions, setVersions] = useState<Draft[]>([]);
+  const clearLetters = () => {
+    setDraft(null);
+    setVersions([]);
+  };
   const [tone, setTone] = useState<Tone>("professional");
   const [drafting, setDrafting] = useState(false);
   const [streamText, setStreamText] = useState("");
@@ -225,7 +232,7 @@ export function App() {
       // A changed resume needs a fresh match.
       if (analysis?.resumeId === id) {
         setAnalysis(null);
-        setDraft(null);
+        clearLetters();
       }
       setView(resumes.length > 1 ? { name: "resumes", error: null } : { name: "home", justSaved: true });
     } catch (err) {
@@ -291,9 +298,21 @@ export function App() {
       setAnalysis(res.analysis);
       setTweaksError(null);
       setUsage(res.usage);
-      setDraft(null);
+      clearLetters();
       setDraftError(null);
       setView({ name: "match" });
+      // Letters already written for this job stay reachable, without using a credit.
+      // Skipped if the user has moved on, or a new letter started meanwhile.
+      const req = ++draftReq.current;
+      void api
+        .draftVersions(res.analysis.id)
+        .then(({ versions: list }) => {
+          if (!list.length || req !== draftReq.current) return;
+          setVersions(list);
+          setDraft(list[0]);
+          setTone(list[0].tone);
+        })
+        .catch(() => undefined);
     } catch (err) {
       if (err instanceof ApiError && err.code === "limit_reached") {
         return upgrade("checks", from === "paste" ? { name: "paste", error: null } : { name: "home" });
@@ -322,6 +341,7 @@ export function App() {
       });
       if (req !== draftReq.current) return;
       setDraft(res.draft);
+      setVersions(res.versions);
       setUsage(res.usage);
     } catch (err) {
       if (req !== draftReq.current) return;
@@ -475,7 +495,7 @@ export function App() {
     setJobResumeId(null);
     setJob(null);
     setAnalysis(null);
-    setDraft(null);
+    clearLetters();
     setApplications(null);
     setPageSimilar([]);
     setMatchSimilar([]);
@@ -568,7 +588,15 @@ export function App() {
       )}
       {view.name === "parsing" && <Parsing fileName={view.fileName} />}
       {view.name === "review" && reviewing && (
-        <Review key={reviewing.updatedAt} resume={reviewing} saving={saving} error={view.error} onSave={(parsed) => save(reviewing.id, parsed)} />
+        <Review
+          key={reviewing.updatedAt}
+          resume={reviewing}
+          saving={saving}
+          error={view.error}
+          onSave={(parsed) => save(reviewing.id, parsed)}
+          linkLimit={limits?.projectLinks ?? 2}
+          onUpgrade={() => upgrade("projects")}
+        />
       )}
       {view.name === "resumes" && (
         <ResumeList
@@ -596,7 +624,7 @@ export function App() {
               if (jobResumeId === r.id) setJobResumeId(null);
               if (analysis?.resumeId === r.id) {
                 setAnalysis(null);
-                setDraft(null);
+                clearLetters();
               }
             }, "We couldn't delete it. Please try again.")
           }
@@ -673,6 +701,15 @@ export function App() {
       {view.name === "draft" && analysisResume && (
         <DraftView
           draft={draft}
+          versions={versions}
+          keep={limits?.letterVersions ?? 2}
+          paid={!!user?.paid}
+          onPickVersion={(v) => {
+            if (drafting) return;
+            setDraft(v);
+            setTone(v.tone);
+            setTrackerNote(null);
+          }}
           resume={analysisResume.parsed}
           tones={limits?.tones ?? ["professional"]}
           tone={tone}

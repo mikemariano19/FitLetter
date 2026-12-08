@@ -78,6 +78,12 @@ export function Match({
       <div className="flex flex-col gap-3 px-4 pb-6">
         <ScamNotice flags={scam} />
         <SimilarNotice similar={similar} onOpen={onOpenSimilar} />
+        {resume.projects.length === 0 && showsWork(job) && (
+          <Banner tone="info">
+            <strong className="font-semibold">Your resume has no projects or portfolio.</strong> For jobs like this, a letter that points to work the employer can
+            open stands out far more. Before writing, add a link under Projects &amp; portfolio (Edit on your resume, on the home screen).
+          </Banner>
+        )}
         <Card>
           <h2 className="px-4 pt-4 pb-2 text-[16px] font-semibold">What you have</h2>
           {analysis.met.length === 0 ? (
@@ -150,6 +156,13 @@ export function Match({
       </ActionBar>
     </Screen>
   );
+}
+
+/** Jobs where employers want to see the work itself: software, data, design, writing, video and marketing. */
+const SHOWS_WORK =
+  /\b(?:developer|engineer|engineering|programm\w*|software|full[- ]?stack|front[- ]?end|back[- ]?end|devops|data scien\w*|data analyst|javascript|typescript|python|java|react|node(?:\.js)?|sql|apis?|cloud|aws|machine learning|designer|design|ux|ui|graphic\w*|illustrat\w*|branding|photograph\w*|video\w*|editor|animat\w*|motion graphics|writer|writing|copywrit\w*|content creat\w*|social media|marketing|seo|wordpress|shopify|canva|figma|photoshop|portfolio)\b/i;
+function showsWork(job: JobPost) {
+  return SHOWS_WORK.test([job.title, ...job.requirements, ...job.niceToHave].join(" \n "));
 }
 
 function NiceTag() {
@@ -232,7 +245,7 @@ function Tweaks({
                   <span className="font-medium">{t.kind === "add_skill" ? "Add:" : "Try:"}</span> {t.after}
                 </p>
                 <p className="mt-1 text-[13px] text-muted">{t.why}</p>
-                <label className="mt-1 -ml-1 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] px-1 text-[14px] font-medium">
+                <label className="mt-1 -ml-1 inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-[10px] px-1 text-[14px] font-medium">
                   <input
                     type="checkbox"
                     checked={t.applied}

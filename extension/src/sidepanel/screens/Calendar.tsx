@@ -86,7 +86,7 @@ export function CalendarView({ applications, onOpen }: { applications: Applicati
                 aria-pressed={on}
                 aria-label={parts.filter(Boolean).join(", ")}
                 onClick={() => setSelected(day)}
-                className="group grid min-h-11 place-items-center rounded-[10px] focus-visible:outline-offset-0"
+                className="group grid min-h-9 place-items-center rounded-[10px] focus-visible:outline-offset-0"
               >
                 <span
                   className={`tabular grid size-9 place-items-center rounded-full text-[14px] transition-colors duration-150 ${

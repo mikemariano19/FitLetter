@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 import { NextResponse, type NextRequest } from "next/server";
 import { collections } from "@/lib/db";
 import { ApiError, handle } from "@/lib/http";
+import { limitsFor } from "@/lib/plans";
 import { publicResume } from "@/lib/resumes";
 import { ResumePatchSchema } from "@/lib/schemas";
 import { requireUser } from "@/lib/session";
@@ -29,6 +30,24 @@ export const PATCH = handle(async (request: NextRequest, ctx: Ctx) => {
   const patch = ResumePatchSchema.parse(await request.json());
   const { resumes } = await collections();
   const now = new Date();
+
+  if (patch.parsed) {
+    // Linked projects are capped per plan. A resume already over the cap (a lapsed
+    // Pro plan, or links read from the PDF) can still be saved as long as it doesn't add more.
+    const cap = limitsFor(user).projectLinks;
+    const linked = (p: { projects: { url?: string | null }[] }) => p.projects.filter((x) => x.url?.trim()).length;
+    const next = linked(patch.parsed);
+    if (next > cap) {
+      const current = await resumes.findOne({ _id, userId: user._id }, { projection: { parsed: 1 } });
+      if (!current || next > linked(current.parsed)) {
+        throw new ApiError(
+          403,
+          "project_limit",
+          cap >= 5 ? `You can link up to ${cap} projects.` : `Free includes ${cap} linked projects. Remove a link, or go Pro to link up to 5.`,
+        );
+      }
+    }
+  }
 
   if (patch.isDefault) {
     await resumes.updateMany({ userId: user._id, _id: { $ne: _id } }, { $set: { isDefault: false } });

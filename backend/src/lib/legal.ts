@@ -148,8 +148,8 @@ export function termsHtml(op: Operator): string {
 <table>
 <thead><tr><th scope="col">Plan</th><th scope="col">Price</th><th scope="col">What you get</th></tr></thead>
 <tbody>
-<tr><td>Free</td><td>₱0</td><td>${FREE.matchChecks} job checks and ${FREE.drafts} cover letters a month (they reset on the 1st, Manila time), 1 resume, up to ${FREE.trackerEntries} tracked jobs.</td></tr>
-<tr><td>Pro, monthly</td><td>${p("pro_monthly")} a month</td><td>No monthly check or letter limits, up to ${PAID.resumeVersions} resume versions, resume tweaks, all letter tones, unlimited tracking. Renews every month.</td></tr>
+<tr><td>Free</td><td>₱0</td><td>${FREE.matchChecks} job checks and ${FREE.drafts} cover letters a month (they reset on the 1st, Manila time), 1 resume with up to ${FREE.projectLinks} linked projects, ${FREE.letterVersions} saved versions of each letter, up to ${FREE.trackerEntries} tracked jobs.</td></tr>
+<tr><td>Pro, monthly</td><td>${p("pro_monthly")} a month</td><td>No monthly check or letter limits, up to ${PAID.resumeVersions} resume versions, ${PAID.projectLinks} linked projects per resume, ${PAID.letterVersions} saved versions of each letter, resume tweaks, all letter tones, unlimited tracking. Renews every month.</td></tr>
 <tr><td>Pro, yearly</td><td>${p("pro_yearly")} a year</td><td>Pro, renewing every year. We email you 3 days before it renews.</td></tr>
 <tr><td>Job Hunt Pass</td><td>${p("pass")} once</td><td>Pro for ${PASS_DAYS} days. It doesn't renew on its own.</td></tr>
 </tbody>

@@ -30,36 +30,36 @@ export function SentPrompt({ pending, onAnswer }: { pending: Application[]; onAn
   }
 
   return (
-    <section aria-labelledby="sent-h" className="rounded-xl border border-ube-200 bg-ube-50 px-4 py-3.5">
+    <section aria-labelledby="sent-h" className="rounded-xl border border-ube-200 bg-ube-50 px-3.5 py-3">
       <div className="flex items-start justify-between gap-3">
-        <h2 id="sent-h" className="flex items-start gap-2 text-[15px] leading-snug font-semibold text-ube-800">
-          <Send aria-hidden className="mt-0.5 size-4 shrink-0" />
+        <h2 id="sent-h" className="flex items-start gap-2 text-[14px] leading-snug font-semibold text-ube-800">
+          <Send aria-hidden className="mt-0.5 size-3.5 shrink-0" />
           <span>
             Did you apply to <span className="text-ink">{job}</span>?
           </span>
         </h2>
         {pending.length > 1 && <span className="tabular shrink-0 pt-0.5 text-[12px] font-medium text-ube-700">1 of {pending.length}</span>}
       </div>
-      <p className="mt-1 pl-6 text-[13px] text-muted">
-        You copied the letter {shortDate(a.updatedAt)}. Mark it applied and we'll remind you to follow up if they don't reply.
+      <p className="mt-0.5 pl-5.5 text-[13px] leading-snug text-muted">
+        Copied {shortDate(a.updatedAt)}. Mark it applied and we'll remind you to follow up.
       </p>
-      {failed && <p className="mt-2 pl-6 text-[13px] font-medium text-bad" role="alert">We couldn't save that. Please try again.</p>}
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Button className="min-h-11 flex-1 px-3 text-[14px]" loading={busy === "yes"} disabled={!!busy} onClick={() => void answer("yes")}>
+      {failed && <p className="mt-1.5 pl-5.5 text-[13px] font-medium text-bad" role="alert">We couldn't save that. Please try again.</p>}
+      <div className="mt-2.5 flex items-center gap-2 pl-5.5">
+        <Button size="sm" loading={busy === "yes"} disabled={!!busy} onClick={() => void answer("yes")}>
           Yes, I applied
         </Button>
-        <Button variant="secondary" className="min-h-11 flex-1 px-3 text-[14px]" loading={busy === "later"} disabled={!!busy} onClick={() => void answer("later")}>
+        <Button size="sm" variant="secondary" loading={busy === "later"} disabled={!!busy} onClick={() => void answer("later")}>
           Not yet
         </Button>
+        <button
+          type="button"
+          disabled={!!busy}
+          onClick={() => void answer("never")}
+          className="ml-auto min-h-8 px-1 text-[13px] font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
+        >
+          Stop asking
+        </button>
       </div>
-      <button
-        type="button"
-        disabled={!!busy}
-        onClick={() => void answer("never")}
-        className="mt-1 min-h-11 w-full text-center text-[13px] font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
-      >
-        I won't apply, stop asking
-      </button>
     </section>
   );
 }

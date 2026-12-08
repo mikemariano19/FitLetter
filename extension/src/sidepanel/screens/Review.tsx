@@ -1,6 +1,7 @@
-import { ChevronDown, Plus, Trash2, X } from "lucide-react";
+import { ChevronDown, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
-import type { Education, Experience, ParsedResume, Project, Resume } from "../../lib/types";
+import { api, ApiError } from "../../lib/api";
+import type { Education, Experience, ParsedResume, Project, ReadProject, Resume } from "../../lib/types";
 import { ActionBar, Banner, Button, IconButton, Screen, ScreenHeading, TextArea, TextField } from "../components/ui";
 
 type Section = "basics" | "skills" | "experience" | "projects" | "education";
@@ -11,14 +12,20 @@ export function Review({
   saving,
   error,
   onSave,
+  linkLimit,
+  onUpgrade,
 }: {
   resume: Resume;
   saving: boolean;
   error: string | null;
   onSave: (parsed: ParsedResume) => void;
+  /** Projects with a link the plan allows on one resume. */
+  linkLimit: number;
+  onUpgrade: () => void;
 }) {
   const [data, setData] = useState<ParsedResume>(resume.parsed);
   const [dirty, setDirty] = useState(false);
+  const linked = data.projects.filter((p) => p.url?.trim()).length;
   const [open, setOpen] = useState<Section | null>(resume.reviewed ? null : "skills");
 
   function update(next: ParsedResume) {
@@ -52,6 +59,15 @@ export function Review({
               <TextField label="Phone" type="tel" value={data.phone ?? ""} onChange={(e) => update({ ...data, phone: e.target.value || null })} />
             </div>
             <TextField label="Location" value={data.location ?? ""} onChange={(e) => update({ ...data, location: e.target.value || null })} />
+            <TextField
+              label="Portfolio or profile link"
+              type="url"
+              inputMode="url"
+              placeholder="https://yourportfolio.com"
+              hint="Your main link: a portfolio, personal site, Behance or LinkedIn. Letters add it under your name."
+              value={data.portfolioUrl ?? ""}
+              onChange={(e) => update({ ...data, portfolioUrl: e.target.value || null })}
+            />
             <TextArea label="Summary" value={data.summary ?? ""} onChange={(e) => update({ ...data, summary: e.target.value || null })} />
           </div>
         </Panel>
@@ -79,16 +95,23 @@ export function Review({
           />
         </Panel>
 
-        <Panel title="Projects" count={data.projects.length} open={open === "projects"} onToggle={() => toggle("projects")}>
+        <Panel title="Projects & portfolio" count={data.projects.length} open={open === "projects"} onToggle={() => toggle("projects")}>
           <ListEditor
             items={data.projects}
-            addLabel="Add a project"
+            addLabel="Add a project or portfolio"
             onChange={(projects) => update({ ...data, projects })}
             make={(id): Project => ({ id, name: "", description: null, tech: [], bullets: [] })}
             prefix="proj"
             summary={(p) => [p.name || "Untitled project", p.tech.slice(0, 4).join(", ")]}
             render={(p, set) => (
               <>
+                <ProjectLink
+                  project={p}
+                  linked={linked}
+                  limit={linkLimit}
+                  onChange={set}
+                  onUpgrade={onUpgrade}
+                />
                 <TextField label="Project name" value={p.name} onChange={(ev) => set({ ...p, name: ev.target.value })} />
                 <TextArea label="What it is" value={p.description ?? ""} onChange={(ev) => set({ ...p, description: ev.target.value || null })} />
                 <TextField
@@ -287,6 +310,165 @@ function ListEditor<T extends { id: string }>({
   );
 }
 
+/** Merges what was read from a link into what the user already typed: their words win. */
+function mergeRead(p: Project, r: ReadProject): Project {
+  const has = (list: string[], s: string) => list.some((x) => x.trim().toLowerCase() === s.trim().toLowerCase());
+  const tech = [...p.tech];
+  for (const t of r.tech) if (!has(tech, t)) tech.push(t);
+  const kept = p.bullets.filter((b) => b.trim());
+  return {
+    ...p,
+    url: r.url ?? p.url ?? null,
+    name: p.name.trim() ? p.name : r.name,
+    description: p.description?.trim() ? p.description : r.description,
+    tech,
+    bullets: [...kept, ...r.bullets.filter((b) => !has(kept, b))],
+  };
+}
+
+/** Errors where reading the page itself failed, so pasting its text is the way forward. */
+const PASTE_INSTEAD = new Set(["link_blocked", "link_thin", "link_unreadable", "link_not_project"]);
+
+/**
+ * A project's link (a portfolio or any published work) or, for sites that block
+ * us and work that isn't online, its text pasted in. "Read it" fills in what the
+ * work is, the tools used and what it shows, for the user to check.
+ */
+function ProjectLink({
+  project,
+  linked,
+  limit,
+  onChange,
+  onUpgrade,
+}: {
+  project: Project;
+  linked: number;
+  limit: number;
+  onChange: (p: Project) => void;
+  onUpgrade: () => void;
+}) {
+  const [reading, setReading] = useState<"link" | "text" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [filled, setFilled] = useState<"link" | "text" | null>(null);
+  const [pasting, setPasting] = useState(false);
+  const [pasted, setPasted] = useState("");
+  const url = project.url ?? "";
+  const hasLink = !!url.trim();
+  const canLink = hasLink || linked < limit;
+
+  async function read(from: "link" | "text") {
+    setReading(from);
+    setError(null);
+    setFilled(null);
+    try {
+      const { project: r } = await api.readProject(from === "link" ? { url } : { url: hasLink ? url : null, text: pasted });
+      onChange(mergeRead(project, r));
+      setFilled(from);
+      if (from === "text") {
+        setPasting(false);
+        setPasted("");
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "We couldn't read that. Please try again.");
+      if (from === "link" && err instanceof ApiError && PASTE_INSTEAD.has(err.code)) setPasting(true);
+    } finally {
+      setReading(null);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {canLink ? (
+        <>
+          <div className="flex items-end gap-2">
+            <TextField
+              className="flex-1"
+              label="Link"
+              type="url"
+              inputMode="url"
+              placeholder="https://yourportfolio.com"
+              value={url}
+              onChange={(e) => {
+                setFilled(null);
+                setError(null);
+                onChange({ ...project, url: e.target.value || null });
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && hasLink && !reading) {
+                  e.preventDefault();
+                  void read("link");
+                }
+              }}
+            />
+            <Button variant="secondary" loading={reading === "link"} disabled={!hasLink || !!reading} onClick={() => void read("link")}>
+              {reading !== "link" && <Sparkles aria-hidden className="size-4" />}
+              Read it
+            </Button>
+          </div>
+          <p className="text-[13px] text-subtle">
+            Your portfolio site or any published work: a website, an online shop, an app, an article. FitLetter reads it so your letters can
+            point to it. <span className="tabular">{linked} of {limit} linked.</span>
+          </p>
+        </>
+      ) : (
+        <p className="rounded-lg bg-ube-50 px-3 py-2.5 text-[13px] text-ube-800">
+          You've linked {linked} of {limit} projects.{" "}
+          {limit < 5 ? (
+            <>
+              Remove a link from another project, or{" "}
+              <button type="button" onClick={onUpgrade} className="font-semibold underline underline-offset-2">
+                go Pro to link up to 5
+              </button>
+              . You can still paste text about this one below.
+            </>
+          ) : (
+            "Remove a link from another project to add one here. You can still paste text about this one below."
+          )}
+        </p>
+      )}
+
+      {error && <Banner>{error}</Banner>}
+
+      {pasting || !canLink ? (
+        <div className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3">
+          <TextArea
+            label="Paste the text instead"
+            hint="Copy the text from your Behance, Canva, Drive or LinkedIn page, or describe the work: what you made, who it was for, the tools you used."
+            rows={5}
+            value={pasted}
+            onChange={(e) => setPasted(e.target.value)}
+          />
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="secondary" loading={reading === "text"} disabled={!pasted.trim() || !!reading} onClick={() => void read("text")}>
+              {reading !== "text" && <Sparkles aria-hidden className="size-3.5" />}
+              Read text
+            </Button>
+            {canLink && (
+              <Button size="sm" variant="ghost" onClick={() => setPasting(false)}>
+                Cancel
+              </Button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setPasting(true)}
+          className="self-start text-[13px] font-medium text-ube-700 underline-offset-4 hover:underline"
+        >
+          Site won't open, or no link? Paste the text instead
+        </button>
+      )}
+
+      {filled && (
+        <Banner tone="ok">
+          Filled in from the {filled === "link" ? "link" : "text"}. Check each line and keep only what you did yourself.
+        </Banner>
+      )}
+    </div>
+  );
+}
+
 function DateFields({
   start,
   end,
@@ -333,8 +515,9 @@ function clean(d: ParsedResume): ParsedResume {
   const bullets = (b: string[]) => b.map((x) => x.trim()).filter(Boolean);
   return {
     ...d,
+    portfolioUrl: d.portfolioUrl?.trim() || null,
     experience: d.experience.filter((e) => e.title.trim() || e.company.trim()).map((e) => ({ ...e, bullets: bullets(e.bullets) })),
-    projects: d.projects.filter((p) => p.name.trim()).map((p) => ({ ...p, bullets: bullets(p.bullets) })),
+    projects: d.projects.filter((p) => p.name.trim()).map((p) => ({ ...p, url: p.url?.trim() || null, bullets: bullets(p.bullets) })),
     education: d.education.filter((e) => e.school.trim()),
   };
 }

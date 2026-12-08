@@ -9,10 +9,84 @@ const TONES: { id: Tone; label: string }[] = [
   { id: "friendly", label: "Friendly" },
   { id: "concise", label: "Concise" },
 ];
+const toneLabel = (t: Tone) => TONES.find((x) => x.id === t)?.label ?? t;
+
+const timeOf = (iso: string) =>
+  new Date(iso).toLocaleString("en-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" });
+
+/** Earlier letters for this job: "New version" adds one and keeps the rest, up to the plan's limit. */
+function Versions({
+  versions,
+  current,
+  keep,
+  paid,
+  busy,
+  onPick,
+}: {
+  versions: Draft[];
+  current: Draft | null;
+  keep: number;
+  paid: boolean;
+  busy: boolean;
+  onPick: (v: Draft) => void;
+}) {
+  if (versions.length < 2) return null;
+  const oldestFirst = [...versions].reverse();
+  const shown = current && versions.some((v) => v.id === current.id) ? current : null;
+  const full = versions.length >= keep;
+  const oldest = oldestFirst[0];
+
+  return (
+    <section aria-labelledby="versions-h">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 id="versions-h" className="text-[13px] font-medium text-muted">
+          Versions
+        </h2>
+        {shown && !busy && (
+          <p className="truncate text-[13px] text-subtle">
+            {toneLabel(shown.tone)} · {timeOf(shown.createdAt)}
+          </p>
+        )}
+      </div>
+      <div role="radiogroup" aria-label="Letter version" className="mt-1.5 flex flex-wrap gap-1.5">
+        {oldestFirst.map((v, i) => {
+          const selected = shown?.id === v.id && !busy;
+          const latest = i === oldestFirst.length - 1;
+          return (
+            <button
+              key={v.id}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              aria-disabled={busy}
+              aria-label={`Version ${v.version}${latest ? ", latest" : ""}, ${toneLabel(v.tone)}`}
+              onClick={() => !busy && !selected && onPick(v)}
+              className={`min-h-9 rounded-full border px-3.5 text-[14px] font-semibold tabular transition-[background-color,color,border-color] duration-150 ${
+                selected ? "border-ube-600 bg-ube-600 text-white" : "border-line bg-surface text-muted hover:border-ube-200 hover:text-ink"
+              } ${busy ? "opacity-60" : ""}`}
+            >
+              v{v.version}
+              {latest && <span className={`ml-1.5 text-[12px] font-medium ${selected ? "text-ube-100" : "text-subtle"}`}>latest</span>}
+            </button>
+          );
+        })}
+      </div>
+      {full && !busy && (
+        <p className="mt-1.5 text-[13px] text-subtle">
+          {paid ? `You keep ${keep} versions.` : `Free keeps ${keep} versions; Pro keeps 5.`} A new one replaces v{oldest.version}.
+        </p>
+      )}
+    </section>
+  );
+}
 
 /** FR-11 to FR-14: tone, highlighted resume phrases, inline edit, regenerate, copy. Never pastes into the site. */
 export function DraftView({
   draft,
+  versions,
+  keep,
+  paid,
+  onPickVersion,
   resume,
   tones,
   tone,
@@ -29,6 +103,12 @@ export function DraftView({
   onMarkApplied,
 }: {
   draft: Draft | null;
+  /** Saved letters for this job, newest first. */
+  versions: Draft[];
+  /** How many versions the plan keeps. */
+  keep: number;
+  paid: boolean;
+  onPickVersion: (v: Draft) => void;
   resume: ParsedResume;
   tones: Tone[];
   tone: Tone;
@@ -47,16 +127,19 @@ export function DraftView({
   onOpenTracker: () => void;
   onUpgrade: () => void;
 }) {
-  const [text, setText] = useState(draft?.text ?? "");
+  // Edits are kept per version, so switching versions never loses them.
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  const text = draft ? (edits[draft.id] ?? draft.text) : "";
+  const setText = (value: string) => draft && setEdits((e) => ({ ...e, [draft.id]: value }));
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [lockedNote, setLockedNote] = useState(false);
   const copyTimer = useRef<number>(undefined);
 
   useEffect(() => {
-    setText(draft?.text ?? "");
     setEditing(false);
-  }, [draft?.id, draft?.text]);
+    setCopied(false);
+  }, [draft?.id]);
   useEffect(() => () => window.clearTimeout(copyTimer.current), []);
 
   async function copy() {
@@ -90,7 +173,7 @@ export function DraftView({
                   setLockedNote(false);
                   if (!selected) onTone(t.id);
                 }}
-                className={`flex min-h-11 items-center justify-center gap-1 rounded-[9px] text-[14px] font-semibold transition-[background-color,color,box-shadow] duration-150 ${
+                className={`flex min-h-9 items-center justify-center gap-1 rounded-[9px] text-[14px] font-semibold transition-[background-color,color,box-shadow] duration-150 ${
                   selected ? "border border-ube-200 bg-surface text-ube-800" : locked ? "border border-transparent text-subtle" : "border border-transparent text-muted hover:text-ink"
                 }`}
               >
@@ -113,6 +196,7 @@ export function DraftView({
       </div>
 
       <div className="flex flex-col gap-3 px-4 pb-6">
+        <Versions versions={versions} current={draft} keep={keep} paid={paid} busy={busy} onPick={onPickVersion} />
         {error && <Banner>{error}</Banner>}
         {draft?.warning && !busy && <Banner tone="warn">{draft.warning}</Banner>}
 
@@ -164,7 +248,7 @@ export function DraftView({
           {draft && !busy && (
             <div className="flex items-center justify-between border-t border-line px-2 py-1">
               <span className="tabular px-2 text-[13px] text-subtle">{words} words</span>
-              <Button variant="ghost" className="min-h-11 px-3 text-[14px]" onClick={() => setEditing((e) => !e)}>
+              <Button variant="ghost" onClick={() => setEditing((e) => !e)}>
                 {editing ? <Check aria-hidden className="size-4" /> : <Pencil aria-hidden className="size-4" />}
                 {editing ? "Done editing" : "Edit"}
               </Button>
