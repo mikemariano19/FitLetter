@@ -78,6 +78,8 @@ export function App() {
   const [tone, setTone] = useState<Tone>("professional");
   const [drafting, setDrafting] = useState(false);
   const [streamText, setStreamText] = useState("");
+  /** The letter is written and its review is running. */
+  const [checking, setChecking] = useState(false);
   const [draftError, setDraftError] = useState<string | null>(null);
   const draftReq = useRef(0);
   const [tweaksBusy, setTweaksBusy] = useState(false);
@@ -332,13 +334,21 @@ export function App() {
     setTone(nextTone);
     setDrafting(true);
     setStreamText("");
+    setChecking(false);
     setDraftError(null);
     setTrackerNote(null);
     setView({ name: "draft" });
     try {
-      const res = await api.draft(analysis.id, nextTone, (soFar) => {
-        if (req === draftReq.current) setStreamText(soFar);
-      });
+      const res = await api.draft(
+        analysis.id,
+        nextTone,
+        (soFar) => {
+          if (req === draftReq.current) setStreamText(soFar);
+        },
+        (on) => {
+          if (req === draftReq.current) setChecking(on);
+        },
+      );
       if (req !== draftReq.current) return;
       setDraft(res.draft);
       setVersions(res.versions);
@@ -350,7 +360,31 @@ export function App() {
       }
       setDraftError(message(err, "We couldn't write the letter. Please try again."));
     } finally {
-      if (req === draftReq.current) setDrafting(false);
+      if (req === draftReq.current) {
+        setDrafting(false);
+        setChecking(false);
+      }
+    }
+  }
+
+  /** "My letter rules": saved on the account, used by every new letter. */
+  async function saveRules(rules: string) {
+    const res = await api.saveLetterRules(rules);
+    setUser(res.user);
+  }
+
+  /**
+   * A review fix or "Check again": both save the letter on the server and
+   * answer with the updated draft. Returns an error message, or null.
+   */
+  async function editDraft(call: () => Promise<{ draft: Draft }>): Promise<string | null> {
+    try {
+      const { draft: updated } = await call();
+      setVersions((vs) => vs.map((v) => (v.id === updated.id ? updated : v)));
+      setDraft((d) => (d?.id === updated.id ? updated : d));
+      return null;
+    } catch (err) {
+      return message(err, "We couldn't do that. Please try again.");
     }
   }
 
@@ -715,6 +749,11 @@ export function App() {
           tone={tone}
           busy={drafting}
           streaming={streamText}
+          checking={checking}
+          rules={user?.letterRules ?? ""}
+          onSaveRules={saveRules}
+          onFix={(id, noteId, text) => editDraft(() => api.fixDraft(id, noteId, text))}
+          onRecheck={(id, text) => editDraft(() => api.recheckDraft(id, text))}
           error={draftError}
           usage={draftsLine}
           onTone={(t) => void writeDraft(t)}
@@ -783,6 +822,7 @@ export function App() {
           }}
           onSignOut={() => void doSignOut()}
           contactEmail={contactEmail}
+          onSaveRules={saveRules}
           onDownloadData={async () => {
             const { blob, fileName } = await api.exportData();
             const url = URL.createObjectURL(blob);

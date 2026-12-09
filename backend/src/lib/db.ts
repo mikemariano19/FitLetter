@@ -1,6 +1,6 @@
 import { MongoClient, type Collection, type Db, type ObjectId } from "mongodb";
 import { env } from "./env";
-import type { GapItem, MetItem, ParsedResume, Tone, Tweak } from "./schemas";
+import type { GapItem, MetItem, ParsedResume, ReviewKind, ReviewNote, Tone, Tweak } from "./schemas";
 
 export type Plan = "free" | "pro_monthly" | "pro_yearly" | "pass";
 export type PlanStatus = "active" | "past_due" | "canceled" | "expired";
@@ -25,6 +25,8 @@ export interface UserDoc {
   paidSince?: Date | null;
   /** planExpiresAt value the last reminder email was sent for (BR-6, BR-7). */
   reminderSentFor?: Date | null;
+  /** The user's own do's and don'ts for their letters, one per line. Applied to writing, review and fixes. */
+  letterRules?: string | null;
   /** Last signed-in request, to the hour. Weekly active users (SRD 11.2). */
   lastSeenAt?: Date | null;
   createdAt: Date;
@@ -102,9 +104,55 @@ export interface DraftDoc {
   sourcesUsed: string[];
   highlights: { text: string; source: string }[];
   warning: string | null;
+  /** Review notes for `text`; null if the review couldn't run. Older drafts have none. */
+  review?: ReviewNote[] | null;
+  /** Fixes and re-checks used on this letter (capped per letter). */
+  aiEdits?: number;
   version: number;
   createdAt: Date;
   updatedAt: Date;
+}
+
+/** What the review keeps finding in one user's letters, so the next letter avoids it from the start. */
+export interface LessonDoc {
+  _id: ObjectId;
+  userId: ObjectId;
+  kind: ReviewKind;
+  /** Letters (and fixes) this problem showed up in. */
+  count: number;
+  /** The latest few review notes of this kind, newest last. */
+  examples: { note: string; quote: string | null; at: Date }[];
+  lastSeenAt: Date;
+  createdAt: Date;
+}
+
+/**
+ * A rule learned from any user's letter review, shared with letters for related
+ * jobs. Anonymous: no user id, and the text is checked for personal details.
+ * Removed 120 days after it was last seen.
+ */
+export interface SharedLessonDoc {
+  _id: ObjectId;
+  /** Job type from job-category.ts, such as "software" or "support". */
+  category: string;
+  kind: ReviewKind;
+  lesson: string;
+  /** Normalized text, so the same rule is counted, not stored twice. */
+  key: string;
+  count: number;
+  firstSeenAt: Date;
+  lastSeenAt: Date;
+}
+
+/** Anonymous daily counts of review problems across all users. No user id, no letter text. */
+export interface ReviewStatDoc {
+  _id: ObjectId;
+  day: Date;
+  kind: ReviewKind;
+  severity: "must" | "should";
+  /** first: the first draft's review. final: what the user saw. fixed: the user pressed Fix. recheck: Check again. */
+  stage: "first" | "final" | "fixed" | "recheck";
+  count: number;
 }
 
 export interface UsageDoc {
@@ -218,6 +266,9 @@ interface Collections {
   checkouts: Collection<CheckoutDoc>;
   payments: Collection<PaymentDoc>;
   rateLimits: Collection<RateLimitDoc>;
+  lessons: Collection<LessonDoc>;
+  reviewStats: Collection<ReviewStatDoc>;
+  sharedLessons: Collection<SharedLessonDoc>;
 }
 
 const globalForMongo = globalThis as unknown as { _fitletterMongo?: Promise<Db> };
@@ -244,6 +295,12 @@ async function connect(): Promise<Db> {
     db.collection("payments").createIndex({ eventId: 1 }, { unique: true }),
     db.collection("users").createIndex({ subscriptionId: 1 }),
     db.collection("rateLimits").createIndex({ key: 1 }, { unique: true }),
+    db.collection("lessons").createIndex({ userId: 1, kind: 1 }, { unique: true }),
+    db.collection("reviewStats").createIndex({ day: 1, kind: 1, severity: 1, stage: 1 }, { unique: true }),
+    db.collection("sharedLessons").createIndex({ category: 1, key: 1 }, { unique: true }),
+    db.collection("sharedLessons").createIndex({ category: 1, count: -1 }),
+    // Rules nobody has hit for 120 days fade out.
+    db.collection("sharedLessons").createIndex({ lastSeenAt: 1 }, { expireAfterSeconds: 120 * 86400 }),
     db.collection("rateLimits").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
   ]);
   return db;
@@ -271,5 +328,8 @@ export async function collections(): Promise<Collections> {
     checkouts: db.collection<CheckoutDoc>("checkouts"),
     payments: db.collection<PaymentDoc>("payments"),
     rateLimits: db.collection<RateLimitDoc>("rateLimits"),
+    lessons: db.collection<LessonDoc>("lessons"),
+    reviewStats: db.collection<ReviewStatDoc>("reviewStats"),
+    sharedLessons: db.collection<SharedLessonDoc>("sharedLessons"),
   };
 }

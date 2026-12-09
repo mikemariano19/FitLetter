@@ -4,6 +4,7 @@ import { NOTIFY_KEY, pingReminders } from "../../lib/reminders";
 import { getTheme, setTheme, type ThemePref } from "../../lib/theme";
 import { ApiError, WEB_URL } from "../../lib/api";
 import type { User } from "../../lib/types";
+import { LetterRules } from "../components/LetterRules";
 import { Banner, Button, Card, Screen, ScreenHeading, TextField } from "../components/ui";
 
 const planLabels: Record<User["plan"], string> = {
@@ -29,6 +30,7 @@ export function Settings({
   onSignOut,
   onDeleteAccount,
   onDownloadData,
+  onSaveRules,
   contactEmail,
 }: {
   user: User;
@@ -38,6 +40,8 @@ export function Settings({
   onSignOut: () => void;
   onDeleteAccount: () => Promise<void>;
   onDownloadData: () => Promise<void>;
+  /** Saves "My letter rules". */
+  onSaveRules: (rules: string) => Promise<void>;
   /** Feedback and refund requests (beta, BR-8). Hidden until the backend has one. */
   contactEmail: string | null;
 }) {
@@ -187,6 +191,12 @@ export function Settings({
               )}
             </div>
           )}
+        </Card>
+
+        <Card className="p-4">
+          <h2 className="text-[16px] font-semibold">Your letter rules</h2>
+          <p className="mt-1 mb-3 text-[14px] text-muted">Do’s and don’ts every letter follows. The review checks them too.</p>
+          <LetterRules rules={user.letterRules} onSave={onSaveRules} />
         </Card>
 
         <AppearanceSetting />

@@ -1,7 +1,8 @@
-import { Check, Copy, Lock, Pencil, RefreshCw } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, CircleCheck, ListChecks, Copy, Loader2, Lock, Pencil, RefreshCw, RotateCcw, Sparkles, Wand2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { Draft, ParsedResume, Tone } from "../../lib/types";
+import type { Draft, ParsedResume, ReviewNote, Tone } from "../../lib/types";
 import { highlightRuns, sourceLabel } from "../lib";
+import { countRules, LetterRules } from "../components/LetterRules";
 import { ActionBar, Banner, Button, Card, Screen } from "../components/ui";
 
 const TONES: { id: Tone; label: string }[] = [
@@ -80,6 +81,118 @@ function Versions({
   );
 }
 
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** What to fix before sending. Each note can be fixed by AI; "Check again" reviews the letter as it is now. */
+function LetterReview({
+  review,
+  stale,
+  working,
+  error,
+  onFix,
+  onRecheck,
+}: {
+  review: ReviewNote[] | null;
+  /** The letter changed since this review (edited by hand, or a note was fixed). */
+  stale: boolean;
+  /** A note id being fixed, "recheck", or null. */
+  working: string | null;
+  error: string | null;
+  onFix: (noteId: string) => void;
+  onRecheck: () => void;
+}) {
+  const open = review?.filter((n) => !n.fixed) ?? [];
+  const must = open.filter((n) => n.severity === "must").length;
+  const should = open.length - must;
+
+  const recheck = (label: string) => (
+    <Button variant="ghost" size="sm" loading={working === "recheck"} disabled={!!working} onClick={onRecheck} className="-my-1 -mr-2 shrink-0">
+      {working !== "recheck" && <RotateCcw aria-hidden className="size-3.5" />}
+      {label}
+    </Button>
+  );
+
+  let heading;
+  if (!review) {
+    heading = (
+      <>
+        <Sparkles aria-hidden className="size-4 shrink-0 text-ube-600" />
+        <span className="flex-1">Not checked yet</span>
+        {recheck("Check it")}
+      </>
+    );
+  } else {
+    heading = (
+      <>
+        {must ? (
+          <AlertTriangle aria-hidden className="size-4 shrink-0 text-warn" />
+        ) : (
+          <CircleCheck aria-hidden className="size-4 shrink-0 text-ok" />
+        )}
+        <span className="flex-1">
+          {must
+            ? `Fix ${plural(must, "thing", "things")} before sending`
+            : should
+              ? `Ready to send · ${plural(should, "way", "ways")} to make it stronger`
+              : "Ready to send"}
+        </span>
+        {stale && recheck("Check again")}
+      </>
+    );
+  }
+
+  return (
+    <Card>
+      <div className="flex min-h-11 items-center gap-2 px-3 py-2 text-[14px] font-semibold" role="status" aria-live="polite">
+        {heading}
+      </div>
+      {error && (
+        <p role="alert" className="border-t border-line px-3 py-2 text-[13px] text-bad">
+          {error}
+        </p>
+      )}
+      {review && review.length > 0 && (
+        <ul className="border-t border-line">
+          {review.map((n) => (
+            <li key={n.id} className="flex gap-2.5 border-b border-line px-3 py-2.5 last:border-b-0">
+              <span
+                aria-hidden
+                className={`mt-1.75 size-1.5 shrink-0 rounded-full ${n.fixed ? "bg-line" : n.severity === "must" ? "bg-warn" : "bg-ube-500"}`}
+              />
+              <div className="min-w-0 flex-1">
+                <p className={`text-[14px] leading-snug ${n.fixed ? "text-subtle" : "text-ink"}`}>
+                  <span className="sr-only">{n.fixed ? "Fixed: " : n.severity === "must" ? "Fix before sending: " : "Suggestion: "}</span>
+                  {n.note}
+                </p>
+                {n.quote && !n.fixed && <p className="mt-1 line-clamp-2 text-[13px] text-subtle italic">“{n.quote}”</p>}
+              </div>
+              {n.fixed ? (
+                <span className="flex shrink-0 items-center gap-1 self-start text-[13px] font-medium text-ok">
+                  <Check aria-hidden className="size-3.5" />
+                  Fixed
+                </span>
+              ) : (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="shrink-0 self-start"
+                  loading={working === n.id}
+                  disabled={!!working}
+                  onClick={() => onFix(n.id)}
+                  aria-label={`Fix: ${n.note}`}
+                >
+                  {working !== n.id && <Wand2 aria-hidden className="size-3.5" />}
+                  Fix
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
 /** FR-11 to FR-14: tone, highlighted resume phrases, inline edit, regenerate, copy. Never pastes into the site. */
 export function DraftView({
   draft,
@@ -92,6 +205,11 @@ export function DraftView({
   tone,
   busy,
   streaming = "",
+  checking = false,
+  rules,
+  onSaveRules,
+  onFix,
+  onRecheck,
   error,
   usage,
   onTone,
@@ -115,6 +233,15 @@ export function DraftView({
   busy: boolean;
   /** NFR-1: the letter so far while it's being written. */
   streaming?: string;
+  /** The letter is written and being reviewed. */
+  checking?: boolean;
+  /** "My letter rules" and a way to change them without leaving the letter. */
+  rules: string;
+  onSaveRules: (rules: string) => Promise<void>;
+  /** Fix one review note in this text; resolves with an error message or null. */
+  onFix: (draftId: string, noteId: string, text: string) => Promise<string | null>;
+  /** Review the letter as it is now; resolves with an error message or null. */
+  onRecheck: (draftId: string, text: string) => Promise<string | null>;
   error: string | null;
   usage: string | null;
   onTone: (t: Tone) => void;
@@ -135,11 +262,32 @@ export function DraftView({
   const [copied, setCopied] = useState(false);
   const [lockedNote, setLockedNote] = useState(false);
   const copyTimer = useRef<number>(undefined);
+  /** A review note being fixed, "recheck", or null. */
+  const [working, setWorking] = useState<string | null>(null);
+  const [reviewError, setReviewError] = useState<string | null>(null);
 
   useEffect(() => {
     setEditing(false);
     setCopied(false);
+    setReviewError(null);
   }, [draft?.id]);
+
+  const edited = !!draft && edits[draft.id] !== undefined && edits[draft.id] !== draft.text;
+  const stale = edited || !!draft?.review?.some((n) => n.fixed);
+  const frozen = busy || !!working;
+
+  /** Fixes and re-checks save the letter on the server, so local edits are folded in. */
+  async function reviewAction(kind: string, run: (id: string, text: string) => Promise<string | null>) {
+    if (!draft || working) return;
+    const id = draft.id;
+    setWorking(kind);
+    setReviewError(null);
+    const err = await run(id, text);
+    setWorking(null);
+    if (err) return setReviewError(err);
+    setEditing(false);
+    setEdits(({ [id]: _, ...rest }) => rest);
+  }
   useEffect(() => () => window.clearTimeout(copyTimer.current), []);
 
   async function copy() {
@@ -166,9 +314,9 @@ export function DraftView({
                 type="button"
                 role="radio"
                 aria-checked={selected}
-                aria-disabled={locked || busy}
+                aria-disabled={locked || frozen}
                 onClick={() => {
-                  if (busy) return;
+                  if (frozen) return;
                   if (locked) return setLockedNote(true);
                   setLockedNote(false);
                   if (!selected) onTone(t.id);
@@ -196,9 +344,27 @@ export function DraftView({
       </div>
 
       <div className="flex flex-col gap-3 px-4 pb-6">
-        <Versions versions={versions} current={draft} keep={keep} paid={paid} busy={busy} onPick={onPickVersion} />
+        <Versions versions={versions} current={draft} keep={keep} paid={paid} busy={frozen} onPick={onPickVersion} />
         {error && <Banner>{error}</Banner>}
         {draft?.warning && !busy && <Banner tone="warn">{draft.warning}</Banner>}
+        {busy && checking && (
+          <Card>
+            <p className="flex min-h-11 items-center gap-2 px-3 py-2 text-[14px] font-semibold" role="status">
+              <Loader2 aria-hidden className="size-4 animate-spin text-ube-600 motion-reduce:animate-none" />
+              Checking it against the job post…
+            </p>
+          </Card>
+        )}
+        {draft && !busy && (
+          <LetterReview
+            review={draft.review}
+            stale={stale}
+            working={working}
+            error={reviewError}
+            onFix={(noteId) => void reviewAction(noteId, (id, t) => onFix(id, noteId, t))}
+            onRecheck={() => void reviewAction("recheck", onRecheck)}
+          />
+        )}
 
         {(busy || draft) && (
         <Card className="relative">
@@ -248,7 +414,7 @@ export function DraftView({
           {draft && !busy && (
             <div className="flex items-center justify-between border-t border-line px-2 py-1">
               <span className="tabular px-2 text-[13px] text-subtle">{words} words</span>
-              <Button variant="ghost" onClick={() => setEditing((e) => !e)}>
+              <Button variant="ghost" disabled={!!working} onClick={() => setEditing((e) => !e)}>
                 {editing ? <Check aria-hidden className="size-4" /> : <Pencil aria-hidden className="size-4" />}
                 {editing ? "Done editing" : "Edit"}
               </Button>
@@ -270,15 +436,29 @@ export function DraftView({
             <p className="mt-2 text-[13px] text-subtle">Highlighted phrases come straight from your resume.</p>
           </section>
         )}
+
+        {draft && !busy && (
+          <details className="group rounded-xl border border-line bg-surface">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-[14px] font-semibold [&::-webkit-details-marker]:hidden">
+              <ListChecks aria-hidden className="size-4 shrink-0 text-ube-600" />
+              <span className="flex-1">Your letter rules</span>
+              <span className="text-[13px] font-medium text-subtle">{countRules(rules) ? `${countRules(rules)} set` : "None yet"}</span>
+              <ChevronDown aria-hidden className="size-4 text-subtle transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+            </summary>
+            <div className="border-t border-line p-3">
+              <LetterRules rules={rules} onSave={onSaveRules} note="New versions follow them." />
+            </div>
+          </details>
+        )}
       </div>
 
       <ActionBar>
         <div className="flex gap-2">
-          <Button variant="secondary" disabled={busy} onClick={onRegenerate} aria-label="Write a new version">
+          <Button variant="secondary" disabled={frozen} onClick={onRegenerate} aria-label="Write a new version">
             <RefreshCw aria-hidden className="size-4" />
             New version
           </Button>
-          <Button className="flex-1" disabled={busy || !draft} onClick={() => void copy()}>
+          <Button className="flex-1" disabled={frozen || !draft} onClick={() => void copy()}>
             {copied ? <Check aria-hidden className="size-4" /> : <Copy aria-hidden className="size-4" />}
             {copied ? "Copied" : "Copy letter"}
           </Button>

@@ -16,6 +16,8 @@ export interface User {
   renews: boolean;
   /** Has paid features right now; the server decides. */
   paid: boolean;
+  /** "My letter rules", one per line; empty if none. */
+  letterRules: string;
 }
 
 export interface Limits {
@@ -161,8 +163,20 @@ export interface Draft {
   sourcesUsed: string[];
   highlights: { text: string; source: string }[];
   warning: string | null;
+  /** What to fix before sending; null if the check couldn't run. */
+  review: ReviewNote[] | null;
   version: number;
   createdAt: string;
+}
+
+export interface ReviewNote {
+  id: string;
+  kind: "truth" | "undercut" | "gaps" | "opener" | "close" | "rules" | "tailor" | "company" | "employer" | "copy" | "missing" | "filler" | "proof" | "length" | "tone";
+  /** must: fix before sending. should: would make it stronger. */
+  severity: "must" | "should";
+  quote: string | null;
+  note: string;
+  fixed: boolean;
 }
 
 export type ApplicationStatus = "drafted" | "applied" | "interview" | "offer" | "rejected";

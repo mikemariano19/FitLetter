@@ -150,6 +150,57 @@ export const WrittenLetterSchema = z.object({
 });
 export type WrittenLetter = z.infer<typeof WrittenLetterSchema>;
 
+/** Review step: what to fix before the letter is sent. */
+export const REVIEW_KINDS = ["truth", "undercut", "gaps", "opener", "close", "rules", "tailor", "company", "missing", "filler", "proof", "employer", "copy", "length", "tone"] as const;
+export type ReviewKind = (typeof REVIEW_KINDS)[number];
+
+export const LetterReviewSchema = z.object({
+  notes: z.array(
+    z.object({
+      kind: z.enum(REVIEW_KINDS),
+      severity: z.enum(["must", "should"]),
+      quote: z.string().nullable(),
+      note: z.string(),
+      /** False when the model found the part fine after all; those notes are dropped. */
+      needsChange: z.boolean(),
+      /** The problem as a general rule for any letter to this kind of job. No personal details. */
+      lesson: z.string().nullable(),
+    }),
+  ),
+});
+
+export interface ReviewNote {
+  id: string;
+  kind: ReviewKind;
+  /** must: breaks a rule, fix before sending. should: would make it stronger. */
+  severity: "must" | "should";
+  /** The exact letter text the note is about, if any. */
+  quote: string | null;
+  note: string;
+  fixed: boolean;
+  /** The same problem as an anonymous rule for related jobs (stored, never shown). */
+  lesson?: string | null;
+}
+
+/** "My letter rules": up to 12 lines, 1,000 characters. Blank lines are dropped. */
+export const LETTER_RULES_MAX = { chars: 1_000, lines: 12 };
+export const LetterRulesSchema = z
+  .string()
+  .max(LETTER_RULES_MAX.chars, `Keep your rules under ${LETTER_RULES_MAX.chars.toLocaleString("en-US")} characters.`)
+  .transform((s) =>
+    s
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .join("\n"),
+  )
+  .refine((s) => !s || s.split("\n").length <= LETTER_RULES_MAX.lines, `Keep it to ${LETTER_RULES_MAX.lines} rules or fewer.`);
+
+export const FixedLetterSchema = z.object({ letter: z.string() });
+
+/** The letter text after a fix or a manual edit (FitLetter never pastes it anywhere). */
+export const LetterTextSchema = z.string().trim().min(20).max(8_000);
+
 // ── Tracker (FR-16 to FR-18) ────────────────────────────────────────────────
 export const APPLICATION_STATUSES = ["drafted", "applied", "interview", "offer", "rejected"] as const;
 

@@ -64,6 +64,7 @@ export function publicUser(user: UserDoc) {
     /** FR-21: a subscription that renews and can be canceled. */
     renews: !!user.subscriptionId && (user.planStatus === "active" || user.planStatus === "past_due"),
     paid: isPaid(user),
+    letterRules: user.letterRules ?? "",
   };
 }
 
