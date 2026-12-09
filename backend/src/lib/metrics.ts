@@ -1,4 +1,5 @@
 import { costUsd } from "./ai-cost";
+import { reviewProblemStats } from "./lessons";
 import { collections } from "./db";
 import { env } from "./env";
 import { isPaid, PASS_DAYS, PRICES } from "./plans";
@@ -56,6 +57,8 @@ export async function launchMetrics(now = new Date()) {
 
   return {
     asOf: now.toISOString(),
+    /** Review problems by kind and stage, last 14 days: where the letter prompts need work. */
+    reviewProblems: await reviewProblemStats(),
     periodStart: periodStart.toISOString(),
     users: { total: totalUsers, weeklyActive, monthlyActive, paid: paid.length },
     targets: {

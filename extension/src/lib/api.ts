@@ -74,6 +74,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ requestId }),
     }),
+  /** Saves "My letter rules" (empty clears them). */
+  saveLetterRules: (letterRules: string) => request<{ user: User }>("/api/me", { method: "PATCH", body: JSON.stringify({ letterRules }) }),
   me: () => request<{ user: User; limits: PlanLimits; usage: Usage; contactEmail?: string | null }>("/api/me"),
   /** RA 10173 access and portability: everything as one JSON file. */
   async exportData(): Promise<{ blob: Blob; fileName: string }> {
@@ -123,7 +125,13 @@ export const api = {
    * NFR-1: the letter streams in as it's written. onText gets the whole letter
    * so far each time it grows. Resolves with the saved draft.
    */
-  async draft(analysisId: string, tone: Tone, onText?: (soFar: string) => void): Promise<{ draft: Draft; versions: Draft[]; usage: Usage }> {
+  async draft(
+    analysisId: string,
+    tone: Tone,
+    onText?: (soFar: string) => void,
+    /** The letter is written and being checked; false again if a rewrite starts. */
+    onChecking?: (checking: boolean) => void,
+  ): Promise<{ draft: Draft; versions: Draft[]; usage: Usage }> {
     const token = await getToken();
     let res: Response;
     try {
@@ -150,6 +158,7 @@ export const api = {
     type Event =
       | { type: "text"; text: string }
       | { type: "restart" }
+      | { type: "checking" }
       | { type: "done"; draft: Draft; versions?: Draft[]; usage: Usage }
       | { type: "error"; error: { code: string; message: string } };
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -177,6 +186,9 @@ export const api = {
         } else if (ev.type === "restart") {
           letter = "";
           onText?.(letter);
+          onChecking?.(false);
+        } else if (ev.type === "checking") {
+          onChecking?.(true);
         } else if (ev.type === "done") {
           void reader.cancel().catch(() => undefined);
           return { draft: ev.draft, versions: ev.versions ?? [ev.draft], usage: ev.usage };
@@ -187,6 +199,12 @@ export const api = {
     }
   },
   /** Saved letter versions for one analysis, newest first. No credit used. */
+  /** Rewrites the letter to resolve one review note. Uses one AI action, not a letter credit. */
+  fixDraft: (draftId: string, noteId: string, text: string) =>
+    request<{ draft: Draft; editsLeft: number }>(`/api/drafts/${draftId}/fix`, { method: "POST", body: JSON.stringify({ noteId, text }) }),
+  /** Saves the letter as edited and reviews it again. */
+  recheckDraft: (draftId: string, text: string) =>
+    request<{ draft: Draft; editsLeft: number }>(`/api/drafts/${draftId}/review`, { method: "POST", body: JSON.stringify({ text }) }),
   draftVersions: (analysisId: string) => request<{ versions: Draft[] }>(`/api/drafts?analysisId=${encodeURIComponent(analysisId)}`),
   listApplications: () => request<{ applications: Application[]; limit: number | null }>("/api/applications"),
   saveApplication: (draftId: string, letterText: string) =>

@@ -9,11 +9,11 @@ import { requireUser } from "@/lib/session";
  */
 export const GET = handle(async (request: Request) => {
   const user = await requireUser(request);
-  const { resumes, jobPosts, analyses, drafts, applications, usage, payments } = await collections();
+  const { resumes, jobPosts, analyses, drafts, applications, usage, payments, lessons } = await collections();
   const mine = { userId: user._id };
   const omit = { userId: 0, contentHash: 0 } as const;
 
-  const [r, j, a, d, ap, u, p] = await Promise.all([
+  const [r, j, a, d, ap, u, p, l] = await Promise.all([
     resumes.find(mine, { projection: omit }).sort({ createdAt: 1 }).toArray(),
     jobPosts.find(mine, { projection: omit }).sort({ createdAt: 1 }).toArray(),
     analyses.find(mine, { projection: omit }).sort({ createdAt: 1 }).toArray(),
@@ -24,6 +24,7 @@ export const GET = handle(async (request: Request) => {
       .find(mine, { projection: { _id: 0, type: 1, amount: 1, currency: 1, status: 1, createdAt: 1 } })
       .sort({ createdAt: 1 })
       .toArray(),
+    lessons.find(mine, { projection: { _id: 0, userId: 0 } }).sort({ count: -1 }).toArray(),
   ]);
 
   const data = {
@@ -36,6 +37,7 @@ export const GET = handle(async (request: Request) => {
       plan: user.plan,
       planStatus: user.planStatus,
       planExpiresAt: user.planExpiresAt,
+      letterRules: user.letterRules ?? null,
       createdAt: user.createdAt,
     },
     resumes: r,
@@ -45,6 +47,7 @@ export const GET = handle(async (request: Request) => {
     tracker: ap,
     monthlyUsage: u,
     payments: p,
+    letterLessons: l,
   };
 
   const day = new Date().toISOString().slice(0, 10);

@@ -3,6 +3,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { collections, type AnalysisDoc, type DraftDoc, type UserDoc } from "@/lib/db";
 import { ApiError, handle } from "@/lib/http";
+import { otherCompanies } from "@/lib/draft-edit";
+import { jobCategory } from "@/lib/job-category";
+import { learnFromEdit, learnFromLetter, lessonsFor } from "@/lib/lessons";
 import { writeLetter, type LetterInput } from "@/lib/job-ai";
 import { flushMeter } from "@/lib/meter";
 import { limitsFor } from "@/lib/plans";
@@ -17,8 +20,8 @@ const Body = z.object({
   tone: z.enum(TONES),
 });
 
-/** A streamed letter can take a while; let the function run long enough (NFR-1 target: under 30 s). */
-export const maxDuration = 60;
+/** A letter can take a while: write, review, and sometimes one rewrite and a second review (NFR-1 target for first words: under 30 s). */
+export const maxDuration = 120;
 
 const NDJSON = "application/x-ndjson";
 
@@ -29,6 +32,7 @@ const NDJSON = "application/x-ndjson";
  * NFR-1: send "Accept: application/x-ndjson" to get the letter as it's written,
  * one JSON object per line:
  *   {"type":"text","text":"<the next part of the letter>"}   many times
+ *   {"type":"checking"}   the letter is written; it's being reviewed
  *   {"type":"restart"}   a check failed and the letter starts over from empty
  *   {"type":"done","draft":{...},"usage":{...}}
  *   {"type":"error","error":{"code","message"}}
@@ -57,16 +61,20 @@ export const POST = handle(async (request: Request) => {
   }
 
   await assertCanUse(user, "drafts");
+  const category = jobCategory(job.title);
   const input: LetterInput = {
     resume: resume.parsed,
     job: { title: job.title, company: job.company, description: job.description, tone: job.tone },
     met: analysis.met,
     gaps: analysis.gaps,
     tone,
+    rules: user.letterRules ?? null,
+    otherCompanies: await otherCompanies(user._id, job._id),
+    lessons: await lessonsFor(user._id, category),
   };
 
   if (!(request.headers.get("accept") ?? "").includes(NDJSON)) {
-    const result = await save(user, analysis, tone, await writeLetter(input));
+    const result = await save(user, analysis, tone, category, await writeLetter(input));
     return NextResponse.json(result, { status: 201 });
   }
 
@@ -85,8 +93,9 @@ export const POST = handle(async (request: Request) => {
             sent = 0;
             send({ type: "restart" });
           },
+          onChecking: () => send({ type: "checking" }),
         });
-        send({ type: "done", ...(await save(user, analysis, tone, out)) });
+        send({ type: "done", ...(await save(user, analysis, tone, category, out)) });
       } catch (err) {
         if (!(err instanceof ApiError)) console.error(err);
         const e = err instanceof ApiError ? err : new ApiError(500, "server_error", "Something went wrong on our side. Please try again.");
@@ -105,8 +114,10 @@ export const POST = handle(async (request: Request) => {
 });
 
 /** NFR-3: a credit is used only once the letter exists. */
-async function save(user: UserDoc, analysis: AnalysisDoc, tone: Tone, out: Awaited<ReturnType<typeof writeLetter>>) {
+async function save(user: UserDoc, analysis: AnalysisDoc, tone: Tone, category: string, out: Awaited<ReturnType<typeof writeLetter>>) {
   await recordUse(user._id, "drafts", out.attempts);
+  await learnFromLetter(user._id, category, out.firstReview, out.review);
+  if (out.autoFixed.length) await learnFromEdit(user._id, category, out.autoFixed, "fixed");
   const { drafts } = await collections();
   const last = await drafts.find({ analysisId: analysis._id }).sort({ version: -1 }).limit(1).next();
   const now = new Date();
@@ -119,6 +130,8 @@ async function save(user: UserDoc, analysis: AnalysisDoc, tone: Tone, out: Await
     sourcesUsed: out.sourcesUsed,
     highlights: out.highlights,
     warning: out.warning,
+    review: out.review,
+    aiEdits: 0,
     version: (last?.version ?? 0) + 1,
     createdAt: now,
     updatedAt: now,

@@ -8,6 +8,8 @@ import { ExtractedResumeSchema, type ParsedResume } from "./schemas";
 export const MODELS = {
   extract: "claude-haiku-5-5",
   write: "claude-sonnet-5-5",
+  /** Checks a letter before it's shown; cheap enough to run on every letter. */
+  review: "claude-haiku-5-5",
 } as const;
 
 const RESUME_PROMPT_VERSION = "resume-parse@1";

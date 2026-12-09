@@ -22,7 +22,7 @@ export const DELETE = handle(async (request: Request) => {
       throw err;
     }
   }
-  const { users, resumes, loginRequests, jobPosts, analyses, drafts, usage, applications, checkouts } = await collections();
+  const { users, resumes, loginRequests, jobPosts, analyses, drafts, usage, applications, checkouts, lessons } = await collections();
   await Promise.all([
     resumes.deleteMany({ userId: user._id }),
     jobPosts.deleteMany({ userId: user._id }),
@@ -31,6 +31,7 @@ export const DELETE = handle(async (request: Request) => {
     usage.deleteMany({ userId: user._id }),
     applications.deleteMany({ userId: user._id }),
     checkouts.deleteMany({ userId: user._id }),
+    lessons.deleteMany({ userId: user._id }),
     loginRequests.deleteMany({ email: user.email }),
   ]);
   await users.deleteOne({ _id: user._id });

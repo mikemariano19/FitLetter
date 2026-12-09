@@ -37,6 +37,7 @@ export function publicDraft(d: DraftDoc) {
     sourcesUsed: d.sourcesUsed,
     highlights: d.highlights,
     warning: d.warning,
+    review: d.review ?? null,
     version: d.version,
     createdAt: d.createdAt.toISOString(),
   };

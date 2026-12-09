@@ -45,6 +45,14 @@ export async function assertCanUse(user: UserDoc, counter: Counter): Promise<voi
   }
 }
 
+/** For AI actions with no monthly counter (letter fixes): only the paid fair-use cap applies. */
+export async function assertFairUse(user: UserDoc): Promise<void> {
+  const cap = limitsFor(user).aiActions;
+  if (cap !== null && (await getUsage(user._id)).aiActions >= cap) {
+    throw new ApiError(429, "fair_use", "You've reached this month's fair-use limit. It resets on the 1st. If you need more, contact us and we'll help.");
+  }
+}
+
 /** NFR-3: count only after the AI call succeeded, so a failed call never costs a credit. */
 export async function recordUse(userId: ObjectId, counter: Counter | null, aiActions = 1): Promise<void> {
   const { usage } = await collections();

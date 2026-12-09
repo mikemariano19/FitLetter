@@ -44,7 +44,7 @@ if (state === "pending") {
 };
 
 const inDays = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString();
-const user: User = { id: "1", email: "maria.santos@gmail.com", name: "Maria Santos", plan: "free", planStatus: "active", planExpiresAt: null, graceEndsAt: null, renews: false, paid: false };
+const user: User = { id: "1", email: "maria.santos@gmail.com", name: "Maria Santos", plan: "free", planStatus: "active", planExpiresAt: null, graceEndsAt: null, renews: false, paid: false, letterRules: "Say I can start within 2 weeks.\nKeep it under 220 words." };
 if (proStates.includes(state)) Object.assign(user, { plan: "pro_monthly", planExpiresAt: inDays(24), renews: true, paid: true });
 if (state === "pastdue") Object.assign(user, { plan: "pro_monthly", planStatus: "past_due", planExpiresAt: inDays(-1), graceEndsAt: inDays(2), renews: true, paid: true });
 if (state === "passending") Object.assign(user, { plan: "pass", planExpiresAt: inDays(2), paid: true });
@@ -146,6 +146,13 @@ const tweaks = [
 ];
 const draft = {
   id: "d1", analysisId: "a1", tone: "professional", version: 1, createdAt: "2026-12-05T00:00:00Z", warning: null,
+  review: (state === "reviewclean"
+    ? [{ id: "n1", kind: "missing", severity: "should", quote: null, note: "They ask for order management. Your Shopee work shows it: say you processed 300+ orders a month.", fixed: false }]
+    : [
+        { id: "n1", kind: "undercut", severity: "must", quote: "I haven't used Shopify's admin yet, but I learned Shopee Seller Center on the job and I'm ready to do the same here.", note: "Keep the gap to one plain sentence. Cut \"I'm ready to do the same here\": it asks them to take your word for it.", fixed: false },
+        { id: "n2", kind: "close", severity: "must", quote: "I'd be glad to talk about how I can help your customers feel looked after.", note: "End with a specific next step, such as a short call to walk through how you handle a busy ticket queue.", fixed: false },
+        { id: "n3", kind: "filler", severity: "should", quote: "I'd like to bring that same care to Hearth & Home Goods' customers.", note: "Cut this: it says what the facts before it already show.", fixed: false },
+      ]) as { id: string; kind: string; severity: string; quote: string | null; note: string; fixed: boolean }[],
   sourcesUsed: ["exp-1", "exp-2", "skills"],
   highlights: [
     { text: "60+ chat and email tickets a day", source: "exp-1" },
@@ -254,6 +261,10 @@ const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { sta
 window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = String(input);
   const method = init?.method ?? "GET";
+  if (url.endsWith("/api/me") && method === "PATCH") {
+    user.letterRules = (JSON.parse(String(init?.body)) as { letterRules: string }).letterRules.split("\n").map((l) => l.trim()).filter(Boolean).join("\n");
+    return json({ user });
+  }
   if (url.endsWith("/api/me")) return json({ user, limits, usage, contactEmail: "hello@fitletter.example" });
   if (url.endsWith("/api/account/export"))
     return new Response(JSON.stringify({ account: { email: user.email }, resumes }, null, 2), {
@@ -323,6 +334,20 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     });
     return new Response(body, { headers: { "content-type": "application/x-ndjson" } });
   }
+  const fixMatch = /\/api\/drafts\/[^/]+\/(fix|review)$/.exec(url);
+  if (fixMatch) {
+    await new Promise((r) => setTimeout(r, 900));
+    const body = JSON.parse(String(init?.body ?? "{}")) as { noteId?: string; text: string };
+    if (fixMatch[1] === "fix") {
+      const note = draft.review.find((n) => n.id === body.noteId);
+      if (note) note.fixed = true;
+      if (note?.quote) draft.text = body.text.replace(note.quote, "");
+    } else {
+      draft.text = body.text;
+      draft.review = draft.review.filter((n) => !n.fixed);
+    }
+    return json({ draft: { ...draft, review: draft.review.map((n) => ({ ...n })) }, editsLeft: 8 });
+  }
   if (url.endsWith("/api/drafts")) return state === "drafting" ? new Promise<Response>(() => {}) : json({ draft, usage: { ...usage, draftsLeft: 3 } });
   return json({ ok: true });
 };
@@ -347,7 +372,7 @@ async function clickWhenReady(name: RegExp) {
     await new Promise((r) => setTimeout(r, 100));
   }
 }
-if (["match", "draft", "drafting", "streaming", "copied", "outofchecks", "trackerfull", "tweaks", "tweaksfree"].includes(state)) {
+if (["match", "draft", "reviewclean", "drafting", "streaming", "copied", "outofchecks", "trackerfull", "tweaks", "tweaksfree"].includes(state)) {
   void (async () => {
     await clickWhenReady(/Check my fit/);
     if (["match", "outofchecks", "tweaks", "tweaksfree"].includes(state)) return;
