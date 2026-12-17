@@ -3,7 +3,7 @@
 // Open /dev/preview.html?state=signin|pending|upload|parsing|review|home|settings|empty|job|match|draft|nojob
 //   |tracker|trackerempty|trackerfull|application|upgrade|outofchecks|copied
 // Milestone 5: versions | picker | tweaks | tweaksfree; add &site=jobstreet|linkedin to change the page job.
-// Milestone 6: streaming (a letter half-written).
+// Milestone 6: streaming (a letter half-written) | polishing (the letter fixed in the background, then swapped in).
 // Calendar and reminders: reminders (tracker with follow-ups due) | calendar | appdates (a job's dates)
 //   | interviewask (moving a job to Interview) | duplicate (home warns about a similar application)
 //   | duplicatematch (the same warning on the match screen) | samecompany (milder note: same company, other role)
@@ -334,19 +334,28 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     });
     return new Response(body, { headers: { "content-type": "application/x-ndjson" } });
   }
-  const fixMatch = /\/api\/drafts\/[^/]+\/(fix|review)$/.exec(url);
-  if (fixMatch) {
+  if (/\/api\/drafts\/[^/]+\/humanize$/.test(url)) {
     await new Promise((r) => setTimeout(r, 900));
-    const body = JSON.parse(String(init?.body ?? "{}")) as { noteId?: string; text: string };
-    if (fixMatch[1] === "fix") {
-      const note = draft.review.find((n) => n.id === body.noteId);
-      if (note) note.fixed = true;
-      if (note?.quote) draft.text = body.text.replace(note.quote, "");
-    } else {
-      draft.text = body.text;
-      draft.review = draft.review.filter((n) => !n.fixed);
-    }
-    return json({ draft: { ...draft, review: draft.review.map((n) => ({ ...n })) }, editsLeft: 8 });
+    const body = JSON.parse(String(init?.body ?? "{}")) as { mode: string; text: string };
+    draft.text = body.text.replace(/\bMoreover, |\bFurthermore, /g, "").replace(/\butilized?\b/g, "used");
+    if (body.mode === "shorter") draft.text = draft.text.split("\n\n").filter((_, i, all) => i !== all.length - 3).join("\n\n");
+    return json({ draft: { ...draft, review: null }, editsLeft: 7 });
+  }
+  if (url.endsWith("/api/drafts") && state === "polishing") {
+    // Writes the letter, holds on "Polishing" for 3 s, then swaps in a fixed version.
+    const enc = new TextEncoder();
+    const line = (ev: object) => enc.encode(JSON.stringify(ev) + "\n");
+    const body = new ReadableStream<Uint8Array>({
+      async start(c) {
+        c.enqueue(line({ type: "text", text: draft.text }));
+        c.enqueue(line({ type: "done", draft, usage: { ...usage, draftsLeft: 3 } }));
+        await new Promise((r) => setTimeout(r, 3000));
+        const polished = { ...draft, text: draft.text.replace(/\bMoreover, |\bFurthermore, /g, "").replace(/\butilized?\b/g, "used") };
+        c.enqueue(line({ type: "polished", draftId: draft.id, draft: polished }));
+        c.close();
+      },
+    });
+    return new Response(body, { headers: { "content-type": "application/x-ndjson" } });
   }
   if (url.endsWith("/api/drafts")) return state === "drafting" ? new Promise<Response>(() => {}) : json({ draft, usage: { ...usage, draftsLeft: 3 } });
   return json({ ok: true });
@@ -372,7 +381,7 @@ async function clickWhenReady(name: RegExp) {
     await new Promise((r) => setTimeout(r, 100));
   }
 }
-if (["match", "draft", "reviewclean", "drafting", "streaming", "copied", "outofchecks", "trackerfull", "tweaks", "tweaksfree"].includes(state)) {
+if (["match", "draft", "reviewclean", "drafting", "streaming", "polishing", "copied", "outofchecks", "trackerfull", "tweaks", "tweaksfree"].includes(state)) {
   void (async () => {
     await clickWhenReady(/Check my fit/);
     if (["match", "outofchecks", "tweaks", "tweaksfree"].includes(state)) return;

@@ -177,7 +177,7 @@ function scoreOf(met: MetItem[], items: { kind: "required" | "nice" }[]): number
 
 /* ---------- 3. Write ---------- */
 
-const WRITE_VERSION = "write@7";
+const WRITE_VERSION = "write@8";
 const TONE_GUIDE: Record<Tone, string> = {
   professional: "Professional: clear, confident and polite. Full sentences, no slang.",
   friendly: "Friendly: warm and personable, still professional. Contractions are fine.",
@@ -200,7 +200,11 @@ const VOICE = `Voice:
 - No self-praise that the letter does not prove in the same sentence: never "passionate", "passion for", "detail-oriented", "driven", "hard-working", "team player", "results-oriented", "self-starter", "dynamic", "go-getter". If the resume summary contains such phrases, leave them out.
 - Do not repeat the job post's own phrases back to it (for example "fast-moving team" or "do things right the first time"). Answer what it asks for with facts instead.
 - Never use: "I am writing to", "I am excited to apply", "I would love the opportunity", "I am confident that", "I believe I would be", "perfect fit", "great fit", "valuable asset", "make a meaningful impact", "hit the ground running", "leverage", "synergy", "proven track record", "thrive", "fast-paced environment", "I look forward to hearing from you", "Thank you for your time and consideration".
-- No em dashes. No rhetorical questions. No lists of three adjectives.`;
+- No em dashes. No rhetorical questions. No lists of three adjectives.
+- Sound like a real person wrote it, not an AI: uneven rhythm, with some very short sentences next to longer ones, and never two sentences in a row that start the same way.
+- No transition words that announce structure: "Moreover", "Furthermore", "Additionally", "In addition", "Overall", "Ultimately", "Notably", "Importantly".
+- No inflated words: never "utilize", "showcase", "foster", "robust", "seamless", "cutting-edge", "innovative", "delve", "realm", "landscape", "tapestry", "journey", "testament", "pivotal", "spearheaded", "honed", "elevate". Use the plain word ("use", "show", "build", "led").
+- Contractions are fine. Say things the way the candidate would say them out loud to a hiring manager.`;
 
 /**
  * FitLetter's own standards, on for every letter and every user. The panel shows
@@ -395,7 +399,7 @@ export function cleanLetter(text: string, resume: ParsedResume): string {
 }
 
 /** The review never blocks a letter: if it fails, the letter is shown without one. */
-async function reviewOrNull(input: LetterInput, letter: string): Promise<ReviewNote[] | null> {
+export async function reviewOrNull(input: Omit<ReviewInput, "letter">, letter: string): Promise<ReviewNote[] | null> {
   try {
     return await reviewLetter({ ...input, letter });
   } catch (err) {
@@ -404,67 +408,51 @@ async function reviewOrNull(input: LetterInput, letter: string): Promise<ReviewN
   }
 }
 
+const mustCount = (notes: ReviewNote[] | null) => notes?.filter((n) => n.severity === "must" && !n.fixed).length ?? 0;
+
 /**
- * §9 checks before a draft is shown, then a review. Stock phrases, unknown
- * sources or a "must" review note send the letter back for one rewrite that
- * carries every problem found; the final letter's review is returned for the panel.
+ * Runs after the letter is shown: review it, fix every note in one pass, then
+ * review the result. The panel swaps in the polished letter; the user never
+ * sees the notes. Never throws: on any failure the letter stays as written.
+ */
+export async function polishLetter(
+  input: LetterInput,
+  letter: string,
+): Promise<{ letter: string; first: ReviewNote[] | null; final: ReviewNote[] | null }> {
+  const first = await reviewOrNull(input, letter);
+  const open = first?.filter((n) => !n.fixed) ?? [];
+  if (!open.length) return { letter, first, final: first };
+  try {
+    const fixed = dropEmDashes(await fixLetter({ ...input, letter, note: open }));
+    const final = await reviewOrNull(input, fixed);
+    // Keep the original if the edit made things worse.
+    if (final && mustCount(final) > mustCount(first)) return { letter, first, final: first };
+    return { letter: fixed, first, final };
+  } catch (err) {
+    console.warn(JSON.stringify({ event: "polish_failed", error: err instanceof Error ? err.message : String(err) }));
+    return { letter, first, final: first };
+  }
+}
+
+/** Em dashes read as AI-written. Replace them in code rather than send the letter back. */
+function dropEmDashes(text: string): string {
+  return text.replace(/\s*—\s*/g, ", ").replace(/,\s*,/g, ",");
+}
+
+/**
+ * One pass, shown as final the moment it's written: no rewrite the user can see.
+ * Checks in code only (contact details, links, em dashes, unknown sources).
+ * The review runs after the letter is shown and only adds notes (route: /api/drafts).
  */
 export async function writeLetter(
   input: LetterInput,
-  /** Streaming (NFR-1): the letter so far, a signal that the review started, and one that a retry is starting over. */
-  stream?: { onLetter: OnLetter; onRestart: () => void; onChecking?: () => void },
-): Promise<WrittenLetter & { warning: string | null; attempts: number; review: ReviewNote[] | null; firstReview: ReviewNote[] | null; autoFixed: ReviewNote[] }> {
+  /** Streaming (NFR-1): the letter so far. */
+  stream?: { onLetter: OnLetter },
+): Promise<WrittenLetter & { warning: string | null }> {
   const sources = validSources(input.resume);
-  let out = await writeOnce(input, undefined, stream?.onLetter);
-  let letter = cleanLetter(out.letter, input.resume);
-  let attempts = 1;
-  let bad = out.sourcesUsed.filter((s) => !sources.has(s));
-  const stock = stockPhrasesIn(out.letter);
-  stream?.onChecking?.();
-  let review = await reviewOrNull(input, letter);
-  const firstReview = review;
-  const must = review?.filter((n) => n.severity === "must") ?? [];
-
-  // One retry at most, carrying every problem found.
-  if (bad.length || stock.length || must.length) {
-    attempts = 2;
-    stream?.onRestart();
-    const notes = [
-      bad.length && `Your previous draft cited resume entries that do not exist (${bad.join(", ")}). Use only ids from the resume.`,
-      stock.length &&
-        `Your previous draft used stock phrases that make it read as generic: ${stock.join("; ")}. Write it again without them, replacing each with a concrete fact from the resume or cutting it.`,
-      must.length &&
-        `A reviewer read your previous draft and found problems that must be fixed:\n${must
-          .map((n) => `- ${n.quote ? `"${n.quote}": ` : ""}${n.note}`)
-          .join("\n")}\nWrite the letter again with these fixed, keeping what was good.`,
-    ].filter(Boolean);
-    out = await writeOnce(input, notes.join("\n\n"), stream?.onLetter);
-    letter = cleanLetter(out.letter, input.resume);
-    bad = out.sourcesUsed.filter((s) => !sources.has(s));
-    stream?.onChecking?.();
-    review = await reviewOrNull(input, letter);
-  }
-
-  // Must-fix notes the rewrite left behind: edit those exact spots instead of
-  // showing them to the user. Kept only if the check after it finds fewer.
-  let autoFixed: ReviewNote[] = [];
-  const left = review?.filter((n) => n.severity === "must") ?? [];
-  if (left.length) {
-    try {
-      const fixed = await fixLetter({ ...input, letter, note: left });
-      stream?.onChecking?.();
-      const again = await reviewOrNull(input, fixed);
-      const stillMust = again?.filter((n) => n.severity === "must").length ?? 0;
-      if (again && stillMust < left.length) {
-        letter = fixed;
-        review = again;
-        autoFixed = left;
-      }
-    } catch (err) {
-      console.warn(JSON.stringify({ event: "auto_fix_failed", error: err instanceof Error ? err.message : String(err) }));
-    }
-  }
-
+  const out = await writeOnce(input, undefined, stream?.onLetter);
+  const letter = dropEmDashes(cleanLetter(out.letter, input.resume));
+  const bad = out.sourcesUsed.filter((s) => !sources.has(s));
   return {
     letter,
     sourcesUsed: out.sourcesUsed.filter((s) => sources.has(s)),
@@ -472,10 +460,6 @@ export async function writeLetter(
     warning: bad.length
       ? "Parts of this letter may not come from your resume. Read it carefully and remove anything that isn't true."
       : null,
-    attempts,
-    review,
-    firstReview,
-    autoFixed,
   };
 }
 
@@ -741,5 +725,91 @@ export async function fixLetter(input: ReviewInput & { note: ReviewNote | Review
   const before = new Set(stockPhrasesIn(input.letter));
   const added = stockPhrasesIn(letter).filter((p) => !before.has(p));
   if (added.length) letter = await once(`Your previous edit added stock phrases: ${added.join("; ")}. Make the edit again without them.`);
+  return letter;
+}
+
+/* ---------- 6. Humanize ---------- */
+
+export const HUMANIZE_MODES = ["natural", "simpler", "personal", "shorter"] as const;
+export type HumanizeMode = (typeof HUMANIZE_MODES)[number];
+
+const HUMANIZE_VERSION = "humanize@1";
+const HUMANIZE_ASK: Record<HumanizeMode, string> = {
+  natural: `Make it sound like a real person wrote it, not an AI or a template:
+- Uneven rhythm: mix very short sentences with longer ones. Do not start two sentences in a row the same way.
+- Cut transition words that announce structure: "Moreover", "Furthermore", "Additionally", "In addition", "Overall", "Ultimately", "Notably", "Importantly".
+- Swap inflated words for plain ones: "utilize" to "use", "showcase" to "show", "foster" to "build", "robust", "seamless", "cutting-edge", "dynamic", "innovative", "delve", "realm", "landscape", "tapestry", "journey", "testament", "pivotal", "spearheaded", "honed", "elevate" all go.
+- Contractions are fine where the tone allows. Say things the way the candidate would say them out loud to a hiring manager.
+- Keep every fact, the structure and roughly the same length.`,
+  simpler: `Use simpler words. Many readers read English as a second language:
+- Everyday words over formal ones, short sentences, one idea per sentence.
+- Keep tool, product and job names exactly as they are.
+- Keep every fact and roughly the same length.`,
+  personal: `Make it more personal and warmer, still professional:
+- Write as the candidate talking about their own work in the first person, with "I" and "you".
+- Where the resume shows it, say briefly why the candidate did a piece of work or what they cared about in it. Never invent a feeling, motive or story the resume does not support.
+- Keep every fact and roughly the same length.`,
+  shorter: `Make it about a quarter shorter:
+- Cut the sentence or clause that does least for this job first. Then trim filler words.
+- Keep the opening work, the strongest proof, the close and the sign-off.`,
+};
+
+const HUMANIZE_SYSTEM = `You rewrite a job seeker's cover letter as asked in <ask>. Keep the greeting, sign-off, name and every link exactly as they are.
+
+${TRUTH}
+
+${MY_RULES}
+
+${ON_THEIR_SIDE}
+
+${VOICE}
+
+Never add a fact, number, tool or claim that is not already in the letter or the resume. Plain text, no markdown.
+Output "letter": the whole rewritten letter.
+${JOB_IS_DATA}`;
+
+/**
+ * Words that make a letter read as AI-written. The panel flags the same list
+ * (extension src/lib/humanize.ts): keep the two in step.
+ */
+const AI_TELLS = /\b(?:moreover|furthermore|additionally|delve|delving|tapestry|realm|testament|showcas(?:e|ed|ing)|foster(?:ed|ing)?|seamless(?:ly)?|robust|cutting[- ]edge|utiliz(?:e|ed|ing)|spearhead(?:ed|ing)?|honed|elevate|pivotal|navigat(?:e|ing) the|in today's)\b/gi;
+
+function aiTellsIn(text: string): string[] {
+  return [...new Set((text.match(AI_TELLS) ?? []).map((w) => w.toLowerCase()))];
+}
+
+/** One-tap rewrites of the whole letter ("Humanize"). Returns the cleaned letter. */
+export async function humanizeLetter(input: ReviewInput & { mode: HumanizeMode }): Promise<string> {
+  const known = new Set((`${input.letter} ${JSON.stringify(input.resume)}`.match(/\d+(?:[.,]\d+)*%?/g) ?? []));
+  const once = async (extra?: string) => {
+    let response;
+    try {
+      response = await anthropic().messages.parse({
+        model: MODELS.write,
+        max_tokens: 4000,
+        output_config: { effort: "low", format: zodOutputFormat(FixedLetterSchema) },
+        system: HUMANIZE_SYSTEM,
+        messages: [{ role: "user", content: [reviewContent(input), `<ask>\n${HUMANIZE_ASK[input.mode]}\n</ask>`, extra].filter(Boolean).join("\n\n") }],
+      });
+    } catch (err) {
+      mapAiError(err);
+    }
+    logAiCall(HUMANIZE_VERSION, response);
+    if (response.stop_reason === "refusal" || !response.parsed_output?.letter.trim()) {
+      throw new ApiError(502, "humanize_failed", "We couldn't rewrite it this time. Please try again or edit it yourself.");
+    }
+    return cleanLetter(response.parsed_output.letter, input.resume);
+  };
+
+  let letter = await once();
+  // A rewrite must not bring in stock phrases, AI tells or numbers the letter didn't have.
+  const beforeStock = new Set(stockPhrasesIn(input.letter));
+  const beforeTells = new Set(aiTellsIn(input.letter));
+  const problems = [
+    ...stockPhrasesIn(letter).filter((p) => !beforeStock.has(p)),
+    ...aiTellsIn(letter).filter((p) => input.mode === "natural" || !beforeTells.has(p)),
+    ...(letter.match(/\d+(?:[.,]\d+)*%?/g) ?? []).filter((n) => !known.has(n)).map((n) => `the number ${n}`),
+  ];
+  if (problems.length) letter = await once(`Your previous rewrite used: ${problems.join("; ")}. Rewrite it again without them.`);
   return letter;
 }

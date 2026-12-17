@@ -1,4 +1,4 @@
-import type { PageJob } from "../content/parsers";
+import { readJob, type PageJob } from "../content/parsers";
 
 /** Job pages FitLetter can read today. Others fall back to paste (FR-8). */
 const SUPPORTED = [
@@ -22,10 +22,29 @@ export async function readActiveJob(): Promise<ActiveJob> {
   if (!tab?.id || !tab.url || !SUPPORTED.some((s) => s.pattern.test(tab.url!))) return { status: "unsupported" };
   try {
     const res = (await chrome.tabs.sendMessage(tab.id, { type: "FITLETTER_GET_JOB" })) as { job: PageJob | null } | undefined;
-    return res?.job ? { status: "found", job: res.job } : { status: "supported-unreadable", url: tab.url };
-  } catch {
-    // No content script yet: the tab was open before FitLetter was installed or updated.
-    return { status: "supported-unreadable", url: tab.url };
+    if (res?.job) return { status: "found", job: res.job };
+  } catch (err) {
+    // No content script: the tab was open before FitLetter was installed or updated.
+    console.warn("FitLetter: the page reader didn't answer", err);
+  }
+  const fetched = await readByFetch(tab.url);
+  return fetched ? { status: "found", job: fetched } : { status: "supported-unreadable", url: tab.url };
+}
+
+/**
+ * Fallback when the page reader can't answer: load the same job page (the host
+ * permission allows it) and read its HTML. Still only on request (SEC-1).
+ * Job sites that build the post with scripts may give nothing here; then the user pastes it.
+ */
+async function readByFetch(url: string): Promise<PageJob | null> {
+  try {
+    const res = await fetch(url, { credentials: "include" });
+    if (!res.ok) return null;
+    const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+    return readJob(doc, url);
+  } catch (err) {
+    console.warn("FitLetter: couldn't load the job page", err);
+    return null;
   }
 }
 

@@ -78,7 +78,7 @@ export function App() {
   const [tone, setTone] = useState<Tone>("professional");
   const [drafting, setDrafting] = useState(false);
   const [streamText, setStreamText] = useState("");
-  /** The letter is written and its review is running. */
+  /** The letter is written and is being reviewed and fixed in the background. */
   const [checking, setChecking] = useState(false);
   const [draftError, setDraftError] = useState<string | null>(null);
   const draftReq = useRef(0);
@@ -345,11 +345,18 @@ export function App() {
         (soFar) => {
           if (req === draftReq.current) setStreamText(soFar);
         },
-        (on) => {
-          if (req === draftReq.current) setChecking(on);
+        (draftId, polished) => {
+          // The reviewed and fixed letter replaces the one written on screen.
+          if (polished) {
+            const swap = (d: Draft) => (d.id === draftId ? polished : d);
+            setVersions((vs) => vs.map(swap));
+            setDraft((d) => (d ? swap(d) : d));
+          }
+          if (req === draftReq.current) setChecking(false);
         },
       );
       if (req !== draftReq.current) return;
+      setChecking(true);
       setDraft(res.draft);
       setVersions(res.versions);
       setUsage(res.usage);
@@ -360,10 +367,7 @@ export function App() {
       }
       setDraftError(message(err, "We couldn't write the letter. Please try again."));
     } finally {
-      if (req === draftReq.current) {
-        setDrafting(false);
-        setChecking(false);
-      }
+      if (req === draftReq.current) setDrafting(false);
     }
   }
 
@@ -373,10 +377,7 @@ export function App() {
     setUser(res.user);
   }
 
-  /**
-   * A review fix or "Check again": both save the letter on the server and
-   * answer with the updated draft. Returns an error message, or null.
-   */
+  /** A rewrite (Humanize) saves the letter on the server and answers with the updated draft. Returns an error message, or null. */
   async function editDraft(call: () => Promise<{ draft: Draft }>): Promise<string | null> {
     try {
       const { draft: updated } = await call();
@@ -752,8 +753,7 @@ export function App() {
           checking={checking}
           rules={user?.letterRules ?? ""}
           onSaveRules={saveRules}
-          onFix={(id, noteId, text) => editDraft(() => api.fixDraft(id, noteId, text))}
-          onRecheck={(id, text) => editDraft(() => api.recheckDraft(id, text))}
+          onHumanize={(id, mode, text) => editDraft(() => api.humanizeDraft(id, mode, text))}
           error={draftError}
           usage={draftsLine}
           onTone={(t) => void writeDraft(t)}

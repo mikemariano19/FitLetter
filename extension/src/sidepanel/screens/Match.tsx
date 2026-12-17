@@ -1,4 +1,5 @@
-import { CircleCheck, CircleDashed, CircleMinus, Lock, Sparkles } from "lucide-react";
+import { ChevronDown, CircleCheck, CircleDashed, CircleMinus, Lock, Sparkles } from "lucide-react";
+import type { ReactNode } from "react";
 import type { Analysis, JobPost, ParsedResume, SimilarApplication, Tweak } from "../../lib/types";
 import type { ScamFlag } from "../../lib/scam";
 import { ScamNotice } from "../components/ScamNotice";
@@ -84,10 +85,9 @@ export function Match({
             open stands out far more. Before writing, add a link under Projects &amp; portfolio (Edit on your resume, on the home screen).
           </Banner>
         )}
-        <Card>
-          <h2 className="px-4 pt-4 pb-2 text-[16px] font-semibold">What you have</h2>
+        <Section title="What you have" count={analysis.met.length === 0 ? "None yet" : `${analysis.met.length} met`}>
           {analysis.met.length === 0 ? (
-            <p className="px-4 pb-4 text-[14px] text-muted">Your resume doesn't clearly show any of this post's requirements yet.</p>
+            <p className="border-t border-line px-4 py-3 text-[14px] text-muted">Your resume doesn't clearly show any of this post's requirements yet.</p>
           ) : (
             <ul>
               {analysis.met.map((m) => (
@@ -112,12 +112,11 @@ export function Match({
               ))}
             </ul>
           )}
-        </Card>
+        </Section>
 
         {analysis.gaps.length > 0 && (
-          <Card>
-            <h2 className="px-4 pt-4 pb-1 text-[16px] font-semibold">What's missing</h2>
-            <p className="px-4 pb-2 text-[13px] text-muted">Your letter won't claim these. Here's how to handle them honestly.</p>
+          <Section title="What's missing" count={plural(analysis.gaps.length, "gap")}>
+            <p className="border-t border-line px-4 py-2 text-[13px] text-muted">Your letter won't claim these. Here's how to handle them honestly.</p>
             <ul>
               {analysis.gaps.map((g) => (
                 <li key={g.requirement} className="flex gap-3 border-t border-line px-4 py-3">
@@ -133,7 +132,7 @@ export function Match({
                 </li>
               ))}
             </ul>
-          </Card>
+          </Section>
         )}
 
         <Tweaks
@@ -163,6 +162,22 @@ const SHOWS_WORK =
   /\b(?:developer|engineer|engineering|programm\w*|software|full[- ]?stack|front[- ]?end|back[- ]?end|devops|data scien\w*|data analyst|javascript|typescript|python|java|react|node(?:\.js)?|sql|apis?|cloud|aws|machine learning|designer|design|ux|ui|graphic\w*|illustrat\w*|branding|photograph\w*|video\w*|editor|animat\w*|motion graphics|writer|writing|copywrit\w*|content creat\w*|social media|marketing|seo|wordpress|shopify|canva|figma|photoshop|portfolio)\b/i;
 function showsWork(job: JobPost) {
   return SHOWS_WORK.test([job.title, ...job.requirements, ...job.niceToHave].join(" \n "));
+}
+
+/** A card that starts collapsed, so long lists don't push the rest of the screen down. */
+function Section({ title, count, children }: { title: string; count: string; children: ReactNode }) {
+  return (
+    <Card>
+      <details className="group">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-xl px-4 [&::-webkit-details-marker]:hidden">
+          <h2 className="flex-1 text-[16px] font-semibold">{title}</h2>
+          <span className="text-[13px] font-medium text-subtle">{count}</span>
+          <ChevronDown aria-hidden className="size-4 shrink-0 text-subtle transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        {children}
+      </details>
+    </Card>
+  );
 }
 
 function NiceTag() {

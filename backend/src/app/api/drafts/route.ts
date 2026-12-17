@@ -5,12 +5,12 @@ import { collections, type AnalysisDoc, type DraftDoc, type UserDoc } from "@/li
 import { ApiError, handle } from "@/lib/http";
 import { otherCompanies } from "@/lib/draft-edit";
 import { jobCategory } from "@/lib/job-category";
-import { learnFromEdit, learnFromLetter, lessonsFor } from "@/lib/lessons";
-import { writeLetter, type LetterInput } from "@/lib/job-ai";
+import { learnFromLetter, lessonsFor } from "@/lib/lessons";
+import { polishLetter, writeLetter, type LetterInput } from "@/lib/job-ai";
 import { flushMeter } from "@/lib/meter";
 import { limitsFor } from "@/lib/plans";
 import { aiRateLimit } from "@/lib/rate-limit";
-import { TONES, type Tone } from "@/lib/schemas";
+import { TONES, type ReviewNote, type Tone } from "@/lib/schemas";
 import { publicDraft } from "@/lib/serialize";
 import { requireUser } from "@/lib/session";
 import { assertCanUse, recordUse, usageSummary } from "@/lib/usage";
@@ -20,8 +20,8 @@ const Body = z.object({
   tone: z.enum(TONES),
 });
 
-/** A letter can take a while: write, review, and sometimes one rewrite and a second review (NFR-1 target for first words: under 30 s). */
-export const maxDuration = 120;
+/** One write, then review, fix and a second review after the letter is shown (NFR-1 target for first words: under 30 s). */
+export const maxDuration = 180;
 
 const NDJSON = "application/x-ndjson";
 
@@ -32,9 +32,9 @@ const NDJSON = "application/x-ndjson";
  * NFR-1: send "Accept: application/x-ndjson" to get the letter as it's written,
  * one JSON object per line:
  *   {"type":"text","text":"<the next part of the letter>"}   many times
- *   {"type":"checking"}   the letter is written; it's being reviewed
- *   {"type":"restart"}   a check failed and the letter starts over from empty
- *   {"type":"done","draft":{...},"usage":{...}}
+ *   {"type":"done","draft":{...},"usage":{...}}   the letter as written, saved; the credit is used
+ *   {"type":"polished","draftId":"...","draft":{...}|null}   after "done": the letter reviewed and fixed in the
+ *     background (draft null if nothing changed or the polish failed); the panel swaps it in
  *   {"type":"error","error":{"code","message"}}
  * Checks that can fail before writing starts (sign-in, limits, tone) still
  * answer with an ordinary JSON error and status code.
@@ -74,7 +74,15 @@ export const POST = handle(async (request: Request) => {
   };
 
   if (!(request.headers.get("accept") ?? "").includes(NDJSON)) {
-    const result = await save(user, analysis, tone, category, await writeLetter(input));
+    const out = await writeLetter(input);
+    const polished = await polishLetter(input, out.letter);
+    await learnFromLetter(user._id, category, polished.first, polished.final);
+    const result = await save(user, analysis, tone, {
+      ...out,
+      letter: polished.letter,
+      highlights: out.highlights.filter((h) => polished.letter.includes(h.text)),
+      review: polished.final,
+    });
     return NextResponse.json(result, { status: 201 });
   }
 
@@ -89,13 +97,27 @@ export const POST = handle(async (request: Request) => {
             send({ type: "text", text: soFar.slice(sent) });
             sent = soFar.length;
           },
-          onRestart: () => {
-            sent = 0;
-            send({ type: "restart" });
-          },
-          onChecking: () => send({ type: "checking" }),
         });
-        send({ type: "done", ...(await save(user, analysis, tone, category, out)) });
+        const saved = await save(user, analysis, tone, { ...out, review: null });
+        send({ type: "done", ...saved });
+        // The letter is on screen; review and fix it, then swap in the result.
+        const polished = await polishLetter(input, out.letter);
+        await learnFromLetter(user._id, category, polished.first, polished.final);
+        const { drafts } = await collections();
+        const updated = await drafts.findOneAndUpdate(
+          { _id: new ObjectId(saved.draft.id), userId: user._id },
+          {
+            $set: {
+              text: polished.letter,
+              review: polished.final,
+              highlights: out.highlights.filter((h) => polished.letter.includes(h.text)),
+              updatedAt: new Date(),
+            },
+          },
+          { returnDocument: "after" },
+        );
+        const changed = updated && polished.letter !== out.letter;
+        send({ type: "polished", draftId: saved.draft.id, draft: changed ? publicDraft(updated) : null });
       } catch (err) {
         if (!(err instanceof ApiError)) console.error(err);
         const e = err instanceof ApiError ? err : new ApiError(500, "server_error", "Something went wrong on our side. Please try again.");
@@ -114,10 +136,8 @@ export const POST = handle(async (request: Request) => {
 });
 
 /** NFR-3: a credit is used only once the letter exists. */
-async function save(user: UserDoc, analysis: AnalysisDoc, tone: Tone, category: string, out: Awaited<ReturnType<typeof writeLetter>>) {
-  await recordUse(user._id, "drafts", out.attempts);
-  await learnFromLetter(user._id, category, out.firstReview, out.review);
-  if (out.autoFixed.length) await learnFromEdit(user._id, category, out.autoFixed, "fixed");
+async function save(user: UserDoc, analysis: AnalysisDoc, tone: Tone, out: Awaited<ReturnType<typeof writeLetter>> & { review: ReviewNote[] | null }) {
+  await recordUse(user._id, "drafts", 1);
   const { drafts } = await collections();
   const last = await drafts.find({ analysisId: analysis._id }).sort({ version: -1 }).limit(1).next();
   const now = new Date();
