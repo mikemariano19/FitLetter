@@ -150,7 +150,7 @@ export interface ReviewStatDoc {
   day: Date;
   kind: ReviewKind;
   severity: "must" | "should";
-  /** first: the first draft's review. final: what the user saw. fixed: the user pressed Fix. recheck: Check again. */
+  /** first: the first draft's review. final: the review after the automatic fix. fixed, recheck: from the old Fix and Check again buttons (no longer written; kept for past stats). */
   stage: "first" | "final" | "fixed" | "recheck";
   count: number;
 }

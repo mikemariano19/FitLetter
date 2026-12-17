@@ -1,6 +1,7 @@
-import { AlertTriangle, Check, ChevronDown, CircleCheck, ListChecks, Copy, Loader2, Lock, Pencil, RefreshCw, RotateCcw, Sparkles, Wand2 } from "lucide-react";
+import { Check, ChevronDown, ListChecks, Copy, Loader2, Lock, Pencil, RefreshCw, Undo2, Wand2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { Draft, ParsedResume, ReviewNote, Tone } from "../../lib/types";
+import { aiTells, HUMANIZE_TOOLS, type HumanizeMode } from "../../lib/humanize";
+import type { Draft, ParsedResume, Tone } from "../../lib/types";
 import { highlightRuns, sourceLabel } from "../lib";
 import { countRules, LetterRules } from "../components/LetterRules";
 import { ActionBar, Banner, Button, Card, Screen } from "../components/ui";
@@ -81,114 +82,71 @@ function Versions({
   );
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
-/** What to fix before sending. Each note can be fixed by AI; "Check again" reviews the letter as it is now. */
-function LetterReview({
-  review,
-  stale,
+/** One-tap rewrites of the whole letter, a free check for AI-sounding words, and Undo for the last rewrite. */
+function Humanize({
+  text,
   working,
   error,
-  onFix,
-  onRecheck,
+  canUndo,
+  onRun,
+  onUndo,
 }: {
-  review: ReviewNote[] | null;
-  /** The letter changed since this review (edited by hand, or a note was fixed). */
-  stale: boolean;
-  /** A note id being fixed, "recheck", or null. */
+  text: string;
+  /** "h:<mode>" while a rewrite runs, or another action's id. */
   working: string | null;
   error: string | null;
-  onFix: (noteId: string) => void;
-  onRecheck: () => void;
+  canUndo: boolean;
+  onRun: (mode: HumanizeMode) => void;
+  onUndo: () => void;
 }) {
-  const open = review?.filter((n) => !n.fixed) ?? [];
-  const must = open.filter((n) => n.severity === "must").length;
-  const should = open.length - must;
-
-  const recheck = (label: string) => (
-    <Button variant="ghost" size="sm" loading={working === "recheck"} disabled={!!working} onClick={onRecheck} className="-my-1 -mr-2 shrink-0">
-      {working !== "recheck" && <RotateCcw aria-hidden className="size-3.5" />}
-      {label}
-    </Button>
-  );
-
-  let heading;
-  if (!review) {
-    heading = (
-      <>
-        <Sparkles aria-hidden className="size-4 shrink-0 text-ube-600" />
-        <span className="flex-1">Not checked yet</span>
-        {recheck("Check it")}
-      </>
-    );
-  } else {
-    heading = (
-      <>
-        {must ? (
-          <AlertTriangle aria-hidden className="size-4 shrink-0 text-warn" />
-        ) : (
-          <CircleCheck aria-hidden className="size-4 shrink-0 text-ok" />
-        )}
-        <span className="flex-1">
-          {must
-            ? `Fix ${plural(must, "thing", "things")} before sending`
-            : should
-              ? `Ready to send · ${plural(should, "way", "ways")} to make it stronger`
-              : "Ready to send"}
-        </span>
-        {stale && recheck("Check again")}
-      </>
-    );
-  }
+  const { words, flatRhythm } = aiTells(text);
+  const flagged = words.length > 0 || flatRhythm;
 
   return (
     <Card>
-      <div className="flex min-h-11 items-center gap-2 px-3 py-2 text-[14px] font-semibold" role="status" aria-live="polite">
-        {heading}
+      <div className="flex min-h-11 items-center gap-2 px-3 py-2 text-[14px] font-semibold">
+        <Wand2 aria-hidden className="size-4 shrink-0 text-ube-600" />
+        <span className="flex-1">Humanize</span>
+        {canUndo && (
+          <Button variant="ghost" size="sm" disabled={!!working} onClick={onUndo} className="-my-1 -mr-2 shrink-0">
+            <Undo2 aria-hidden className="size-3.5" />
+            Undo
+          </Button>
+        )}
       </div>
+      <p className="border-t border-line px-3 py-2 text-[13px] leading-snug" role="status" aria-live="polite">
+        {flagged ? (
+          <span className="text-warn">
+            {words.length > 0 && <>Sounds AI-written: {words.map((w) => `“${w}”`).join(", ")}. </>}
+            {flatRhythm && "Every sentence is about the same length. "}
+            Try Sound natural.
+          </span>
+        ) : (
+          <span className="text-subtle">No AI-sounding words found. Rewrite it in another style if you like.</span>
+        )}
+      </p>
       {error && (
         <p role="alert" className="border-t border-line px-3 py-2 text-[13px] text-bad">
           {error}
         </p>
       )}
-      {review && review.length > 0 && (
-        <ul className="border-t border-line">
-          {review.map((n) => (
-            <li key={n.id} className="flex gap-2.5 border-b border-line px-3 py-2.5 last:border-b-0">
-              <span
-                aria-hidden
-                className={`mt-1.75 size-1.5 shrink-0 rounded-full ${n.fixed ? "bg-line" : n.severity === "must" ? "bg-warn" : "bg-ube-500"}`}
-              />
-              <div className="min-w-0 flex-1">
-                <p className={`text-[14px] leading-snug ${n.fixed ? "text-subtle" : "text-ink"}`}>
-                  <span className="sr-only">{n.fixed ? "Fixed: " : n.severity === "must" ? "Fix before sending: " : "Suggestion: "}</span>
-                  {n.note}
-                </p>
-                {n.quote && !n.fixed && <p className="mt-1 line-clamp-2 text-[13px] text-subtle italic">“{n.quote}”</p>}
-              </div>
-              {n.fixed ? (
-                <span className="flex shrink-0 items-center gap-1 self-start text-[13px] font-medium text-ok">
-                  <Check aria-hidden className="size-3.5" />
-                  Fixed
-                </span>
-              ) : (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className="shrink-0 self-start"
-                  loading={working === n.id}
-                  disabled={!!working}
-                  onClick={() => onFix(n.id)}
-                  aria-label={`Fix: ${n.note}`}
-                >
-                  {working !== n.id && <Wand2 aria-hidden className="size-3.5" />}
-                  Fix
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="grid grid-cols-2 gap-1.5 border-t border-line p-2">
+        {HUMANIZE_TOOLS.map((t) => (
+          <Button
+            key={t.id}
+            variant="secondary"
+            size="sm"
+            loading={working === `h:${t.id}`}
+            disabled={!!working}
+            onClick={() => onRun(t.id)}
+            title={t.hint}
+            aria-label={`${t.label}: ${t.hint}`}
+            className="justify-start"
+          >
+            {t.label}
+          </Button>
+        ))}
+      </div>
     </Card>
   );
 }
@@ -208,8 +166,7 @@ export function DraftView({
   checking = false,
   rules,
   onSaveRules,
-  onFix,
-  onRecheck,
+  onHumanize,
   error,
   usage,
   onTone,
@@ -233,15 +190,13 @@ export function DraftView({
   busy: boolean;
   /** NFR-1: the letter so far while it's being written. */
   streaming?: string;
-  /** The letter is written and being reviewed. */
+  /** The letter is shown and is being reviewed and fixed in the background; Copy and Edit wait for the polished version. */
   checking?: boolean;
   /** "My letter rules" and a way to change them without leaving the letter. */
   rules: string;
   onSaveRules: (rules: string) => Promise<void>;
-  /** Fix one review note in this text; resolves with an error message or null. */
-  onFix: (draftId: string, noteId: string, text: string) => Promise<string | null>;
-  /** Review the letter as it is now; resolves with an error message or null. */
-  onRecheck: (draftId: string, text: string) => Promise<string | null>;
+  /** Rewrite the whole letter in one style; resolves with an error message or null. */
+  onHumanize: (draftId: string, mode: HumanizeMode, text: string) => Promise<string | null>;
   error: string | null;
   usage: string | null;
   onTone: (t: Tone) => void;
@@ -262,32 +217,43 @@ export function DraftView({
   const [copied, setCopied] = useState(false);
   const [lockedNote, setLockedNote] = useState(false);
   const copyTimer = useRef<number>(undefined);
-  /** A review note being fixed, "recheck", or null. */
+  /** The Humanize rewrite running ("h:<mode>"), or null. */
   const [working, setWorking] = useState<string | null>(null);
-  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [humanizeError, setHumanizeError] = useState<string | null>(null);
+  /** The letter before the last Humanize rewrite, per version, so Undo can bring it back. */
+  const [beforeRewrite, setBeforeRewrite] = useState<Record<string, string>>({});
 
   useEffect(() => {
     setEditing(false);
     setCopied(false);
-    setReviewError(null);
+    setHumanizeError(null);
   }, [draft?.id]);
 
-  const edited = !!draft && edits[draft.id] !== undefined && edits[draft.id] !== draft.text;
-  const stale = edited || !!draft?.review?.some((n) => n.fixed);
-  const frozen = busy || !!working;
-
-  /** Fixes and re-checks save the letter on the server, so local edits are folded in. */
-  async function reviewAction(kind: string, run: (id: string, text: string) => Promise<string | null>) {
+  async function humanize(mode: HumanizeMode) {
     if (!draft || working) return;
     const id = draft.id;
-    setWorking(kind);
-    setReviewError(null);
-    const err = await run(id, text);
+    const previous = text;
+    setWorking(`h:${mode}`);
+    setHumanizeError(null);
+    const err = await onHumanize(id, mode, previous);
     setWorking(null);
-    if (err) return setReviewError(err);
+    if (err) return setHumanizeError(err);
     setEditing(false);
     setEdits(({ [id]: _, ...rest }) => rest);
+    setBeforeRewrite((b) => ({ ...b, [id]: previous }));
   }
+
+  /** Puts the earlier text back as a local edit; Copy uses it from there. */
+  function undoRewrite() {
+    if (!draft) return;
+    const previous = beforeRewrite[draft.id];
+    if (previous === undefined) return;
+    setText(previous);
+    setBeforeRewrite(({ [draft.id]: _, ...rest }) => rest);
+  }
+
+  // While the letter is being polished, nothing can change or copy it: the polished version replaces it.
+  const frozen = busy || checking || !!working;
   useEffect(() => () => window.clearTimeout(copyTimer.current), []);
 
   async function copy() {
@@ -347,24 +313,6 @@ export function DraftView({
         <Versions versions={versions} current={draft} keep={keep} paid={paid} busy={frozen} onPick={onPickVersion} />
         {error && <Banner>{error}</Banner>}
         {draft?.warning && !busy && <Banner tone="warn">{draft.warning}</Banner>}
-        {busy && checking && (
-          <Card>
-            <p className="flex min-h-11 items-center gap-2 px-3 py-2 text-[14px] font-semibold" role="status">
-              <Loader2 aria-hidden className="size-4 animate-spin text-ube-600 motion-reduce:animate-none" />
-              Checking it against the job post…
-            </p>
-          </Card>
-        )}
-        {draft && !busy && (
-          <LetterReview
-            review={draft.review}
-            stale={stale}
-            working={working}
-            error={reviewError}
-            onFix={(noteId) => void reviewAction(noteId, (id, t) => onFix(id, noteId, t))}
-            onRecheck={() => void reviewAction("recheck", onRecheck)}
-          />
-        )}
 
         {(busy || draft) && (
         <Card className="relative">
@@ -414,13 +362,24 @@ export function DraftView({
           {draft && !busy && (
             <div className="flex items-center justify-between border-t border-line px-2 py-1">
               <span className="tabular px-2 text-[13px] text-subtle">{words} words</span>
-              <Button variant="ghost" disabled={!!working} onClick={() => setEditing((e) => !e)}>
+              <Button variant="ghost" disabled={frozen} onClick={() => setEditing((e) => !e)}>
                 {editing ? <Check aria-hidden className="size-4" /> : <Pencil aria-hidden className="size-4" />}
                 {editing ? "Done editing" : "Edit"}
               </Button>
             </div>
           )}
         </Card>
+        )}
+
+        {draft && !busy && !checking && (
+          <Humanize
+            text={text}
+            working={working}
+            error={humanizeError}
+            canUndo={beforeRewrite[draft.id] !== undefined}
+            onRun={(mode) => void humanize(mode)}
+            onUndo={undoRewrite}
+          />
         )}
 
         {draft && !busy && draft.sourcesUsed.length > 0 && (
@@ -464,7 +423,12 @@ export function DraftView({
           </Button>
         </div>
         <p className="mt-2 text-center text-[13px] text-subtle" aria-live="polite">
-          {tracker === "saved" || tracker === "marking" ? (
+          {checking ? (
+            <span className="inline-flex items-center gap-1.5">
+              <Loader2 aria-hidden className="size-3.5 animate-spin motion-reduce:animate-none" />
+              Checking and polishing your letter…
+            </span>
+          ) : tracker === "saved" || tracker === "marking" ? (
             <>
               Saved to your tracker. Sent it already?{" "}
               <button

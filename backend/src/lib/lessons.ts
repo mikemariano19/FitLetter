@@ -131,15 +131,6 @@ export async function learnFromLetter(userId: ObjectId, category: string, first:
   ]);
 }
 
-/** The user pressed Fix, or checked an edited letter again. */
-export async function learnFromEdit(userId: ObjectId, category: string, notes: ReviewNote[], stage: "fixed" | "recheck") {
-  await Promise.all([
-    quietly("stats", () => countStats(byKind(notes), stage)),
-    quietly("user", () => rememberForUser(userId, byKind(notes))),
-    quietly("shared", () => shareByJobType(category, notes)),
-  ]);
-}
-
 /** Shared rules per job type change slowly; cache them for ten minutes. */
 const sharedCache = new Map<string, { at: number; rules: string[] }>();
 async function sharedRules(category: string): Promise<string[]> {

@@ -1,5 +1,6 @@
 import type { Analysis, Application, ApplicationEvent, ApplicationStatus, Draft, SimilarApplication, JobPost, Limits, PaidPlan, PlanLimits, ReadProject, Resume, Tone, Usage, User } from "./types";
 import type { PageJob } from "../content/parsers";
+import type { HumanizeMode } from "./humanize";
 
 // The local backend is a development fallback only; production builds must set VITE_API_URL (scripts/package.mjs checks).
 const BASE = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:3000" : "")).replace(/\/$/, "");
@@ -129,8 +130,11 @@ export const api = {
     analysisId: string,
     tone: Tone,
     onText?: (soFar: string) => void,
-    /** The letter is written and being checked; false again if a rewrite starts. */
-    onChecking?: (checking: boolean) => void,
+    /**
+     * After the letter resolves: the letter reviewed and fixed in the background.
+     * draft is null if nothing changed, the polish failed or the connection dropped.
+     */
+    onPolished?: (draftId: string, draft: Draft | null) => void,
   ): Promise<{ draft: Draft; versions: Draft[]; usage: Usage }> {
     const token = await getToken();
     let res: Response;
@@ -150,16 +154,20 @@ export const api = {
     // Checks before writing starts (limits, tone) come back as an ordinary JSON error.
     if (!res.ok || !res.body || !(res.headers.get("content-type") ?? "").includes("ndjson")) {
       const body = (await res.json().catch(() => null)) as ({ error?: { code: string; message: string } } & { draft?: Draft; versions?: Draft[]; usage?: Usage }) | null;
-      if (res.ok && body?.draft && body.usage) return { draft: body.draft, versions: body.versions ?? [body.draft], usage: body.usage };
+      if (res.ok && body?.draft && body.usage) {
+        // A plain JSON answer is polished already. A task, not a microtask: the caller handles the draft first.
+        const done = body.draft;
+        setTimeout(() => onPolished?.(done.id, null), 0);
+        return { draft: done, versions: body.versions ?? [done], usage: body.usage };
+      }
       if (res.status === 401) await setToken(null);
       throw new ApiError(res.status, body?.error?.code ?? "server_error", body?.error?.message ?? "Something went wrong. Please try again.");
     }
 
     type Event =
       | { type: "text"; text: string }
-      | { type: "restart" }
-      | { type: "checking" }
       | { type: "done"; draft: Draft; versions?: Draft[]; usage: Usage }
+      | { type: "polished"; draftId: string; draft: Draft | null }
       | { type: "error"; error: { code: string; message: string } };
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
     let buffer = "";
@@ -183,14 +191,30 @@ export const api = {
         if (ev.type === "text") {
           letter += ev.text;
           onText?.(letter);
-        } else if (ev.type === "restart") {
-          letter = "";
-          onText?.(letter);
-          onChecking?.(false);
-        } else if (ev.type === "checking") {
-          onChecking?.(true);
         } else if (ev.type === "done") {
-          void reader.cancel().catch(() => undefined);
+          // The letter is saved. Its polished version follows on the same stream; read it in the background.
+          const draftId = ev.draft.id;
+          void (async () => {
+            let rest = buffer;
+            try {
+              for (;;) {
+                const end = rest.indexOf("\n");
+                if (end >= 0) {
+                  const line = rest.slice(0, end).trim();
+                  rest = rest.slice(end + 1);
+                  const next = line ? (JSON.parse(line) as Event) : null;
+                  if (next?.type === "polished") return onPolished?.(next.draftId, next.draft);
+                  continue;
+                }
+                const c = await reader.read();
+                if (c.done) break;
+                rest += c.value;
+              }
+            } catch {
+              // fall through: the letter stays as written
+            }
+            onPolished?.(draftId, null);
+          })();
           return { draft: ev.draft, versions: ev.versions ?? [ev.draft], usage: ev.usage };
         } else if (ev.type === "error") {
           throw new ApiError(500, ev.error.code, ev.error.message);
@@ -198,13 +222,10 @@ export const api = {
       }
     }
   },
+  /** Humanize: rewrites the whole letter in one style. Uses one AI action. */
+  humanizeDraft: (draftId: string, mode: HumanizeMode, text: string) =>
+    request<{ draft: Draft; editsLeft: number }>(`/api/drafts/${draftId}/humanize`, { method: "POST", body: JSON.stringify({ mode, text }) }),
   /** Saved letter versions for one analysis, newest first. No credit used. */
-  /** Rewrites the letter to resolve one review note. Uses one AI action, not a letter credit. */
-  fixDraft: (draftId: string, noteId: string, text: string) =>
-    request<{ draft: Draft; editsLeft: number }>(`/api/drafts/${draftId}/fix`, { method: "POST", body: JSON.stringify({ noteId, text }) }),
-  /** Saves the letter as edited and reviews it again. */
-  recheckDraft: (draftId: string, text: string) =>
-    request<{ draft: Draft; editsLeft: number }>(`/api/drafts/${draftId}/review`, { method: "POST", body: JSON.stringify({ text }) }),
   draftVersions: (analysisId: string) => request<{ versions: Draft[] }>(`/api/drafts?analysisId=${encodeURIComponent(analysisId)}`),
   listApplications: () => request<{ applications: Application[]; limit: number | null }>("/api/applications"),
   saveApplication: (draftId: string, letterText: string) =>
