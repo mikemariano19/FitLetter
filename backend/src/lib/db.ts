@@ -1,6 +1,6 @@
 import { MongoClient, type Collection, type Db, type ObjectId } from "mongodb";
 import { env } from "./env";
-import type { GapItem, MetItem, ParsedResume, ReviewKind, ReviewNote, Tone, Tweak } from "./schemas";
+import type { ApplyStep, GapItem, InterviewPrep, MessageKind, MetItem, ParsedResume, ReviewKind, ReviewNote, SavedMessage, ScreeningAnswer, Tone, Tweak } from "./schemas";
 
 export type Plan = "free" | "pro_monthly" | "pro_yearly" | "pass";
 export type PlanStatus = "active" | "past_due" | "canceled" | "expired";
@@ -75,6 +75,10 @@ export interface JobPostDoc {
   requirements: string[];
   niceToHave: string[];
   tone: "formal" | "neutral" | "casual";
+  /** What the post asks every applicant to do. Missing on posts read before this existed: read on the next open. */
+  applySteps?: ApplyStep[];
+  /** Questions the post asks applicants to answer, in its own words. */
+  questions?: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -91,6 +95,8 @@ export interface AnalysisDoc {
   gaps: GapItem[];
   /** FR-15: generated on request, for this resume version and job. */
   tweaks?: Tweak[] | null;
+  /** Answers to the post's questions and the user's own, on request. */
+  answers?: ScreeningAnswer[] | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -202,6 +208,10 @@ export interface ApplicationDoc {
    * applying, and reminders only start once the job is Applied. null: don't ask.
    */
   confirmAt?: Date | null;
+  /** The last follow-up and thank-you message written for this job. */
+  messages?: Partial<Record<MessageKind, SavedMessage>>;
+  /** Pro: likely interview questions with answers from the resume. */
+  prep?: InterviewPrep | null;
   createdAt: Date;
   updatedAt: Date;
 }

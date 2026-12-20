@@ -14,6 +14,7 @@ import type { ReviewKind, ReviewNote } from "./schemas";
 
 /** What to avoid, per kind, in words the writer can act on. */
 export const KIND_REMINDER: Record<ReviewKind, string> = {
+  instructions: "Leaving out a word or first line the job post asks every applicant to use.",
   truth: "Stating something the resume doesn't show, or claiming a listed gap.",
   undercut: "Arguing against the candidate: calling their own work irrelevant, shrinking it or apologizing.",
   gaps: "Naming more than one gap, or a gap in years of experience.",

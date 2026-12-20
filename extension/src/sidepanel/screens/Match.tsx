@@ -2,6 +2,8 @@ import { ChevronDown, CircleCheck, CircleDashed, CircleMinus, Lock, Sparkles } f
 import type { ReactNode } from "react";
 import type { Analysis, JobPost, ParsedResume, SimilarApplication, Tweak } from "../../lib/types";
 import type { ScamFlag } from "../../lib/scam";
+import { Answers } from "../components/Answers";
+import { ApplySteps } from "../components/ApplySteps";
 import { ScamNotice } from "../components/ScamNotice";
 import { SimilarNotice } from "../components/SimilarNotice";
 import { plural, sourceLabel } from "../lib";
@@ -30,6 +32,8 @@ export function Match({
   similar,
   onOpenSimilar,
   scam,
+  onAnswer,
+  onRemoveAnswer,
 }: {
   job: JobPost;
   analysis: Analysis;
@@ -49,6 +53,9 @@ export function Match({
   onOpenSimilar: (applicationId: string) => void;
   /** Scam warning signs found in the post's text. */
   scam: ScamFlag[];
+  /** Answers to the employer's questions; each resolves with an error message or null. */
+  onAnswer: (body: { question?: string; redo?: string }) => Promise<string | null>;
+  onRemoveAnswer: (answerId: string) => Promise<string | null>;
 }) {
   const v = verdict(analysis.score);
   const required = job.requirements.length;
@@ -79,6 +86,7 @@ export function Match({
       <div className="flex flex-col gap-3 px-4 pb-6">
         <ScamNotice flags={scam} />
         <SimilarNotice similar={similar} onOpen={onOpenSimilar} />
+        <ApplySteps steps={job.applySteps ?? []} />
         {resume.projects.length === 0 && showsWork(job) && (
           <Banner tone="info">
             <strong className="font-semibold">Your resume has no projects or portfolio.</strong> For jobs like this, a letter that points to work the employer can
@@ -134,6 +142,8 @@ export function Match({
             </ul>
           </Section>
         )}
+
+        <Answers questions={job.questions} answers={analysis.answers} resume={resume} onAnswer={onAnswer} onRemove={onRemoveAnswer} />
 
         <Tweaks
           tweaks={analysis.tweaks}

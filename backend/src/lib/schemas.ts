@@ -101,6 +101,10 @@ export const JobInputSchema = z.object({
 });
 export type JobInput = z.infer<typeof JobInputSchema>;
 
+/** What a post asks every applicant to do, beyond the job itself (a code word, a subject line, a video). */
+export const APPLY_STEP_KINDS = ["include_phrase", "start_with", "subject_line", "attach", "video", "answer_questions", "apply_via", "other"] as const;
+export type ApplyStepKind = (typeof APPLY_STEP_KINDS)[number];
+
 /** Extract step (SRD §9.1). */
 export const ExtractedJobSchema = z.object({
   title: z.string(),
@@ -108,8 +112,32 @@ export const ExtractedJobSchema = z.object({
   requirements: z.array(z.string()),
   niceToHave: z.array(z.string()),
   tone: z.enum(["formal", "neutral", "casual"]),
+  applySteps: z.array(
+    z.object({
+      kind: z.enum(APPLY_STEP_KINDS),
+      action: z.string(),
+      quote: z.string(),
+      text: z.string().nullable(),
+    }),
+  ),
+  questions: z.array(z.string()),
 });
 export type ExtractedJob = z.infer<typeof ExtractedJobSchema>;
+
+/**
+ * One application instruction, checked against the post's own words.
+ * inLetter: the letter itself carries it (a code word or a set first line).
+ */
+export interface ApplyStep {
+  kind: ApplyStepKind;
+  /** What to do, to the job seeker: "Start your message with the word Banana". */
+  action: string;
+  /** The post's own words, so the user can see it's real. */
+  quote: string;
+  /** The exact word, phrase or subject line to use, if the post gives one. */
+  text: string | null;
+  inLetter: boolean;
+}
 
 /** Match step (SRD §9.2), one verdict per requirement as the model sees it. */
 export const MatchVerdictSchema = z.object({
@@ -151,7 +179,7 @@ export const WrittenLetterSchema = z.object({
 export type WrittenLetter = z.infer<typeof WrittenLetterSchema>;
 
 /** Review step: what to fix before the letter is sent. */
-export const REVIEW_KINDS = ["truth", "undercut", "gaps", "opener", "close", "rules", "tailor", "company", "missing", "filler", "proof", "employer", "copy", "length", "tone"] as const;
+export const REVIEW_KINDS = ["instructions", "truth", "undercut", "gaps", "opener", "close", "rules", "tailor", "company", "missing", "filler", "proof", "employer", "copy", "length", "tone"] as const;
 export type ReviewKind = (typeof REVIEW_KINDS)[number];
 
 export const LetterReviewSchema = z.object({
@@ -272,4 +300,53 @@ export interface Tweak {
   after: string;
   why: string;
   applied: boolean;
+}
+
+// ── Screening answers ───────────────────────────────────────────────────────
+export const ScreeningAnswersSchema = z.object({
+  answers: z.array(
+    z.object({
+      question: z.string(),
+      answer: z.string(),
+      sources: z.array(z.string()),
+      needsYou: z.string().nullable(),
+    }),
+  ),
+});
+/** An answer to one question the employer asks, from resume facts only. */
+export interface ScreeningAnswer {
+  id: string;
+  question: string;
+  answer: string;
+  sources: string[];
+  /** What only the user can fill in ([brackets] in the answer), or a number to check. */
+  needsYou: string | null;
+  /** From the post, or added by the user. */
+  fromPost: boolean;
+}
+export const ScreeningQuestionSchema = z.string().trim().min(5, "Type the whole question.").max(500, "Keep the question under 500 characters.");
+/** Questions answered per job, the post's and the user's together. */
+export const MAX_ANSWERS = 10;
+
+// ── Follow-up and thank-you messages ────────────────────────────────────────
+export const MESSAGE_KINDS = ["follow_up", "thank_you"] as const;
+export type MessageKind = (typeof MESSAGE_KINDS)[number];
+export const WrittenMessageSchema = z.object({ subject: z.string(), message: z.string() });
+export interface SavedMessage {
+  subject: string;
+  text: string;
+  createdAt: Date;
+}
+
+// ── Interview prep (Pro) ────────────────────────────────────────────────────
+export const InterviewPrepSchema = z.object({
+  questions: z.array(z.object({ question: z.string(), why: z.string(), answer: z.string(), sources: z.array(z.string()) })),
+  gaps: z.array(z.object({ gap: z.string(), answer: z.string() })),
+  toAsk: z.array(z.string()),
+});
+export interface InterviewPrep {
+  questions: { question: string; why: string; answer: string; sources: string[]; check: string | null }[];
+  gaps: { gap: string; answer: string }[];
+  toAsk: string[];
+  createdAt: Date;
 }

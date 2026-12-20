@@ -1,5 +1,6 @@
 import { ObjectId } from "mongodb";
 import { NextResponse, type NextRequest } from "next/server";
+import { publicMessages, publicPrep } from "@/lib/application-context";
 import { collections } from "@/lib/db";
 import { ApiError, handle } from "@/lib/http";
 import { ApplicationPatchSchema } from "@/lib/schemas";
@@ -22,7 +23,12 @@ export const GET = handle(async (request: NextRequest, ctx: Ctx) => {
   const row = await applications.findOne({ _id: await applicationId(ctx), userId: user._id });
   if (!row) throw new ApiError(404, "not_found", "That application wasn't found.");
   const job = await jobPosts.findOne({ _id: row.jobPostId, userId: user._id });
-  return NextResponse.json({ application: publicApplication(row, job), letterText: row.letterText });
+  return NextResponse.json({
+    application: publicApplication(row, job),
+    letterText: row.letterText,
+    messages: publicMessages(row.messages),
+    prep: publicPrep(row.prep),
+  });
 });
 
 /**

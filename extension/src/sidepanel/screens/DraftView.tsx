@@ -1,7 +1,8 @@
 import { Check, ChevronDown, ListChecks, Copy, Loader2, Lock, Pencil, RefreshCw, Undo2, Wand2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { aiTells, HUMANIZE_TOOLS, type HumanizeMode } from "../../lib/humanize";
-import type { Draft, ParsedResume, Tone } from "../../lib/types";
+import type { ApplyStep, Draft, ParsedResume, Tone } from "../../lib/types";
+import { ApplySteps } from "../components/ApplySteps";
 import { highlightRuns, sourceLabel } from "../lib";
 import { countRules, LetterRules } from "../components/LetterRules";
 import { ActionBar, Banner, Button, Card, Screen } from "../components/ui";
@@ -176,7 +177,10 @@ export function DraftView({
   onOpenTracker,
   onUpgrade,
   onMarkApplied,
+  applySteps = [],
 }: {
+  /** What the post asks every applicant to do: a last check before copying. */
+  applySteps?: ApplyStep[];
   draft: Draft | null;
   /** Saved letters for this job, newest first. */
   versions: Draft[];
@@ -370,6 +374,8 @@ export function DraftView({
           )}
         </Card>
         )}
+
+        {draft && !busy && <ApplySteps steps={applySteps} compact />}
 
         {draft && !busy && !checking && (
           <Humanize

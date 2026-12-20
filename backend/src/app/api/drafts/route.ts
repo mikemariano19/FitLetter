@@ -71,6 +71,7 @@ export const POST = handle(async (request: Request) => {
     rules: user.letterRules ?? null,
     otherCompanies: await otherCompanies(user._id, job._id),
     lessons: await lessonsFor(user._id, category),
+    applySteps: job.applySteps ?? [],
   };
 
   if (!(request.headers.get("accept") ?? "").includes(NDJSON)) {

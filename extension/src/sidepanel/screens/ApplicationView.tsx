@@ -2,7 +2,8 @@ import { BellOff, BellRing, CalendarPlus, Check, Copy, ExternalLink, Trash2 } fr
 import { useEffect, useRef, useState } from "react";
 import type { ApplicationPatch } from "../../lib/api";
 import { DAY, daysFromToday, daysSince, EVENT_KINDS, eventLabel, fromManila, manilaDay, whenLabel } from "../../lib/reminders";
-import type { Application, ApplicationEvent, ApplicationEventKind, ApplicationStatus } from "../../lib/types";
+import type { Application, ApplicationEvent, ApplicationEventKind, ApplicationStatus, InterviewPrep, MessageKind, Messages } from "../../lib/types";
+import { MessagesCard, PrepCard } from "../components/AfterApplying";
 import { Banner, Button, Card, IconButton, Screen, SelectField, TextArea, TextField } from "../components/ui";
 import { shortDate, STATUSES } from "../lib";
 
@@ -17,7 +18,21 @@ export function ApplicationView({
   onFollowUp,
   onAddEvent,
   onDeleteEvent,
+  messages,
+  prep,
+  paid,
+  onWriteMessage,
+  onPrepare,
+  onUpgrade,
 }: {
+  /** null while it loads, with the letter. */
+  messages: Messages | null;
+  prep: InterviewPrep | null;
+  paid: boolean;
+  /** Each resolves with an error message, or null. */
+  onWriteMessage: (kind: MessageKind) => Promise<string | null>;
+  onPrepare: () => Promise<string | null>;
+  onUpgrade: () => void;
   application: Application;
   /** null while it loads */
   letterText: string | null;
@@ -82,6 +97,10 @@ export function ApplicationView({
   const job = application.job;
   const sub = [job?.company, job?.location].filter(Boolean).join(" · ");
   const dirty = notes !== application.notes;
+  const hasInterview = application.events.some((e) => e.kind === "interview");
+  const interviewing = application.status === "interview" || application.status === "offer" || (application.status === "applied" && hasInterview);
+  const msgKinds: MessageKind[] =
+    application.status === "drafted" || application.status === "rejected" ? [] : interviewing ? ["thank_you", "follow_up"] : ["follow_up"];
 
   return (
     <Screen>
@@ -140,6 +159,10 @@ export function ApplicationView({
           </p>
           {application.status === "applied" && <FollowUp application={application} onFollowUp={onFollowUp} />}
         </section>
+
+        {msgKinds.length > 0 && <MessagesCard messages={messages} kinds={msgKinds} onWrite={onWriteMessage} />}
+
+        {interviewing && <PrepCard prep={prep} loading={messages === null} paid={paid} onPrepare={onPrepare} onUpgrade={onUpgrade} />}
 
         <Dates
           key={askInterview ? "ask" : "idle"}
@@ -268,7 +291,7 @@ function FollowUp({
         <p className="flex items-start gap-2 text-[14px] leading-snug text-warn">
           <BellRing aria-hidden className="mt-0.5 size-4 shrink-0" />
           <span>
-            <strong className="font-semibold">{since} and haven't heard back.</strong> A short, polite email asking about your application can help.
+            <strong className="font-semibold">{since} and haven't heard back.</strong> A short, polite email asking about your application can help. We'll write one for you below.
           </span>
         </p>
         <div className="mt-2.5 flex gap-2">
