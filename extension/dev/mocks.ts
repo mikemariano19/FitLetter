@@ -9,11 +9,15 @@
 //   | duplicatematch (the same warning on the match screen) | samecompany (milder note: same company, other role)
 // sentprompt ("Did you apply?" on Home) | scam (home warns about a scam post) | scammatch (on the match screen)
 //   | scammild (only a medium sign) | copied now offers "Mark as applied"
+// Getting noticed: apply (match with the post's instructions and questions) | answers (answers written)
+//   | draftapply (the letter with "Before you send it") | followup (a job due a follow-up, message written on click)
+//   | prep (Pro: a job at Interview with prep ready) | prepfree (the same job on Free)
 import type { Resume, User } from "../src/lib/types";
 
 const state = new URLSearchParams(location.search).get("state") ?? "home";
 const site = new URLSearchParams(location.search).get("site") ?? "onlinejobs";
-const proStates = ["pro", "versions", "picker", "tweaks"];
+const proStates = ["pro", "versions", "picker", "tweaks", "prep"];
+const applyStates = ["apply", "answers", "draftapply"];
 const store: Record<string, unknown> = state === "signin" ? {} : { sessionToken: "dev" };
 if (state === "pending") {
   delete store.sessionToken;
@@ -123,7 +127,23 @@ const jobPost = {
   id: "j1", site: "onlinejobs", url: pageJob.url, title: pageJob.title, company: "Hearth & Home Goods", location: "Remote", meta: pageJob.meta,
   requirements: ["2+ years of customer support experience", "Zendesk or Gorgias", "Excellent written English", "Shopify order management", "Available US Eastern hours"],
   niceToHave: ["Canva for simple graphics", "Experience with returns and refunds"],
+  applySteps: applyStates.includes(state)
+    ? [
+        { kind: "start_with", action: "Start your message with the words Blue Ocean", quote: "Start your application with the words \"Blue Ocean\" so we know you read this far.", text: "Blue Ocean", inLetter: true },
+        { kind: "subject_line", action: "Use the subject line VA Application - Your Name", quote: "Email us with the subject line: VA Application - Your Name", text: "VA Application - Your Name", inLetter: false },
+        { kind: "attach", action: "Attach a screenshot of your internet speed test", quote: "Include a screenshot of your internet speed test (speedtest.net).", text: null, inLetter: false },
+        { kind: "video", action: "Send a 1-minute Loom video introducing yourself", quote: "Applications without a short Loom intro (1 minute is fine) won't be reviewed.", text: null, inLetter: false },
+      ]
+    : [],
+  questions: applyStates.includes(state)
+    ? ["How many years of customer support experience do you have?", "What is your expected monthly salary in USD?", "Are you available to work 9 AM to 5 PM US Eastern time?"]
+    : [],
 };
+const answers = [
+  { id: "q1", fromPost: true, question: "How many years of customer support experience do you have?", sources: ["exp-1", "exp-2"], needsYou: null, answer: "Over four years. I've been a customer service representative at Concentrix since March 2022, handling 60+ chat and email tickets a day for a US telecom account. Before that I answered buyer chats and processed 300+ orders a month for an online shop." },
+  { id: "q2", fromPost: true, question: "What is your expected monthly salary in USD?", sources: [], needsYou: "Add the monthly rate you're asking for.", answer: "I'm looking for [your monthly rate] per month for full-time hours. I'm open to talking about it once I know more about the role." },
+  { id: "q3", fromPost: true, question: "Are you available to work 9 AM to 5 PM US Eastern time?", sources: ["exp-1"], needsYou: "Say yes only if you can. Change it if not.", answer: "Yes. I already support a US account at Concentrix, so I'm used to working US hours from Manila." },
+];
 const analysis = {
   id: "a1", jobPostId: "j1", resumeId: "r1", score: 74, createdAt: "2026-12-05T00:00:00Z",
   met: [
@@ -170,6 +190,49 @@ I'm available to work US Eastern hours full time. I'd be glad to talk about how 
 
 Sincerely,
 Maria Santos`,
+};
+if (applyStates.includes(state)) draft.text = `Blue Ocean\n\n${draft.text}`;
+const appMessages: Record<"follow_up" | "thank_you", { subject: string; text: string; createdAt: string } | null> = { follow_up: null, thank_you: null };
+const mockMessages = {
+  follow_up: {
+    subject: "Following up: Shopee and Lazada Store Assistant application",
+    createdAt: new Date().toISOString(),
+    text: `Dear Hiring Manager,
+
+I applied for the Shopee and Lazada Store Assistant role about two weeks ago and wanted to ask whether there's any update.
+
+I've processed 300+ orders a month for an online shop and answered its buyer chats, so the day-to-day of a busy store is familiar to me. If it would help, I'm happy to send anything else you need.
+
+Thank you,
+Maria Santos`,
+  },
+  thank_you: {
+    subject: "Thank you: Executive Assistant interview",
+    createdAt: new Date().toISOString(),
+    text: `Hi Sarah,
+
+Thank you for your time today and for walking me through the Executive Assistant role.
+
+Keeping a calendar and inbox in order for a busy broker sounds a lot like the 60+ tickets a day I handle at Concentrix: fast replies, nothing dropped. I'd like to move forward, and I'm glad to send anything that would help.
+
+Best regards,
+Maria Santos`,
+  },
+};
+const mockPrep = {
+  createdAt: new Date().toISOString(),
+  questions: [
+    { question: "Tell me about yourself.", why: "They want a short story that ends with why you fit this job.", sources: ["exp-1", "exp-2"], check: null, answer: "I've spent the last four years in customer support. At Concentrix I handle 60+ chat and email tickets a day for a US telecom account and have kept a 94% satisfaction score for 18 months. Before that I ran buyer chats and orders for a small online shop. I'm moving into assistant work because the part I'm best at is keeping many small things on track for someone." },
+    { question: "How do you keep track of many tasks and requests at once?", why: "An executive assistant juggles calendar, inbox and errands. They want a system, not a promise.", sources: ["exp-1"], check: null, answer: "At Concentrix I work a queue of 60+ tickets a day, so I sort by urgency first, reply to quick ones at once, and keep notes on anything waiting on someone else. Nothing sits without a next step." },
+    { question: "Tell me about a time you handled an upset customer or client.", why: "They're checking how you stay calm and fix the problem.", sources: ["exp-1"], check: null, answer: "On the telecom account, customers often write in angry about bills. I start by saying what I'll do and by when, then do it. That's a big part of how I've kept a 94% satisfaction score." },
+    { question: "Why do you want this role?", why: "They want to hear you understand the job, not just want a job.", sources: ["exp-2"], check: null, answer: "I like being the person who keeps things running in the background. Helping a small shop handle 300+ orders a month showed me I'm good at it, and supporting one busy broker is the same work with more trust." },
+  ],
+  gaps: [{ gap: "Experience with real estate CRMs", answer: "I haven't used a real estate CRM yet. I use Zendesk every day, which works the same way: records, follow-ups and notes. I'd go through your CRM's training videos in my first week." }],
+  toAsk: [
+    "What does a good first month look like for the person in this role?",
+    "Which part of your week would you most like to hand off first?",
+    "How do you like to get updates: one summary a day, or as things happen?",
+  ],
 };
 const usage = user.paid
   ? { matchChecksLeft: null, draftsLeft: null, resetsAt: "2026-12-31T16:00:00Z" }
@@ -286,6 +349,22 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     if (!resumes.some((x) => x.isDefault) && resumes[0]) resumes[0].isDefault = true;
     return json({ ok: true });
   }
+  if (url.includes("/answers")) {
+    await new Promise((r) => setTimeout(r, 700));
+    if (method === "DELETE") return json({ analysis: { ...analysis, answers: answers.filter((a) => !url.endsWith(a.id)) } });
+    const body = JSON.parse(String(init?.body ?? "{}")) as { question?: string };
+    const extra = body.question ? [{ id: "q9", fromPost: false, question: body.question, sources: ["exp-1"], needsYou: null, answer: "At Concentrix I keep a 94% customer satisfaction score by answering each customer the way I'd want to be answered: fast, clear and kind." }] : [];
+    return json({ analysis: { ...analysis, answers: [...answers, ...extra] } }, 201);
+  }
+  if (url.endsWith("/message") && method === "POST") {
+    await new Promise((r) => setTimeout(r, 900));
+    const { kind } = JSON.parse(String(init?.body)) as { kind: "follow_up" | "thank_you" };
+    return json({ messages: { ...appMessages, [kind]: mockMessages[kind] } }, 201);
+  }
+  if (url.endsWith("/prep") && method === "POST") {
+    await new Promise((r) => setTimeout(r, 900));
+    return json({ prep: mockPrep }, 201);
+  }
   if (url.endsWith("/tweaks") && method === "POST")
     return new Promise<Response>((r) => setTimeout(() => r(json({ analysis: { ...analysis, tweaks } })), 600));
   if (url.includes("/tweaks/")) return json({ ok: true });
@@ -293,7 +372,7 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   if (url.endsWith("/api/analyses") && state === "outofchecks") return json({ error: { code: "limit_reached", message: "out" } }, 403);
   if (url.endsWith("/api/analyses")) {
     const { resumeId } = JSON.parse(String(init?.body ?? "{}"));
-    return json({ analysis: { ...analysis, resumeId: resumeId ?? "r1", tweaks: state === "tweaks" ? tweaks : null }, usage, cached: false });
+    return json({ analysis: { ...analysis, resumeId: resumeId ?? "r1", tweaks: state === "tweaks" ? tweaks : null, answers: state === "answers" ? answers : null }, usage, cached: false });
   }
   if (url.endsWith("/api/applications/similar")) return json({ similar });
   if (url.includes("/events/") && method === "DELETE") {
@@ -309,7 +388,8 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   if (url.endsWith("/api/applications") && method === "GET") return json({ applications, limit: 25 });
   if (url.endsWith("/api/applications") && method === "POST")
     return state === "trackerfull" ? json({ error: { code: "tracker_full", message: "full" } }, 403) : json({ application: applications[0], created: true }, 201);
-  if (url.includes("/api/applications/") && method === "GET") return json({ application: applications.find((a) => url.endsWith(a.id)), letterText: draft.text });
+  if (url.includes("/api/applications/") && method === "GET")
+    return json({ application: applications.find((a) => url.endsWith(a.id)), letterText: draft.text, messages: appMessages, prep: state === "prep" ? mockPrep : null });
   if (url.includes("/api/applications/") && method === "PATCH") {
     const a = applications.find((x) => url.endsWith(x.id))!;
     const { followedUp, ...patch } = JSON.parse(String(init?.body));
@@ -420,5 +500,17 @@ if (["tracker", "trackerempty", "application", "reminders", "calendar", "appdate
 }
 if (["duplicatematch", "samecompany", "scammatch"].includes(state)) void clickWhenReady(/Check my fit/);
 if (state === "versions") void clickWhenReady(/^Versions$/);
+if (["apply", "answers", "draftapply"].includes(state)) {
+  void (async () => {
+    await clickWhenReady(/Check my fit/);
+    if (state === "draftapply") await clickWhenReady(/Write my cover letter/);
+  })();
+}
+if (["followup", "prep", "prepfree"].includes(state)) {
+  void (async () => {
+    await clickLabel("Your applications");
+    await clickWhenReady(state === "followup" ? /^Shopee and Lazada/ : /^Executive Assistant/);
+  })();
+}
 if (state === "upgrade") void clickLabel("Free plan. See Pro plans");
 if (["pro", "pastdue", "passending", "expired"].includes(state) && new URLSearchParams(location.search).has("settings")) void clickLabel("Settings");

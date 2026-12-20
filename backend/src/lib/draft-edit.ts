@@ -46,6 +46,7 @@ export async function loadForEdit(request: Request, user: UserDoc, id: string) {
     gaps: analysis.gaps,
     rules: user.letterRules ?? null,
     otherCompanies: await otherCompanies(user._id, job._id),
+    applySteps: job.applySteps ?? [],
   };
   return { draft, base, category: jobCategory(job.title) };
 }

@@ -12,6 +12,9 @@ export function publicJob(j: JobPostDoc) {
     meta: j.meta,
     requirements: j.requirements,
     niceToHave: j.niceToHave,
+    /** null: read before these existed, not checked yet. */
+    applySteps: j.applySteps ?? null,
+    questions: j.questions ?? null,
   };
 }
 
@@ -24,6 +27,7 @@ export function publicAnalysis(a: AnalysisDoc) {
     met: a.met,
     gaps: a.gaps,
     tweaks: a.tweaks ?? null,
+    answers: a.answers ?? null,
     createdAt: a.createdAt.toISOString(),
   };
 }

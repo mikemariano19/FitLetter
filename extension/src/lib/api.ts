@@ -1,4 +1,4 @@
-import type { Analysis, Application, ApplicationEvent, ApplicationStatus, Draft, SimilarApplication, JobPost, Limits, PaidPlan, PlanLimits, ReadProject, Resume, Tone, Usage, User } from "./types";
+import type { Analysis, Application, ApplicationEvent, ApplicationStatus, Draft, InterviewPrep, MessageKind, Messages, SimilarApplication, JobPost, Limits, PaidPlan, PlanLimits, ReadProject, Resume, Tone, Usage, User } from "./types";
 import type { PageJob } from "../content/parsers";
 import type { HumanizeMode } from "./humanize";
 
@@ -117,6 +117,11 @@ export const api = {
       body: JSON.stringify({ jobPostId, resumeId }),
     }),
   tweaks: (analysisId: string) => request<{ analysis: Analysis }>(`/api/analyses/${analysisId}/tweaks`, { method: "POST" }),
+  /** Answers to the employer's questions: the post's own (no question), one more, or one again (redo). One AI action. */
+  answers: (analysisId: string, body: { question?: string; redo?: string } = {}) =>
+    request<{ analysis: Analysis }>(`/api/analyses/${analysisId}/answers`, { method: "POST", body: JSON.stringify(body) }),
+  removeAnswer: (analysisId: string, answerId: string) =>
+    request<{ analysis: Analysis }>(`/api/analyses/${analysisId}/answers?answerId=${encodeURIComponent(answerId)}`, { method: "DELETE" }),
   markTweak: (analysisId: string, tweakId: string, applied: boolean) =>
     request<{ analysis: Analysis }>(`/api/analyses/${analysisId}/tweaks/${tweakId}`, {
       method: "PATCH",
@@ -233,7 +238,13 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ draftId, letterText }),
     }),
-  getApplication: (id: string) => request<{ application: Application; letterText: string }>(`/api/applications/${id}`),
+  getApplication: (id: string) =>
+    request<{ application: Application; letterText: string; messages: Messages; prep: InterviewPrep | null }>(`/api/applications/${id}`),
+  /** A follow-up or thank-you message from the letter that was sent. One AI action. */
+  writeMessage: (id: string, kind: MessageKind) =>
+    request<{ messages: Messages }>(`/api/applications/${id}/message`, { method: "POST", body: JSON.stringify({ kind }) }),
+  /** Pro: interview questions with answers from the resume. One AI action. */
+  prepareInterview: (id: string) => request<{ prep: InterviewPrep }>(`/api/applications/${id}/prep`, { method: "POST" }),
   updateApplication: (id: string, patch: ApplicationPatch) =>
     request<{ application: Application }>(`/api/applications/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
   deleteApplication: (id: string) => request<void>(`/api/applications/${id}`, { method: "DELETE" }),

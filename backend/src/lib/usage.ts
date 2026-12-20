@@ -68,6 +68,11 @@ export async function recordUse(userId: ObjectId, counter: Counter | null, aiAct
   );
 }
 
+/** recordUse for background extras: a failure to count never fails the request. */
+export async function recordUseQuietly(userId: ObjectId): Promise<void> {
+  await recordUse(userId, null).catch(() => undefined);
+}
+
 /** A letter copied from the panel. Counts toward no limit; it's for the launch metrics. */
 export async function recordCopy(userId: ObjectId): Promise<void> {
   const { usage } = await collections();

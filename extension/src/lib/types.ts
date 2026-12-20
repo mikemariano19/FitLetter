@@ -117,6 +117,36 @@ export interface JobPost {
   meta: Record<string, string>;
   requirements: string[];
   niceToHave: string[];
+  /** What the post asks every applicant to do. null: not checked yet (read before this existed). */
+  applySteps: ApplyStep[] | null;
+  /** Questions the post asks applicants to answer, in its words. */
+  questions: string[] | null;
+}
+
+export type ApplyStepKind = "include_phrase" | "start_with" | "subject_line" | "attach" | "video" | "answer_questions" | "apply_via" | "other";
+
+/** An application instruction from the post, such as a code word or a subject line. */
+export interface ApplyStep {
+  kind: ApplyStepKind;
+  /** What to do, in plain words. */
+  action: string;
+  /** The post's own words. */
+  quote: string;
+  /** The exact word, phrase or subject to use. */
+  text: string | null;
+  /** The letter carries it already. */
+  inLetter: boolean;
+}
+
+/** An answer to one of the employer's questions, from resume facts. */
+export interface ScreeningAnswer {
+  id: string;
+  question: string;
+  answer: string;
+  sources: string[];
+  /** What only the user can fill in, or a number to check. */
+  needsYou: string | null;
+  fromPost: boolean;
 }
 
 export interface MetItem {
@@ -152,6 +182,8 @@ export interface Analysis {
   met: MetItem[];
   gaps: GapItem[];
   tweaks: Tweak[] | null;
+  /** null until asked for. */
+  answers: ScreeningAnswer[] | null;
   createdAt: string;
 }
 
@@ -171,7 +203,7 @@ export interface Draft {
 
 export interface ReviewNote {
   id: string;
-  kind: "truth" | "undercut" | "gaps" | "opener" | "close" | "rules" | "tailor" | "company" | "employer" | "copy" | "missing" | "filler" | "proof" | "length" | "tone";
+  kind: "instructions" | "truth" | "undercut" | "gaps" | "opener" | "close" | "rules" | "tailor" | "company" | "employer" | "copy" | "missing" | "filler" | "proof" | "length" | "tone";
   /** must: fix before sending. should: would make it stronger. */
   severity: "must" | "should";
   quote: string | null;
@@ -221,3 +253,21 @@ export interface SimilarApplication {
 }
 
 export type PaidPlan = Exclude<Plan, "free">;
+
+export type MessageKind = "follow_up" | "thank_you";
+
+export interface WrittenMessage {
+  subject: string;
+  text: string;
+  createdAt: string;
+}
+
+export type Messages = Record<MessageKind, WrittenMessage | null>;
+
+/** Pro: likely questions for one job's interview, answered from the resume. */
+export interface InterviewPrep {
+  questions: { question: string; why: string; answer: string; sources: string[]; check: string | null }[];
+  gaps: { gap: string; answer: string }[];
+  toAsk: string[];
+  createdAt: string;
+}

@@ -6,7 +6,7 @@ import { onActiveTabChange, readActiveJob, type ActiveJob } from "../lib/job";
 import { attentionCount, DAY, OPEN_APPLICATION_KEY, pingReminders } from "../lib/reminders";
 import { scamFlags, type ScamFlag } from "../lib/scam";
 import type { SentAnswer } from "./components/SentPrompt";
-import type { Analysis, Application, ApplicationEvent, Draft, JobPost, PaidPlan, ParsedResume, PlanLimits, Resume, SimilarApplication, Tone, Usage, User } from "../lib/types";
+import type { Analysis, Application, ApplicationEvent, Draft, InterviewPrep, MessageKind, Messages, JobPost, PaidPlan, ParsedResume, PlanLimits, Resume, SimilarApplication, Tone, Usage, User } from "../lib/types";
 import { Progress } from "./components/Progress";
 import { TopBar } from "./components/TopBar";
 import { Banner, Button, Screen } from "./components/ui";
@@ -95,6 +95,9 @@ export function App() {
   /** Scam warning signs in the job being matched (its text is only on hand at check time). */
   const [jobScam, setJobScam] = useState<ScamFlag[]>([]);
   const [letterText, setLetterText] = useState<string | null>(null);
+  /** The open tracked job's messages and interview prep; messages null while loading. */
+  const [appMessages, setAppMessages] = useState<Messages | null>(null);
+  const [appPrep, setAppPrep] = useState<InterviewPrep | null>(null);
   const [appError, setAppError] = useState<string | null>(null);
 
   // Upgrade (FR-20, section 5.4)
@@ -266,6 +269,29 @@ export function App() {
       setTweaksError(message(err, "We couldn't suggest changes this time. Please try again."));
     } finally {
       setTweaksBusy(false);
+    }
+  }
+
+  /** Answers to the employer's questions. Resolves with an error message, or null. */
+  async function answerQuestions(body: { question?: string; redo?: string }): Promise<string | null> {
+    if (!analysis) return null;
+    try {
+      const res = await api.answers(analysis.id, body);
+      setAnalysis(res.analysis);
+      return null;
+    } catch (err) {
+      return message(err, "We couldn't write that answer. Please try again.");
+    }
+  }
+
+  async function removeAnswer(answerId: string): Promise<string | null> {
+    if (!analysis) return null;
+    try {
+      const res = await api.removeAnswer(analysis.id, answerId);
+      setAnalysis(res.analysis);
+      return null;
+    } catch (err) {
+      return message(err, "We couldn't remove it. Please try again.");
     }
   }
 
@@ -463,6 +489,8 @@ export function App() {
   async function openApplication(id: string) {
     setAppError(null);
     setLetterText(null);
+    setAppMessages(null);
+    setAppPrep(null);
     setView({ name: "application", id });
     try {
       const res = await api.getApplication(id);
@@ -471,6 +499,8 @@ export function App() {
         return list.some((r) => r.id === id) ? list.map((r) => (r.id === id ? res.application : r)) : [res.application, ...list];
       });
       setLetterText(res.letterText);
+      setAppMessages(res.messages);
+      setAppPrep(res.prep);
     } catch (err) {
       setAppError(message(err, "We couldn't load this application. Please try again."));
     }
@@ -507,6 +537,31 @@ export function App() {
       setTrackerNote("saved");
     }
   }
+  /** A follow-up or thank-you message for one tracked job. Resolves with an error message, or null. */
+  async function writeMessage(id: string, kind: MessageKind): Promise<string | null> {
+    try {
+      const res = await api.writeMessage(id, kind);
+      setAppMessages(res.messages);
+      return null;
+    } catch (err) {
+      return message(err, "We couldn't write this message. Please try again.");
+    }
+  }
+
+  async function prepareInterview(id: string): Promise<string | null> {
+    try {
+      const res = await api.prepareInterview(id);
+      setAppPrep(res.prep);
+      return null;
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "pro_only") {
+        upgrade("prep");
+        return null;
+      }
+      return message(err, "We couldn't prepare this interview. Please try again.");
+    }
+  }
+
   const addEvent = (id: string, e: Omit<ApplicationEvent, "id">) => changeApplication(id, () => api.addEvent(id, e));
   const deleteEvent = (id: string, eventId: string) => changeApplication(id, () => api.deleteEvent(id, eventId));
 
@@ -731,6 +786,8 @@ export function App() {
           similar={matchSimilar}
           onOpenSimilar={(id) => void openApplication(id)}
           scam={jobScam}
+          onAnswer={answerQuestions}
+          onRemoveAnswer={removeAnswer}
         />
       )}
       {view.name === "draft" && analysisResume && (
@@ -763,6 +820,7 @@ export function App() {
           onOpenTracker={() => setView({ name: "tracker" })}
           onUpgrade={() => upgrade("tone")}
           onMarkApplied={() => void markSavedApplied()}
+          applySteps={job?.applySteps ?? []}
         />
       )}
       {view.name === "tracker" && (
@@ -791,6 +849,12 @@ export function App() {
               onFollowUp={(patch) => patchApplication(a.id, patch)}
               onAddEvent={(e) => addEvent(a.id, e)}
               onDeleteEvent={(eventId) => deleteEvent(a.id, eventId)}
+              messages={appMessages}
+              prep={appPrep}
+              paid={!!user?.paid}
+              onWriteMessage={(kind) => writeMessage(a.id, kind)}
+              onPrepare={() => prepareInterview(a.id)}
+              onUpgrade={() => upgrade("prep")}
             />
           ) : null;
         })()}

@@ -4,7 +4,7 @@ import type { PaidPlan, Plan, PlanLimits, Usage } from "../../lib/types";
 import { ActionBar, Banner, Button, Screen } from "../components/ui";
 import { resetDay } from "../lib";
 
-export type UpgradeReason = "checks" | "drafts" | "tone" | "tracker" | "tweaks" | "resumes" | "projects" | "browse";
+export type UpgradeReason = "checks" | "drafts" | "tone" | "tracker" | "tweaks" | "prep" | "resumes" | "projects" | "browse";
 
 /** SRD 5.1. Prices are starting points; the backend owns the real ones once billing lands (milestone 4). */
 const PLANS: { id: PaidPlan; name: string; price: string; per: string; note: string; tag?: string }[] = [
@@ -20,6 +20,7 @@ const BENEFITS = [
   "Link 5 projects for FitLetter to read, not 2",
   "Keep 5 versions of each letter, not 2",
   "Track as many applications as you like",
+  "Interview prep for every interview: likely questions, answers from your resume",
 ];
 
 /** FR-20 and section 5.4: shown in place of an error whenever a free limit is hit. */
@@ -67,6 +68,10 @@ export function Upgrade({
     tweaks: {
       title: "Resume tweaks come with Pro",
       body: "Pro suggests small, honest changes to your resume for each job, using only what's already in it.",
+    },
+    prep: {
+      title: "Interview prep comes with Pro",
+      body: "Pro lists the questions this interviewer is likely to ask, with answers from your resume and honest ways to handle what you haven't done yet.",
     },
     resumes: {
       title: "Keep a resume for each kind of job",
