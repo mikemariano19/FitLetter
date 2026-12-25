@@ -76,11 +76,19 @@ export interface ParsedResume {
   education: Education[];
 }
 
+/** How well applicant tracking systems can read the resume file. */
+export interface AtsCheck {
+  friendly: boolean;
+  issues: { problem: string; fix: string }[];
+}
+
 export interface Resume {
   id: string;
   label: string;
   fileName: string;
   parsed: ParsedResume;
+  /** ATS check of the uploaded file; null for resumes uploaded before the check. */
+  ats?: AtsCheck | null;
   reviewed: boolean;
   isDefault: boolean;
   createdAt: string;

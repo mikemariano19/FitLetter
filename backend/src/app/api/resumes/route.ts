@@ -53,7 +53,7 @@ export const POST = handle(async (request: Request) => {
     throw new ApiError(415, "not_pdf", "This file isn't a PDF. Export your resume as PDF and try again.");
   }
 
-  const parsed = await parseResumePdf(bytes);
+  const { parsed, ats } = await parseResumePdf(bytes);
 
   const rawLabel = form.get("label");
   const label = typeof rawLabel === "string" && rawLabel.trim() ? rawLabel.trim().slice(0, 40) : "My resume";
@@ -65,6 +65,7 @@ export const POST = handle(async (request: Request) => {
     fileName: file.name.slice(0, 120),
     fileUrl: null,
     parsed,
+    ats,
     reviewedAt: null,
     isDefault: count === 0,
     createdAt: now,

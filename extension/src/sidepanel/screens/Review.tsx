@@ -2,6 +2,7 @@ import { ChevronDown, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { api, ApiError } from "../../lib/api";
 import type { Education, Experience, ParsedResume, Project, ReadProject, Resume } from "../../lib/types";
+import { AtsAdvice } from "../components/AtsAdvice";
 import { ActionBar, Banner, Button, IconButton, Screen, ScreenHeading, TextArea, TextField } from "../components/ui";
 
 type Section = "basics" | "skills" | "experience" | "projects" | "education";
@@ -45,6 +46,7 @@ export function Review({
 
       <div className="flex flex-col gap-3 px-4 pb-6">
         {error && <Banner>{error}</Banner>}
+        <AtsAdvice ats={resume.ats} />
         {empty && (
           <Banner tone="warn">
             We couldn't find skills, jobs, projects or schooling in this PDF. Add them below, or try a resume PDF with selectable text.

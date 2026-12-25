@@ -6,6 +6,7 @@ export function publicResume(r: ResumeDoc) {
     label: r.label,
     fileName: r.fileName,
     parsed: r.parsed,
+    ats: r.ats ?? null,
     reviewed: r.reviewedAt !== null,
     isDefault: r.isDefault,
     createdAt: r.createdAt.toISOString(),

@@ -1,6 +1,6 @@
 import { MongoClient, type Collection, type Db, type ObjectId } from "mongodb";
 import { env } from "./env";
-import type { ApplyStep, GapItem, InterviewPrep, MessageKind, MetItem, ParsedResume, ReviewKind, ReviewNote, SavedMessage, ScreeningAnswer, Tone, Tweak } from "./schemas";
+import type { ApplyStep, AtsCheck, GapItem, InterviewPrep, MessageKind, MetItem, ParsedResume, ReviewKind, ReviewNote, SavedMessage, ScreeningAnswer, Tone, Tweak } from "./schemas";
 
 export type Plan = "free" | "pro_monthly" | "pro_yearly" | "pass";
 export type PlanStatus = "active" | "past_due" | "canceled" | "expired";
@@ -41,6 +41,8 @@ export interface ResumeDoc {
   /** Not stored yet: see open question "keep resume files after parsing?" */
   fileUrl: string | null;
   parsed: ParsedResume;
+  /** ATS check of the uploaded file. Resumes uploaded before the check have none. */
+  ats?: AtsCheck | null;
   /** Set once the user has reviewed the parsed data (FR-5). Unreviewed resumes are not used for drafts. */
   reviewedAt: Date | null;
   isDefault: boolean;

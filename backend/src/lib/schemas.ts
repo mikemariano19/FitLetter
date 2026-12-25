@@ -59,8 +59,25 @@ export const ParsedResumeSchema = z.object({
 
 export type ParsedResume = z.infer<typeof ParsedResumeSchema>;
 
+/**
+ * How well applicant tracking systems (ATS) can read the resume file, checked
+ * when it is uploaded. Recommendations are shown only when it isn't friendly.
+ */
+export const AtsIssueSchema = z.object({
+  /** What in the file trips up an ATS, in plain words. */
+  problem: z.string(),
+  /** What to change in the resume file. */
+  fix: z.string(),
+});
+export const AtsCheckSchema = z.object({
+  friendly: z.boolean(),
+  issues: z.array(AtsIssueSchema),
+});
+export type AtsCheck = z.infer<typeof AtsCheckSchema>;
+
 /** What the model returns: the same shape without ids (the server assigns them). */
 export const ExtractedResumeSchema = z.object({
+  ats: AtsCheckSchema,
   name: z.string().nullable(),
   email: z.string().nullable(),
   phone: z.string().nullable(),

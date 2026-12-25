@@ -1,6 +1,6 @@
 // Dev-only preview: fakes chrome.* and the backend so screens render in a normal tab.
 // Billing states: pro | pastdue | passending | expired (add &settings to open Settings).
-// Open /dev/preview.html?state=signin|pending|upload|parsing|review|home|settings|empty|job|match|draft|nojob
+// Open /dev/preview.html?state=signin|pending|upload|parsing|review|ats|home|settings|empty|job|match|draft|nojob
 //   |tracker|trackerempty|trackerfull|application|upgrade|outofchecks|copied
 // Milestone 5: versions | picker | tweaks | tweaksfree; add &site=jobstreet|linkedin to change the page job.
 // Milestone 6: streaming (a letter half-written) | polishing (the letter fixed in the background, then swapped in).
@@ -87,6 +87,17 @@ if (["versions", "picker"].includes(state)) {
     { ...resume, id: "r2", label: "Admin and VA", fileName: "Maria_Santos_VA.pdf", isDefault: false, createdAt: "2026-12-04T00:00:00Z" },
     { ...resume, id: "r3", label: "Bookkeeping", fileName: "Maria_Santos_Bookkeeping.pdf", isDefault: false, reviewed: false, createdAt: "2026-12-03T00:00:00Z" },
   );
+}
+if (state === "ats") {
+  resume.reviewed = false;
+  resume.ats = {
+    friendly: false,
+    issues: [
+      { problem: "Your skills and contact details are in a side column.", fix: "Use one column: put contact details under your name and skills in their own section." },
+      { problem: "Your skill levels are shown as bars, not words.", fix: "List the skills as words, e.g. \"Zendesk, Google Sheets, Canva\"." },
+      { problem: "Some jobs have no dates.", fix: "Add start and end dates to every job, e.g. \"Mar 2022 – Present\"." },
+    ],
+  };
 }
 if (state === "empty") resume.parsed = { ...resume.parsed, skills: [], experience: [], projects: [], education: [] };
 
