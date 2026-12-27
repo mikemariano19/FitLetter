@@ -97,10 +97,12 @@ export const api = {
   },
   deleteAccount: () => request<void>("/api/account", { method: "DELETE" }),
   listResumes: () => request<{ resumes: Resume[]; limits: Limits }>("/api/resumes"),
-  uploadResume: (file: File, label?: string) => {
+  /** With `replaces`, the new resume takes that one's place (name and default) once its PDF has been read. */
+  uploadResume: (file: File, { label, replaces }: { label?: string; replaces?: string } = {}) => {
     const form = new FormData();
     form.append("file", file);
     if (label) form.append("label", label);
+    if (replaces) form.append("replaces", replaces);
     return request<{ resume: Resume }>("/api/resumes", { method: "POST", body: form });
   },
   updateResume: (id: string, patch: { label?: string; parsed?: Resume["parsed"]; reviewed?: true; isDefault?: true }) =>

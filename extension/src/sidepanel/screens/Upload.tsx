@@ -49,7 +49,9 @@ export function Upload({
       <ScreenHeading title={adding ? "Add a resume version" : replacing ? "Upload your new resume" : "Start with your resume"}>
         {adding
           ? "Upload the version you use for a different kind of job. You'll check it before FitLetter uses it."
-          : "FitLetter only writes what your resume can back up, so it all starts here."}
+          : replacing
+            ? "We'll read it and fill in your details, so you don't have to type them. It replaces your current resume and the matches and letters made from it. Your tracker stays."
+            : "FitLetter only writes what your resume can back up, so it all starts here."}
       </ScreenHeading>
       <div className="flex flex-col gap-4 px-4 pb-6">
         {shown && <Banner>{shown}</Banner>}
