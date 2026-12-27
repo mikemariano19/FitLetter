@@ -1,6 +1,18 @@
 # FitLetter
 
-Chrome side-panel extension that scores how well your resume fits a job post and drafts a cover letter using only facts from that resume. Requirements: the FitLetter Software Requirements Document (FR/BR/NFR/SEC IDs are referenced in code comments).
+Chrome side-panel extension that scores how well your resume fits a job post and drafts a cover letter using only facts from that resume.
+
+![Match screen: a fit score of 74, with each met requirement backed by a quote from the resume](docs/screenshots/match.png)
+
+![Cover letter screen: a drafted letter with the claims taken from the resume highlighted](docs/screenshots/letter.png)
+
+![Application tracker: jobs that need a follow-up and upcoming interviews](docs/screenshots/tracker.png)
+
+The screenshots show the real interface with sample data. FitLetter isn't on the Chrome Web Store yet.
+
+## Code layout
+
+Requirements: the FitLetter Software Requirements Document (FR/BR/NFR/SEC IDs are referenced in code comments).
 
 ```
 backend/     Next.js 16 API (auth, resumes, AI calls). Holds every secret.

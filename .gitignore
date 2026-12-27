@@ -12,3 +12,6 @@ dist/
 .playwright-mcp/
 .impeccable/build/
 release/
+
+# Launch and product plans, kept off GitHub
+private/
