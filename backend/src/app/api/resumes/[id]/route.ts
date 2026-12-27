@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { collections } from "@/lib/db";
 import { ApiError, handle } from "@/lib/http";
 import { limitsFor } from "@/lib/plans";
-import { publicResume } from "@/lib/resumes";
+import { deleteResume, publicResume } from "@/lib/resumes";
 import { ResumePatchSchema } from "@/lib/schemas";
 import { requireUser } from "@/lib/session";
 
@@ -72,17 +72,6 @@ export const PATCH = handle(async (request: NextRequest, ctx: Ctx) => {
 export const DELETE = handle(async (request: NextRequest, ctx: Ctx) => {
   const user = await requireUser(request);
   const _id = await resumeId(ctx);
-  const { resumes } = await collections();
-  const deleted = await resumes.findOneAndDelete({ _id, userId: user._id });
-  if (!deleted) throw new ApiError(404, "not_found", "Resume not found.");
-  // Matches and letters made from this version go with it. Tracker rows keep their own copy of the letter.
-  const { analyses, drafts } = await collections();
-  const gone = await analyses.find({ userId: user._id, resumeId: _id }, { projection: { _id: 1 } }).toArray();
-  await drafts.deleteMany({ userId: user._id, analysisId: { $in: gone.map((a) => a._id) } });
-  await analyses.deleteMany({ userId: user._id, resumeId: _id });
-  if (deleted.isDefault) {
-    const next = await resumes.find({ userId: user._id }).sort({ createdAt: -1 }).limit(1).next();
-    if (next) await resumes.updateOne({ _id: next._id }, { $set: { isDefault: true } });
-  }
+  if (!(await deleteResume(user._id, _id))) throw new ApiError(404, "not_found", "Resume not found.");
   return new Response(null, { status: 204 });
 });

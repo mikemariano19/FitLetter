@@ -29,7 +29,7 @@ type View =
   | { name: "loading" }
   | { name: "offline"; message: string }
   | { name: "signIn" }
-  | { name: "upload"; replacing: Resume | null; adding?: boolean; error: string | null }
+  | { name: "upload"; replacing: Resume | null; adding?: boolean; from?: View; error: string | null }
   | { name: "parsing"; fileName: string }
   | { name: "review"; id: string; error: string | null }
   | { name: "resumes"; error: string | null }
@@ -211,21 +211,24 @@ export function App() {
   }, [onHome, refreshActiveJob]);
 
   async function upload(file: File, replacing: Resume | null, label?: string) {
-    const adding = view.name === "upload" && !!view.adding;
+    const { adding, from } = view.name === "upload" ? view : {};
     setView({ name: "parsing", fileName: file.name });
     try {
-      // Replacing removes the old version first, so Free stays within its one resume.
+      // The server swaps the old resume out only after reading the new one.
+      const { resume: fresh } = await api.uploadResume(file, { label, replaces: replacing?.id });
       if (replacing) {
-        await api.deleteResume(replacing.id);
         setResumes((list) => list.filter((r) => r.id !== replacing.id));
+        if (jobResumeId === replacing.id) setJobResumeId(null);
+        // Its matches and letters went with it.
+        if (analysis?.resumeId === replacing.id) {
+          setAnalysis(null);
+          clearLetters();
+        }
       }
-      const { resume: created } = await api.uploadResume(file, label ?? replacing?.label);
-      // The server makes the first resume the default; a replaced default hands it on.
-      const fresh = replacing?.isDefault && !created.isDefault ? (await api.updateResume(created.id, { isDefault: true })).resume : created;
       putResume(fresh);
       setView({ name: "review", id: fresh.id, error: null });
     } catch (err) {
-      setView({ name: "upload", replacing: null, adding, error: message(err, "We couldn't read that file. Please try again.") });
+      setView({ name: "upload", replacing, adding, from, error: message(err, "We couldn't read that file. Please try again.") });
     }
   }
 
@@ -621,6 +624,10 @@ export function App() {
         return resumes.length > 1 ? () => setView({ name: "resumes", error: null }) : goHome;
       case "upload":
         if (view.adding) return () => setView({ name: "resumes", error: null });
+        if (view.from) {
+          const from = view.from;
+          return () => setView(from);
+        }
         return view.replacing ? goHome : undefined;
       case "draft":
         return () => setView({ name: "match" });
@@ -684,6 +691,7 @@ export function App() {
           saving={saving}
           error={view.error}
           onSave={(parsed) => save(reviewing.id, parsed)}
+          onUpload={() => setView({ name: "upload", replacing: reviewing, from: { name: "review", id: reviewing.id, error: null }, error: null })}
           linkLimit={limits?.projectLinks ?? 2}
           onUpgrade={() => upgrade("projects")}
         />

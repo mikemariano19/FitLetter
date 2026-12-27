@@ -1,4 +1,4 @@
-import { ChevronDown, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { ChevronDown, FileUp, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { api, ApiError } from "../../lib/api";
 import type { Education, Experience, ParsedResume, Project, ReadProject, Resume } from "../../lib/types";
@@ -13,6 +13,7 @@ export function Review({
   saving,
   error,
   onSave,
+  onUpload,
   linkLimit,
   onUpgrade,
 }: {
@@ -20,6 +21,8 @@ export function Review({
   saving: boolean;
   error: string | null;
   onSave: (parsed: ParsedResume) => void;
+  /** Fill this resume from a PDF instead of typing. */
+  onUpload: () => void;
   /** Projects with a link the plan allows on one resume. */
   linkLimit: number;
   onUpgrade: () => void;
@@ -46,6 +49,16 @@ export function Review({
 
       <div className="flex flex-col gap-3 px-4 pb-6">
         {error && <Banner>{error}</Banner>}
+        <section className="rounded-xl border border-line bg-surface p-4">
+          <h2 className="text-[16px] font-semibold">{resume.reviewed ? "Have a newer resume?" : "Wrong file?"}</h2>
+          <p className="mt-1 text-[14px] text-muted">
+            Upload the PDF and we'll fill everything in for you. It replaces what's here{dirty ? ", including your unsaved changes" : ""}.
+          </p>
+          <Button variant="secondary" block className="mt-3" disabled={saving} onClick={onUpload}>
+            <FileUp aria-hidden className="size-4 text-ube-600" />
+            Upload resume
+          </Button>
+        </section>
         <AtsAdvice ats={resume.ats} />
         {empty && (
           <Banner tone="warn">
