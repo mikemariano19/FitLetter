@@ -219,7 +219,7 @@ export function Settings({
         </ToggleSetting>
 
         <ToggleSetting storageKey={LOGO_KEY} title="Logo on job pages" icon={<Sticker aria-hidden className="size-4 shrink-0 text-ube-600" />}>
-          Opens FitLetter over OnlineJobs.ph, JobStreet and LinkedIn jobs. The toolbar icon always works.
+          Opens FitLetter over OnlineJobs.ph, JobStreet and LinkedIn jobs. The toolbar icon still works when this is off.
         </ToggleSetting>
 
         <Fold title="Your data and help" icon={CircleHelp}>

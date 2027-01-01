@@ -147,7 +147,11 @@ async function start() {
     moved = false;
   });
 
-  chrome.runtime.onMessage.addListener((message: { type?: string; moved?: boolean }) => {
+  chrome.runtime.onMessage.addListener((message: { type?: string; moved?: boolean }, _sender, sendResponse) => {
+    if (message?.type === "FITLETTER_FLOATING_TOGGLE") {
+      show(!open);
+      sendResponse({ ok: true });
+    }
     if (message?.type === "FITLETTER_FLOATING_HIDE") {
       show(false);
       if (message.moved) unload();

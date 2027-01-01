@@ -117,7 +117,7 @@ export interface PlanLimits extends Limits {
 
 export interface JobPost {
   id: string;
-  site: "onlinejobs" | "linkedin" | "jobstreet" | "pasted";
+  site: "onlinejobs" | "linkedin" | "jobstreet" | "other" | "pasted";
   url: string | null;
   title: string;
   company: string | null;

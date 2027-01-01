@@ -1,11 +1,36 @@
 import { api, getToken } from "../lib/api";
+import { canFloat, type IconClicked } from "../lib/job-pages";
 import { forgetTab, HANDOFF_KEY, isOpen, setOpen, type FloatingMessage, type FloatingState } from "../lib/floating";
 import { attentionCount, eventTitle, followUpsDue, NOTIFY_KEY, OPEN_APPLICATION_KEY, upcomingEvents, whenPhrase } from "../lib/reminders";
 
-// Clicking the toolbar icon opens the side panel (no popup is defined).
-// The property is openPanelOnActionClick, not openPanelOnActionIconClick.
-chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch((err: unknown) => {
+// The toolbar icon opens the floating panel on the job sites and the side panel everywhere else.
+// Chrome remembers this setting, and older versions turned it on, so it's turned off here.
+chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch((err: unknown) => {
   console.error("Failed to set side panel behavior", err);
+});
+chrome.action.onClicked.addListener((tab) => {
+  const openSide = () =>
+    chrome.sidePanel.open({ windowId: tab.windowId }).catch((err: unknown) => console.warn("FitLetter: couldn't open the side panel", err));
+  // open() counts as the user's click only if nothing slow comes before it, so the page decides, not a lookup.
+  if (tab.id === undefined || !canFloat(tab.url)) {
+    void openSide();
+    // The click also lets FitLetter read this page. A panel that's already open needs telling; a new one looks by itself.
+    const message: IconClicked = { type: "FITLETTER_ICON_CLICKED", windowId: tab.windowId, url: tab.url ?? null };
+    void chrome.runtime.sendMessage(message).catch(() => undefined);
+    return;
+  }
+  chrome.tabs.sendMessage(tab.id, { type: "FITLETTER_FLOATING_TOGGLE" } satisfies FloatingMessage).then(
+    (r: { ok?: boolean } | undefined) => (r?.ok ? undefined : openSide()),
+    openSide,
+  );
+});
+// Tabs open from before an install or update have no working content script, and by the time that
+// shows, Chrome no longer counts the click. So the icon asks for a refresh there instead.
+chrome.runtime.onInstalled.addListener(() => {
+  void chrome.tabs.query({}).then((tabs) => {
+    for (const tab of tabs)
+      if (tab.id !== undefined && canFloat(tab.url)) void chrome.action.setPopup({ tabId: tab.id, popup: "refresh.html" }).catch(() => undefined);
+  });
 });
 
 // The floating panel on job pages: remembers per tab whether it's open, and moves it to the side panel.
@@ -15,6 +40,7 @@ chrome.runtime.onMessage.addListener((message: FloatingMessage, sender, sendResp
   const tabId = tab.id;
   switch (message?.type) {
     case "FITLETTER_FLOATING_STATE":
+      void chrome.action.setPopup({ tabId, popup: "" }).catch(() => undefined); // refreshed: see onInstalled
       void isOpen(tabId).then((open) => sendResponse({ tabId, open } satisfies FloatingState));
       return true;
     case "FITLETTER_FLOATING_SET":

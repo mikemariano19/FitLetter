@@ -4,6 +4,8 @@ import { api, ApiError, getToken, TOKEN_KEY, type ApplicationPatch } from "../li
 import { signOut } from "../lib/auth";
 import { floatingTab, forgetViews, onHandoff, saveView, startingView, type FloatingMessage, type SavedView } from "../lib/floating";
 import { useLetterEdits } from "../lib/letter-edits";
+import { tidyUrl } from "../lib/any-page";
+import type { IconClicked } from "../lib/job-pages";
 import { onActiveTabChange, readActiveJob, type ActiveJob } from "../lib/job";
 import { attentionCount, DAY, OPEN_APPLICATION_KEY, pingReminders } from "../lib/reminders";
 import { scamFlags, type ScamFlag } from "../lib/scam";
@@ -18,7 +20,7 @@ import { DraftView } from "./screens/DraftView";
 import { Home } from "./screens/Home";
 import { Match } from "./screens/Match";
 import { Parsing } from "./screens/Parsing";
-import { PasteJob } from "./screens/PasteJob";
+import { PasteJob, type JobText } from "./screens/PasteJob";
 import { Review } from "./screens/Review";
 import { Settings } from "./screens/Settings";
 import { SignIn } from "./screens/SignIn";
@@ -41,7 +43,8 @@ type View =
    * standards: opened from the letter's "See them" link, at FitLetter's standards.
    */
   | { name: "settings"; fromLetter?: boolean; standards?: boolean }
-  | { name: "paste"; error: string | null }
+  /** url: the page the text was found on; null when the user pastes it. */
+  | { name: "paste"; error: string | null; start?: JobText; url?: string | null }
   | { name: "checking"; title: string | null }
   | { name: "match" }
   | { name: "draft" }
@@ -305,6 +308,23 @@ export function App() {
     return onActiveTabChange(() => void refreshActiveJob());
   }, [onHome, refreshActiveJob]);
 
+  // The toolbar icon, clicked on another site with this side panel open: read that page, leaving the last job if it's a different one.
+  const iconClicked = useRef<(url: string | null) => void>(() => undefined);
+  iconClicked.current = (url) => {
+    if (onHome) return void refreshActiveJob();
+    const done = view.name === "match" || (view.name === "draft" && !drafting && !checking);
+    if (done && url && job?.url && tidyUrl(url) !== job.url) setView({ name: "home" });
+  };
+  useEffect(() => {
+    if (floatingTab !== null) return;
+    const listener = (message: IconClicked) => {
+      if (message?.type !== "FITLETTER_ICON_CLICKED") return;
+      void chrome.windows.getCurrent().then((w) => w.id === message.windowId && iconClicked.current(message.url));
+    };
+    chrome.runtime.onMessage?.addListener(listener);
+    return () => chrome.runtime.onMessage?.removeListener(listener);
+  }, []);
+
   async function upload(file: File, replacing: Resume | null, label?: string) {
     const { adding, from } = view.name === "upload" ? view : {};
     setView({ name: "parsing", fileName: file.name });
@@ -442,10 +462,10 @@ export function App() {
         .catch(() => undefined);
     } catch (err) {
       if (err instanceof ApiError && err.code === "limit_reached") {
-        return upgrade("checks", from === "paste" ? { name: "paste", error: null } : { name: "home" });
+        return upgrade("checks", from === "paste" ? { name: "paste", error: null, start: input, url: input.url } : { name: "home" });
       }
       const msg = message(err, "We couldn't check this job. Please try again.");
-      if (from === "paste") setView({ name: "paste", error: msg });
+      if (from === "paste") setView({ name: "paste", error: msg, start: input, url: input.url });
       else {
         setJobError(msg);
         setView({ name: "home" });
@@ -847,6 +867,12 @@ export function App() {
             setJobError(null);
             setView({ name: "paste", error: null });
           }}
+          onUseGuess={() => {
+            if (activeJob?.status !== "guess") return;
+            const { url, ...start } = activeJob.guess;
+            setJobError(null);
+            setView({ name: "paste", error: null, start, url });
+          }}
           onRetryJob={() => void refreshActiveJob()}
           onEdit={() => setView({ name: "review", id: resume.id, error: null })}
           resumes={reviewedResumes}
@@ -865,7 +891,9 @@ export function App() {
         <PasteJob
           error={view.error}
           usage={checksLine}
-          onSubmit={(j) => void checkFit({ site: "pasted", url: null, location: null, meta: {}, ...j }, "paste")}
+          start={view.start}
+          found={!!view.url}
+          onSubmit={(j) => void checkFit({ site: view.url ? "other" : "pasted", url: view.url ?? null, location: null, meta: {}, ...j }, "paste")}
         />
       )}
       {view.name === "checking" && (

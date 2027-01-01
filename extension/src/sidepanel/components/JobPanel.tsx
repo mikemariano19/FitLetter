@@ -1,6 +1,7 @@
 import { Briefcase, ClipboardPaste, RefreshCw, Search } from "lucide-react";
 import { useMemo } from "react";
-import { SITE_NAMES, type ActiveJob } from "../../lib/job";
+import { floatingTab } from "../../lib/floating";
+import { siteName, type ActiveJob } from "../../lib/job";
 import type { Resume, SimilarApplication } from "../../lib/types";
 import { scamFlags } from "../../lib/scam";
 import { ScamNotice } from "./ScamNotice";
@@ -14,6 +15,7 @@ export function JobPanel({
   error,
   onCheck,
   onPaste,
+  onUseGuess,
   onRetry,
   resumes = [],
   resumeId = null,
@@ -26,6 +28,8 @@ export function JobPanel({
   error: string | null;
   onCheck: () => void;
   onPaste: () => void;
+  /** Opens the text found on another site, to check before it's used. */
+  onUseGuess: () => void;
   onRetry: () => void;
   /** FR-6: reviewed versions to choose from; the picker shows only when there are two or more. */
   resumes?: Resume[];
@@ -41,7 +45,7 @@ export function JobPanel({
     const { job } = active;
     // Each site names these differently; show what it has, in a steady order.
     const facts = [
-      SITE_NAMES[job.site],
+      siteName(job),
       job.company,
       job.location,
       job.meta["type of work"] ?? job.meta["work type"],
@@ -99,11 +103,26 @@ export function JobPanel({
               <h2 className="text-[16px] font-semibold">We couldn't read this post</h2>
               <p className="mt-1 text-[14px] text-muted">Reload the page and try again, or paste the job description instead.</p>
             </>
+          ) : active?.status === "guess" ? (
+            <>
+              <h2 className="text-[16px] font-semibold">Is this the job?</h2>
+              <p className="mt-1 text-[14px] text-muted">
+                <span className="font-medium text-ink">{active.guess.title ?? "Untitled job post"}</span> on {siteName({ site: "other", url: active.guess.url })}. Check the text we
+                found before we use it.
+              </p>
+            </>
+          ) : active?.status === "no-job" ? (
+            <>
+              <h2 className="text-[16px] font-semibold">No job post found here</h2>
+              <p className="mt-1 text-[14px] text-muted">If there's a job on this page, open its full post and try again, or paste the description.</p>
+            </>
           ) : (
             <>
               <h2 className="text-[16px] font-semibold">Open a job post</h2>
               <p className="mt-1 text-[14px] text-muted">
-                Open a job on OnlineJobs.ph, JobStreet or LinkedIn and we'll read it for you. On other sites, paste the description.
+                {floatingTab !== null
+                  ? "Open a job on this site and we'll read it for you, or paste the description."
+                  : "We read jobs on OnlineJobs.ph, JobStreet and LinkedIn for you. On other sites, open the job and click the FitLetter icon in Chrome's toolbar."}
               </p>
             </>
           )}
@@ -115,11 +134,16 @@ export function JobPanel({
         </div>
       )}
       <div className="mt-4 flex gap-2">
+        {active?.status === "guess" && (
+          <Button className="flex-1" onClick={onUseGuess}>
+            Check the text
+          </Button>
+        )}
         <Button variant="secondary" className="flex-1" onClick={onPaste}>
           <ClipboardPaste aria-hidden className="size-4" />
           Paste a job
         </Button>
-        {active?.status === "supported-unreadable" && (
+        {(active?.status === "supported-unreadable" || active?.status === "no-job") && (
           <Button variant="ghost" className="flex-1" onClick={onRetry}>
             <RefreshCw aria-hidden className="size-4" />
             Try again

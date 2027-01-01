@@ -101,7 +101,7 @@ export const ResumePatchSchema = z
 
 /* ---------- Milestone 2: job posts, match, draft ---------- */
 
-export const SITES = ["onlinejobs", "linkedin", "jobstreet", "pasted"] as const;
+export const SITES = ["onlinejobs", "linkedin", "jobstreet", "other", "pasted"] as const;
 
 export const JobInputSchema = z.object({
   site: z.enum(SITES),

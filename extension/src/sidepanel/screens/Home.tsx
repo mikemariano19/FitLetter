@@ -56,6 +56,7 @@ export function Home({
   checksLine,
   onCheck,
   onPaste,
+  onUseGuess,
   onRetryJob,
   resumes,
   jobResumeId,
@@ -79,6 +80,7 @@ export function Home({
   checksLine: string | null;
   onCheck: () => void;
   onPaste: () => void;
+  onUseGuess: () => void;
   /** Reviewed versions for the per-job picker (FR-6). */
   resumes: Resume[];
   jobResumeId: string | null;
@@ -116,7 +118,7 @@ export function Home({
         <PlanNotice user={user} justUpgraded={justUpgraded} onAction={onPlanAction} />
         {applications && <SentPrompt pending={awaitingConfirm(applications)} onAnswer={onSent} />}
         {applications && <Reminders applications={applications} onOpen={onTracker} />}
-        <JobPanel active={activeJob} usage={checksLine} error={jobError} onCheck={onCheck} onPaste={onPaste} onRetry={onRetryJob}
+        <JobPanel active={activeJob} usage={checksLine} error={jobError} onCheck={onCheck} onPaste={onPaste} onUseGuess={onUseGuess} onRetry={onRetryJob}
           resumes={resumes}
           resumeId={jobResumeId ?? resume.id}
           onResume={onJobResume}

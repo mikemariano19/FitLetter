@@ -17,7 +17,8 @@ export default defineManifest({
   ...(env.EXTENSION_KEY && { key: env.EXTENSION_KEY }),
   // NFR-9: only what's needed: the three job sites (SEC-1: read only when the panel asks).
   // alarms + notifications: follow-up and interview reminders, which the user can turn off in Settings.
-  permissions: ["sidePanel", "storage", "identity", "alarms", "notifications"],
+  // activeTab + scripting: read a job on any other site, only after the user clicks the icon there. No install warning.
+  permissions: ["sidePanel", "storage", "identity", "alarms", "notifications", "activeTab", "scripting"],
   host_permissions: ["https://www.onlinejobs.ph/*", "https://ph.jobstreet.com/*", "https://www.linkedin.com/*"],
   content_scripts: [
     {

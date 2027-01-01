@@ -1,19 +1,29 @@
 import { readJob, type PageJob } from "../content/parsers";
 import { floatingTab, isOpen } from "./floating";
 import { jobPageKey } from "./job-pages";
+import { readAnyPage, type GuessedJob } from "./any-page";
 
-export const SITE_NAMES = { onlinejobs: "OnlineJobs.ph", jobstreet: "JobStreet", linkedin: "LinkedIn" } as const;
+const SITE_NAMES = { onlinejobs: "OnlineJobs.ph", jobstreet: "JobStreet", linkedin: "LinkedIn", other: "Other site", pasted: "Pasted" } as const;
+/** Where a job is from. Sites without a reader of their own go by their address, e.g. "kalibrr.com". */
+export const siteName = (job: { site: keyof typeof SITE_NAMES; url: string | null }): string =>
+  job.site === "other" && job.url ? new URL(job.url).hostname.replace(/^www\./, "") : SITE_NAMES[job.site];
 
 export type ActiveJob =
   | { status: "found"; job: PageJob }
   | { status: "supported-unreadable"; url: string } // our site, but we couldn't read it (layout changed, still loading)
-  | { status: "unsupported" };
+  | { status: "guess"; guess: GuessedJob } // another site: text that looks like a job, for the user to check
+  | { status: "no-job" } // another site, read after a click on the icon, with no job on it
+  | { status: "unsupported" }; // not ours to read
 
 /** Asks the content script in the active tab (or the tab the floating panel is on) for the job post (SEC-1: only on request). */
 export async function readActiveJob(): Promise<ActiveJob> {
   const tab = floatingTab !== null ? await chrome.tabs.get(floatingTab) : (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
-  // tab.url is only visible for hosts we have permission for, which is exactly the supported sites.
-  if (!tab?.id || !tab.url || !jobPageKey(tab.url)) return { status: "unsupported" };
+  // tab.url is only visible on the three job sites, and on a site where the user clicked the toolbar icon.
+  if (!tab?.id || !tab.url) return { status: "unsupported" };
+  if (!jobPageKey(tab.url)) {
+    const ours = chrome.runtime.getManifest().host_permissions?.some((h: string) => tab.url!.startsWith(h.replace("*", "")));
+    return (!ours && (await readAnyPage(tab.id))) || { status: "unsupported" };
+  }
   try {
     const res = (await chrome.tabs.sendMessage(tab.id, { type: "FITLETTER_GET_JOB" })) as { job: PageJob | null } | undefined;
     if (res?.job) return { status: "found", job: res.job };
@@ -22,7 +32,10 @@ export async function readActiveJob(): Promise<ActiveJob> {
     console.warn("FitLetter: the page reader didn't answer", err);
   }
   const fetched = await readByFetch(tab.url);
-  return fetched ? { status: "found", job: fetched } : { status: "supported-unreadable", url: tab.url };
+  if (fetched) return { status: "found", job: fetched };
+  // The site changed its pages: look for the post the way we do on any other site.
+  const any = await readAnyPage(tab.id, true);
+  return any && any.status !== "no-job" ? any : { status: "supported-unreadable", url: tab.url };
 }
 
 /**

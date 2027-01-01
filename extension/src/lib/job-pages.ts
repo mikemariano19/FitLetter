@@ -6,6 +6,13 @@ const JOB_PAGES = [
   { site: "linkedin", pattern: /^https:\/\/www\.linkedin\.com\/jobs\/(?:view\/(?:[^/?#]*-)?(\d+)|[^#]*[?&]currentJobId=(\d+))/ },
 ] as const;
 
+/** Worker → side panel: the toolbar icon was clicked on a page where FitLetter doesn't float. */
+export type IconClicked = { type: "FITLETTER_ICON_CLICKED"; windowId: number; url: string | null };
+
+/** Pages the floating panel can open on: the same as the content script matches in manifest.config.ts. */
+export const canFloat = (url: string | null | undefined): boolean =>
+  /^https:\/\/(www\.onlinejobs\.ph\/jobseekers\/|ph\.jobstreet\.com\/|www\.linkedin\.com\/)/.test(url ?? "");
+
 /** "linkedin:123" for a page showing one job, else null. The same post gives the same key from a list or its own page. */
 export function jobPageKey(url: string | null | undefined): string | null {
   if (!url) return null;

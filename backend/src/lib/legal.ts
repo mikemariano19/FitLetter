@@ -14,9 +14,10 @@ import { GRACE_DAYS, limitsFor, PASS_DAYS, PRICES } from "./plans";
  * - Account deletion removes every user collection at once (api/account DELETE);
  *   payment events (payments) stay for accounting.
  * - Login requests expire after 15 minutes; rate-limit windows within a day (db.ts TTL indexes).
- * - The extension reads a job page only when the side panel asks (SEC-1).
+ * - The extension reads a job page only when its open panel asks (SEC-1), and a page on any
+ *   other site only after the user clicks the toolbar icon there (activeTab).
  */
-export const LEGAL_UPDATED = "5 December 2026";
+export const LEGAL_UPDATED = "2 January 2027";
 
 const FREE = limitsFor({ plan: "free", planStatus: "active", planExpiresAt: null });
 const PAID = limitsFor({ plan: "pro_monthly", planStatus: "active", planExpiresAt: null });
@@ -62,7 +63,7 @@ export function privacyHtml(op: Operator): string {
 <tbody>
 <tr><td>Your account</td><td>Your email address and, if you sign in with Google, the name on your Google account. If you use an email link instead, we keep a one-time sign-in request for 15 minutes.</td></tr>
 <tr><td>Your resume</td><td>When you upload a PDF, we read it once to pull out your name, contact details, summary, skills, work history, projects and education. <strong>We don't keep the PDF file</strong>, only those details, which you can check and edit.</td></tr>
-<tr><td>Job posts you check</td><td>The title, company, location, description and web address of a job post, when you tap <em>Check my fit</em> or paste a job description. FitLetter can read job posts on OnlineJobs.ph, JobStreet and LinkedIn. It reads only the job post on the page you have open, and only while the FitLetter panel is open. It doesn't read your browsing history, your messages or any other page.</td></tr>
+<tr><td>Job posts you check</td><td>The title, company, location, description and web address of a job post, when you tap <em>Check my fit</em> or paste a job description. FitLetter can read job posts on OnlineJobs.ph, JobStreet and LinkedIn. There, it reads only the job post on the page you have open, and only while the FitLetter panel is open. On any other site, it can read a page only after you click the FitLetter icon there, to look for a job post, until you leave that site or close the tab. What it finds stays on your computer until you tap <em>Check my fit</em>, except that a job's title, company and description are checked against your own tracker, to warn you if you've already applied. It doesn't read your browsing history or any page you haven't opened it on.</td></tr>
 <tr><td>What FitLetter makes for you</td><td>Fit scores, suggested resume changes, cover letters, answers to employers' application questions, follow-up and thank-you messages, interview prep, and your tracker: the jobs you save, their status, your notes, the dates you add (such as interviews), follow-up reminder dates and the letter you copied. We also keep the problems our review found in your letters (the kind of problem, how often, and the last few review notes), so your next letters avoid them. From each problem we may also keep a general writing rule, with nothing about you in it (no names, companies, numbers or quotes), to improve letters for similar jobs for everyone.</td></tr>
 <tr><td>Usage</td><td>How many job checks, letters and AI actions you use each month, so we can apply plan limits, and how much AI work each request took, so we can keep costs in check. This never includes what you wrote or what the AI wrote.</td></tr>
 <tr><td>Payments</td><td>Your plan, its dates, and the payment records PayMongo sends us (amount, status, reference). <strong>Your card and e-wallet details go straight to PayMongo</strong>; they never reach FitLetter.</td></tr>

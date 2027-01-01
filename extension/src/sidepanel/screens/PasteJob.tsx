@@ -1,19 +1,27 @@
 import { useState, type FormEvent } from "react";
 import { ActionBar, Banner, Button, Screen, ScreenHeading, TextArea, TextField } from "../components/ui";
 
-/** FR-8: paste a job description when the site isn't supported. */
+export type JobText = { title: string | null; company: string | null; description: string };
+
+/** FR-8: paste a job description when the site isn't supported, or check the text we found on the page. */
 export function PasteJob({
   error,
   usage,
+  start,
+  found = false,
   onSubmit,
 }: {
   error: string | null;
   usage: string | null;
-  onSubmit: (job: { title: string | null; company: string | null; description: string }) => void;
+  /** Filled in to begin with. */
+  start?: JobText;
+  /** The text came from the page, not from the user. */
+  found?: boolean;
+  onSubmit: (job: JobText) => void;
 }) {
-  const [title, setTitle] = useState("");
-  const [company, setCompany] = useState("");
-  const [description, setDescription] = useState("");
+  const [title, setTitle] = useState(start?.title ?? "");
+  const [company, setCompany] = useState(start?.company ?? "");
+  const [description, setDescription] = useState(start?.description ?? "");
   const short = description.trim().length < 80;
 
   function submit(e: FormEvent) {
@@ -25,7 +33,9 @@ export function PasteJob({
   return (
     <Screen>
       <form onSubmit={submit} className="flex flex-1 flex-col">
-        <ScreenHeading title="Paste a job post">Copy the whole job description from the site and paste it here.</ScreenHeading>
+        <ScreenHeading title={found ? "Check the job post" : "Paste a job post"}>
+          {found ? "This is the text we found on the page. Remove anything that isn't part of the job." : "Copy the whole job description from the site and paste it here."}
+        </ScreenHeading>
         <div className="flex flex-col gap-3 px-4 pb-6">
           {error && <Banner>{error}</Banner>}
           <TextArea

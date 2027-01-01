@@ -25,6 +25,8 @@ export type FloatingMessage =
   | { type: "FITLETTER_FLOATING_SET"; open: boolean }
   /** "Keep open at the side". */
   | { type: "FITLETTER_FLOATING_TO_SIDE" }
+  /** Worker → content script: the toolbar icon was clicked. */
+  | { type: "FITLETTER_FLOATING_TOGGLE" }
   /** Panel → content script: close. `moved`: the side panel has it now. */
   | { type: "FITLETTER_FLOATING_HIDE"; moved?: boolean };
 export type FloatingState = { tabId: number; open: boolean };

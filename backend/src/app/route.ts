@@ -18,7 +18,7 @@ export async function GET() {
     body: `<h1>Cover letters that fit the job, from your own resume</h1>
 <p>FitLetter sits beside the job post in Chrome. It shows how well your resume fits, what's missing, and drafts a cover letter using only what's true in your resume.</p>
 <div class="card">
-<p style="color:var(--ink);margin:0 0 8px"><strong>Works with</strong> OnlineJobs.ph, JobStreet and LinkedIn. On other sites, paste the job description.</p>
+<p style="color:var(--ink);margin:0 0 8px"><strong>Works with</strong> OnlineJobs.ph, JobStreet and LinkedIn. On other sites, click the FitLetter icon to read the job, or paste it.</p>
 <p class="small">Free: ${FREE.matchChecks} job checks and ${FREE.drafts} letters a month. Pro: no monthly limits, from ${PRO_MONTHLY} a month.</p>
 </div>
 ${

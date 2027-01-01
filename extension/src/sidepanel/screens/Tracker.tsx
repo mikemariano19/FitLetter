@@ -4,14 +4,8 @@ import { daysSince, eventTitle, followUpsDue, upcomingEvents, whenLabel } from "
 import type { Application, ApplicationStatus } from "../../lib/types";
 import { Banner, Button, Card, Screen, ScreenHeading } from "../components/ui";
 import { shortDate, STATUSES, statusMeta } from "../lib";
+import { siteName } from "../../lib/job";
 import { CalendarView } from "./Calendar";
-
-const siteNames: Record<NonNullable<Application["job"]>["site"], string> = {
-  onlinejobs: "OnlineJobs.ph",
-  linkedin: "LinkedIn",
-  jobstreet: "JobStreet",
-  pasted: "Pasted",
-};
 
 /** FR-17, FR-18: every job the user drafted a letter for, filterable by status. */
 export function Tracker({
@@ -130,7 +124,7 @@ export function Tracker({
                 <ul className="divide-y divide-line">
                   {shown.map((a) => {
                     const meta = statusMeta(a.status);
-                    const sub = a.job?.company ?? (a.job ? siteNames[a.job.site] : null);
+                    const sub = a.job?.company ?? (a.job ? siteName(a.job) : null);
                     return (
                       <li key={a.id}>
                         <button

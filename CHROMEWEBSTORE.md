@@ -20,7 +20,7 @@ FitLetter sits next to the job post you're reading: click its logo on the page, 
 • Warn you before you apply to the same company and role twice, so your application doesn't look like spam.
 • Point out signs of a job scam in a post, like fees to get hired or "message HR on Telegram".
 
-On other job sites, paste the job description and get the same check and letter.
+On other job sites, open the job and click the FitLetter icon. It reads the post if it can, or you can paste the description.
 
 Free: 10 job checks and 5 cover letters a month.
 Pro (₱199 a month or ₱1,590 a year): no monthly limits, up to 5 resume versions, and suggested resume tweaks for each job.
@@ -55,10 +55,12 @@ Screenshots come from the UI preview with `&store` added to the URL (for example
 
 | Permission | Type | Justification |
 |------------|------|---------------|
-| sidePanel | permissions | Clicking the toolbar icon opens FitLetter in the side panel, next to the job post the user is reading, so they can compare the post with their fit score and draft. On supported job pages the same interface can also open in a floating panel, which has a button to move it to the side panel. |
+| sidePanel | permissions | Shows FitLetter next to the job post the user is reading, so they can compare the post with their fit score and draft. Clicking the toolbar icon opens the side panel. On the three supported job sites it opens the same interface in a floating panel, which has a button to keep it open in the side panel. |
 | storage | permissions | Keeps the user signed in and remembers a pending email sign-in and the user's own letter edits while the panel is closed. Also remembers the match or letter open in each tab, so the floating panel can reopen it after a page change (cleared when Chrome closes), and whether and where to show the logo on job pages. Stored only on the user's device. |
 | alarms | permissions | Checks the user's application tracker about once an hour so it can remind them to follow up on a job they applied to two weeks ago, or about an interview they added for the next day. Nothing runs when the user is signed out or has turned reminders off. |
 | notifications | permissions | Shows those reminders as Chrome notifications: "Time to follow up?" for a job with no reply, and "Interview tomorrow at 9:00 PM" for a date the user added. At most one notification per reminder; the user can turn them off in Settings. |
+| activeTab | permissions | Lets the user use FitLetter on job sites other than the three below. When they click the toolbar icon, FitLetter reads that one tab to find the job post on it. Without a click it has no access to other sites. |
+| scripting | permissions | Used with activeTab, only after that click, to run one bundled function that reads the page's job data and text. It never changes the page and never runs remote code. |
 | identity | permissions | Lets the user sign in with the Google account already in Chrome, so their saved resume follows them. |
 | https://www.onlinejobs.ph/* | host_permissions | Reads the title, description and job details of the OnlineJobs.ph job post open in the current tab, so FitLetter can check the user's fit and write a cover letter for that job. It reads only after the user opens the panel and only on job post pages. It never changes the site's own content or submits anything. |
 | https://ph.jobstreet.com/* | host_permissions | Reads the title, company, location, salary and description of the JobStreet job the user has open (a job page, or a job opened beside the search results), so FitLetter can check their fit and write a cover letter for it. Reads only when the user opens the panel. Never changes the site's own content or submits anything. |
@@ -76,7 +78,7 @@ Screenshots come from the UI preview with `&store` added to the URL (for example
 | User content | Yes (tracker notes and the letters the user copies) | Yes, to FitLetter's server | Showing the user their own application tracker | No |
 | Financial and payment info | No. Payments happen on PayMongo's pages; card and wallet details go straight from the browser to PayMongo | — | — | PayMongo processes payments |
 | Authentication info | Yes (sign-in token) | Yes | Keeping the user signed in | No |
-| Website content | Yes (the OnlineJobs.ph, JobStreet or LinkedIn job post the user checks, or job text they paste) | Yes, to FitLetter's server, only when the user taps Check my fit | Scoring fit and drafting the letter | Processed by our AI provider only; never sold |
+| Website content | Yes (the OnlineJobs.ph, JobStreet or LinkedIn job post the user checks, a job post on another site where they clicked the FitLetter icon, or job text they paste) | Yes, to FitLetter's server, when the user taps Check my fit. The post's title, company and description are also checked against the user's own tracker when the panel finds a job, to warn before applying twice | Scoring fit and drafting the letter | Processed by our AI provider only; never sold |
 | Health, financial, location history, web history, communications | No | — | — | — |
 
 - Data is not sold to third parties, and never used to train AI models (SRD SEC-8).

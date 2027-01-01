@@ -65,7 +65,7 @@ export interface LoginRequestDoc {
 export interface JobPostDoc {
   _id: ObjectId;
   userId: ObjectId;
-  site: "onlinejobs" | "linkedin" | "jobstreet" | "pasted";
+  site: "onlinejobs" | "linkedin" | "jobstreet" | "other" | "pasted";
   url: string | null;
   /** SHA-256 of the description: the extract step runs once per distinct post. */
   contentHash: string;
