@@ -1,5 +1,5 @@
-import { Loader2 } from "lucide-react";
-import { forwardRef, useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { ChevronDown, Loader2 } from "lucide-react";
+import { forwardRef, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ComponentType, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
@@ -124,6 +124,43 @@ export function Banner({ tone = "bad", children }: { tone?: "bad" | "warn" | "ok
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <section className={`rounded-xl border border-line bg-surface ${className}`}>{children}</section>;
+}
+
+const foldTones = { subtle: "text-subtle", warn: "text-warn", ok: "text-ok", ube: "text-ube-700" };
+
+/**
+ * A card that is one closed row until it's tapped, so a screen reads as a short
+ * list instead of a long scroll. `summary` says what's inside while it's closed.
+ */
+export function Fold({
+  title,
+  icon: Icon,
+  summary,
+  tone = "subtle",
+  defaultOpen = false,
+  children,
+}: {
+  title: string;
+  icon?: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  summary?: ReactNode;
+  tone?: keyof typeof foldTones;
+  /** Read once: after that the user decides. */
+  defaultOpen?: boolean;
+  children: ReactNode;
+}) {
+  const [open] = useState(defaultOpen);
+  return (
+    // A named group, so folds and the plain details inside them don't turn each other's arrows.
+    <details open={open} className="group/fold rounded-xl border border-line bg-surface">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-3 [&::-webkit-details-marker]:hidden">
+        {Icon && <Icon aria-hidden className="size-4 shrink-0 text-ube-600" />}
+        <h2 className="flex-1 text-[14px] leading-snug font-semibold">{title}</h2>
+        {summary && <span className={`tabular max-w-[55%] truncate text-[13px] font-medium ${foldTones[tone]}`}>{summary}</span>}
+        <ChevronDown aria-hidden className="size-4 shrink-0 text-subtle transition-transform duration-150 group-open/fold:rotate-180 motion-reduce:transition-none" />
+      </summary>
+      <div className="border-t border-line">{children}</div>
+    </details>
+  );
 }
 
 /** Bottom action bar that stays put while the screen scrolls. */

@@ -11,7 +11,7 @@ FitLetter
 See how well your resume fits a job post and draft an honest cover letter using only facts from your own resume.
 
 **Detailed Description**
-FitLetter sits in Chrome's side panel, next to the job post you're reading. Upload your resume once, then open any job on OnlineJobs.ph, JobStreet or LinkedIn and FitLetter will:
+FitLetter sits next to the job post you're reading: click its logo on the page, or open it in Chrome's side panel. Upload your resume once, then open any job on OnlineJobs.ph, JobStreet or LinkedIn and FitLetter will:
 
 • Score how well your resume fits the job, and show the proof: each requirement you meet is matched to a line from your resume.
 • Show what's missing, so you know what to address before you apply.
@@ -55,15 +55,16 @@ Screenshots come from the UI preview with `&store` added to the URL (for example
 
 | Permission | Type | Justification |
 |------------|------|---------------|
-| sidePanel | permissions | FitLetter's whole interface is a side panel that stays open next to the job post the user is reading, so they can compare the post with their fit score and draft. |
-| storage | permissions | Keeps the user signed in and remembers a pending email sign-in while the panel is closed. Stored only on the user's device. |
+| sidePanel | permissions | Clicking the toolbar icon opens FitLetter in the side panel, next to the job post the user is reading, so they can compare the post with their fit score and draft. On supported job pages the same interface can also open in a floating panel, which has a button to move it to the side panel. |
+| storage | permissions | Keeps the user signed in and remembers a pending email sign-in and the user's own letter edits while the panel is closed. Also remembers the match or letter open in each tab, so the floating panel can reopen it after a page change (cleared when Chrome closes), and whether and where to show the logo on job pages. Stored only on the user's device. |
 | alarms | permissions | Checks the user's application tracker about once an hour so it can remind them to follow up on a job they applied to two weeks ago, or about an interview they added for the next day. Nothing runs when the user is signed out or has turned reminders off. |
 | notifications | permissions | Shows those reminders as Chrome notifications: "Time to follow up?" for a job with no reply, and "Interview tomorrow at 9:00 PM" for a date the user added. At most one notification per reminder; the user can turn them off in Settings. |
 | identity | permissions | Lets the user sign in with the Google account already in Chrome, so their saved resume follows them. |
-| https://www.onlinejobs.ph/* | host_permissions | Reads the title, description and job details of the OnlineJobs.ph job post open in the current tab, so FitLetter can check the user's fit and write a cover letter for that job. It reads only after the user opens the panel and only on job post pages. It never changes the page or submits anything. |
-| https://ph.jobstreet.com/* | host_permissions | Reads the title, company, location, salary and description of the JobStreet job the user has open (a job page, or a job opened beside the search results), so FitLetter can check their fit and write a cover letter for it. Reads only when the user opens the panel. Never changes the page or submits anything. |
-| https://www.linkedin.com/* | host_permissions | Reads the title, company, location and description of the LinkedIn job the user has open (a job page, or a job opened beside the job search list), for the same purpose. Reads only when the user opens the panel, only from pages the user can already see while signed in. Never changes the page, submits anything or reads messages, profiles or the feed. |
-| Content script on onlinejobs.ph/jobseekers/job/*, ph.jobstreet.com/*, linkedin.com/* | content_scripts | When the side panel asks, reads the job post on the current page and passes it to the panel. It does nothing on its own. JobStreet and LinkedIn open jobs without loading a new page, so the script runs site-wide and checks for a job only when asked. |
+| https://www.onlinejobs.ph/* | host_permissions | Reads the title, description and job details of the OnlineJobs.ph job post open in the current tab, so FitLetter can check the user's fit and write a cover letter for that job. It reads only after the user opens the panel and only on job post pages. It never changes the site's own content or submits anything. |
+| https://ph.jobstreet.com/* | host_permissions | Reads the title, company, location, salary and description of the JobStreet job the user has open (a job page, or a job opened beside the search results), so FitLetter can check their fit and write a cover letter for it. Reads only when the user opens the panel. Never changes the site's own content or submits anything. |
+| https://www.linkedin.com/* | host_permissions | Reads the title, company, location and description of the LinkedIn job the user has open (a job page, or a job opened beside the job search list), for the same purpose. Reads only when the user opens the panel, only from pages the user can already see while signed in. Never changes the site's own content, submits anything or reads messages, profiles or the feed. |
+| Content scripts on onlinejobs.ph/jobseekers/*, ph.jobstreet.com/*, linkedin.com/* | content_scripts | One script reads the job post on the current page and passes it to the panel, only when the open panel asks. The other shows a small FitLetter logo on job post pages, which opens the floating panel when clicked; it checks only the page's address, not its content, and the user can turn the logo off in Settings. JobStreet and LinkedIn open jobs without loading a new page, so the scripts run site-wide and act only on job posts. On OnlineJobs.ph they also cover the apply page, so an open panel stays open while the user applies. |
+| src/sidepanel/index.html on the same three sites | web_accessible_resources | Lets the floating panel show FitLetter's own page in a frame on job pages. The site can't read what's inside it. |
 
 ## Privacy & Data Use
 

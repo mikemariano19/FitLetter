@@ -39,7 +39,7 @@ export function TopBar({
   const out = strip && (checks === 0 || letters === 0);
 
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur-sm">
+    <header data-strip={strip || undefined} className="sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur-sm">
       <div className="flex h-14 items-center gap-1 px-2">
         {onBack ? (
           <IconButton label="Back" onClick={onBack}>

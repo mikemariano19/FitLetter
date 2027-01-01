@@ -258,7 +258,7 @@ Spacing rhythm is a 4px base used mostly at 4, 8, 12, 16, and 24px; 12px is the 
 
 The system is flat. No box-shadows exist anywhere in the build. Depth comes from three tonal layers: the Lilac Paper canvas, white cards with 1px Hairline borders, and translucent white bars (95% with a small backdrop blur) that let content scroll beneath the sticky top and bottom bars. Selection and hover add the Ube Wash fill instead of lift.
 
-**The Hairline Not Shadow Rule.** Separate surfaces with a 1px Hairline border or a tonal fill; never with a drop shadow.
+**The Hairline Not Shadow Rule.** Separate surfaces with a 1px Hairline border or a tonal fill; never with a drop shadow. The one exception is the floating logo and panel (`extension/src/content/floating.ts`): they sit on other sites' pages, where a shadow separates them from content we don't control.
 
 ## Shapes
 

@@ -1,0 +1,174 @@
+<!doctype html>
+<!-- Dev-only concept: FitLetter as a floating button on job pages, next to today's side panel.
+     Open http://localhost:5199/dev/floating.html while `npm run preview -w extension` runs.
+     The panel is the real UI with sample data (preview.html). The job site is made up. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FitLetter: floating button concept</title>
+    <style>
+      * { box-sizing: border-box; }
+      :root { --ube: #6a47a6; --ube-line: #dccdf0; --panel: 380px; }
+      html, body { height: 100%; }
+      body { margin: 0; display: flex; flex-direction: column; background: #d9d6e0; color: #1f2430; font: 15px/1.5 ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+      button { font: inherit; color: inherit; cursor: pointer; }
+      :focus-visible { outline: 2px solid var(--ube); outline-offset: 2px; }
+
+      /* The switches above the sample page. Not part of the idea. */
+      .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 10px 16px; background: #1f1830; color: #fff; font-size: 13px; }
+      .controls fieldset { display: flex; align-items: center; gap: 4px; margin: 0; padding: 0; border: 0; }
+      .controls legend { float: left; margin-right: 8px; color: #c9c0dc; }
+      .controls label { padding: 4px 12px; border-radius: 8px; cursor: pointer; }
+      .controls label:has(:checked) { background: #fff; color: #452e70; font-weight: 600; }
+      .controls label:has(:focus-visible) { outline: 2px solid #c2a9e2; outline-offset: 2px; }
+      .controls input { position: absolute; opacity: 0; }
+
+      .stage { flex: 1; min-height: 0; display: flex; justify-content: center; }
+      .screen { position: relative; display: flex; width: 100%; height: 100%; overflow: hidden; background: #f4f5f7; }
+      body[data-screen="small"] .screen { width: 1024px; max-width: 100%; height: min(100%, 640px); margin-top: 12px; border-radius: 10px; }
+
+      /* Made-up job site */
+      .site { flex: 1; min-width: 0; overflow: auto; container-type: inline-size; }
+      .nav { display: flex; gap: 24px; align-items: center; padding: 14px 28px; background: #fff; border-bottom: 1px solid #e3e5ea; }
+      .nav b { font-size: 17px; }
+      .nav span { color: #5b6272; }
+      .cols { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 20px; max-width: 1120px; margin: 0 auto; padding: 20px 28px 60px; }
+      @container (max-width: 760px) { .cols { grid-template-columns: minmax(0, 1fr); } .list { display: none; } }
+      .box { background: #fff; border: 1px solid #e3e5ea; border-radius: 8px; }
+      .list div { padding: 14px 16px; border-bottom: 1px solid #eceef2; }
+      .list div:last-child { border: 0; }
+      .list .on { background: #eef4ff; }
+      .list p, .meta { margin: 2px 0 0; color: #5b6272; font-size: 13px; }
+      .job { padding: 26px 30px; }
+      .job h1 { margin: 0; font-size: 25px; line-height: 1.25; }
+      .job h2 { margin: 24px 0 6px; font-size: 17px; }
+      .job p, .job li { max-width: 68ch; }
+      .apply { margin-top: 14px; padding: 9px 22px; border: 0; border-radius: 6px; background: #1d5fd1; color: #fff; font-weight: 600; }
+
+      /* The floating button: on the right edge, away from chat bubbles in the bottom corner. Drag it up or down. */
+      .fab { position: absolute; right: 0; top: 46%; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 1px solid var(--ube-line); border-right: 0; border-radius: 16px 0 0 16px; background: #fff; box-shadow: 0 4px 16px rgb(31 24 48 / 0.2); touch-action: none; }
+      .fab:hover { background: #f7f3fc; }
+      .fab svg { width: 30px; height: 30px; pointer-events: none; }
+
+      .panel { position: absolute; top: 12px; right: 12px; bottom: 12px; width: min(var(--panel), calc(100% - 24px)); overflow: hidden; border: 1px solid var(--ube-line); border-radius: 16px; background: #fbfafd; box-shadow: 0 12px 40px rgb(31 24 48 / 0.28); transform-origin: right center; transition: opacity 180ms ease-out, transform 220ms cubic-bezier(0.16, 1, 0.3, 1), visibility 0s; }
+      .panel iframe { display: block; width: 100%; height: calc(100% - 32px); border: 0; }
+      .bar { display: flex; align-items: center; justify-content: space-between; height: 32px; padding-left: 14px; background: var(--ube); color: #fff; font-size: 12px; font-weight: 600; }
+      .bar button { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border: 0; background: none; color: #fff; font-weight: 600; }
+      .bar button:hover { background: rgb(255 255 255 / 0.15); }
+      .bar button:focus-visible { outline-color: #fff; outline-offset: -3px; }
+
+      body[data-mode="float"]:not([data-open]) .panel { visibility: hidden; opacity: 0; transform: translateX(24px) scale(0.97); transition-delay: 0s, 0s, 180ms; }
+      body[data-mode="float"][data-open] .fab { display: none; }
+      /* Today: Chrome's side panel takes its width from the page. */
+      body[data-mode="side"] .fab, body[data-mode="side"] .bar { display: none; }
+      body[data-mode="side"] .panel { position: static; flex: none; width: var(--panel); border-width: 0 0 0 1px; border-radius: 0; box-shadow: none; transition: none; }
+      body[data-mode="side"] .panel iframe { height: 100%; }
+      @media (prefers-reduced-motion: reduce) { .panel { transition: none; } }
+    </style>
+  </head>
+  <body data-mode="float" data-screen="full">
+    <form class="controls" aria-label="Preview options">
+      <fieldset>
+        <legend>FitLetter as</legend>
+        <label><input type="radio" name="mode" value="float" checked /> Floating button (your idea)</label>
+        <label><input type="radio" name="mode" value="side" /> Side panel (today)</label>
+      </fieldset>
+      <fieldset>
+        <legend>Screen</legend>
+        <label><input type="radio" name="screen" value="full" checked /> This window</label>
+        <label><input type="radio" name="screen" value="small" /> Small laptop</label>
+      </fieldset>
+    </form>
+
+    <div class="stage">
+      <div class="screen">
+        <div class="site">
+          <div class="nav"><b>Sample Jobs</b><span>Find jobs</span><span>Saved</span><span>Messages</span></div>
+          <div class="cols">
+            <div class="list box">
+              <div class="on"><strong>Virtual Assistant, Customer Support</strong><p>Remote · Full time</p></div>
+              <div><strong>Data Entry Assistant</strong><p>Remote · Part time</p></div>
+              <div><strong>Social Media Manager</strong><p>Remote · Full time</p></div>
+              <div><strong>Bookkeeper</strong><p>Remote · Part time</p></div>
+              <div><strong>Shopify Store Assistant</strong><p>Remote · Full time</p></div>
+            </div>
+            <div class="job box">
+              <h1>Virtual Assistant, Customer Support (Shopify store)</h1>
+              <p class="meta">Hearth &amp; Home Goods · Remote · Full time · US$500 to $700 per month</p>
+              <button class="apply" type="button">Apply</button>
+              <h2>About the job</h2>
+              <p>We sell home goods online to customers in the US and need a friendly, reliable assistant to look after our inbox and live chat. You will be the first person our customers talk to.</p>
+              <h2>What you will do</h2>
+              <ul>
+                <li>Answer customer emails and chats within a few hours</li>
+                <li>Process orders, returns and refunds</li>
+                <li>Keep product pages and stock counts up to date</li>
+                <li>Tell us about problems customers keep running into</li>
+              </ul>
+              <h2>What we need</h2>
+              <ul>
+                <li>At least 2 years of customer support experience</li>
+                <li>Clear written English</li>
+                <li>Experience with Zendesk or a similar tool</li>
+                <li>Able to work US Eastern hours</li>
+              </ul>
+              <h2>How to apply</h2>
+              <p>Start your application with the words "Blue Ocean" so we know you read this far. Include a screenshot of your internet speed test.</p>
+            </div>
+          </div>
+        </div>
+
+        <button class="fab" type="button" aria-label="Open FitLetter" title="Open FitLetter. Drag to move." aria-expanded="false" aria-controls="panel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="#6a47a6" /><path d="M8 17.5v-11h8M8 12h6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+
+        <section class="panel" id="panel" aria-label="FitLetter">
+          <div class="bar"><span>FitLetter</span><button type="button" id="hide">Hide</button></div>
+          <iframe src="./preview.html?state=home&w=full" title="FitLetter"></iframe>
+        </section>
+      </div>
+    </div>
+
+    <script>
+      const { body } = document;
+      const fab = document.querySelector(".fab");
+      const hide = document.getElementById("hide");
+      const frame = document.querySelector("iframe");
+
+      function setOpen(open) {
+        body.toggleAttribute("data-open", open);
+        fab.setAttribute("aria-expanded", open);
+        (open ? hide : fab).focus({ preventScroll: true });
+      }
+      hide.addEventListener("click", () => setOpen(false));
+      document.addEventListener("keydown", (e) => e.key === "Escape" && body.hasAttribute("data-open") && setOpen(false));
+
+      // Drag up or down; a press that hardly moves is a click.
+      let drag = null;
+      let moved = false;
+      fab.addEventListener("pointerdown", (e) => {
+        drag = { y: e.clientY, top: fab.offsetTop };
+        moved = false;
+        fab.setPointerCapture(e.pointerId);
+      });
+      fab.addEventListener("pointermove", (e) => {
+        if (!drag) return;
+        const dy = e.clientY - drag.y;
+        if (Math.abs(dy) > 4) moved = true;
+        const max = fab.parentElement.clientHeight - fab.offsetHeight - 8;
+        if (moved) fab.style.top = `${Math.max(8, Math.min(max, drag.top + dy))}px`;
+      });
+      for (const type of ["pointerup", "pointercancel"]) fab.addEventListener(type, () => (drag = null));
+      fab.addEventListener("click", () => {
+        if (!moved) setOpen(true);
+        moved = false;
+      });
+
+      document.querySelector(".controls").addEventListener("change", (e) => {
+        body.dataset[e.target.name] = e.target.value;
+        fab.style.top = "";
+      });
+    </script>
+  </body>
+</html>

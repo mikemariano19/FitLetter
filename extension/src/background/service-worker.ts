@@ -1,4 +1,5 @@
 import { api, getToken } from "../lib/api";
+import { forgetTab, HANDOFF_KEY, isOpen, setOpen, type FloatingMessage, type FloatingState } from "../lib/floating";
 import { attentionCount, eventTitle, followUpsDue, NOTIFY_KEY, OPEN_APPLICATION_KEY, upcomingEvents, whenPhrase } from "../lib/reminders";
 
 // Clicking the toolbar icon opens the side panel (no popup is defined).
@@ -6,6 +7,35 @@ import { attentionCount, eventTitle, followUpsDue, NOTIFY_KEY, OPEN_APPLICATION_
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch((err: unknown) => {
   console.error("Failed to set side panel behavior", err);
 });
+
+// The floating panel on job pages: remembers per tab whether it's open, and moves it to the side panel.
+chrome.runtime.onMessage.addListener((message: FloatingMessage, sender, sendResponse) => {
+  const tab = sender.tab;
+  if (tab?.id === undefined) return false;
+  const tabId = tab.id;
+  switch (message?.type) {
+    case "FITLETTER_FLOATING_STATE":
+      void isOpen(tabId).then((open) => sendResponse({ tabId, open } satisfies FloatingState));
+      return true;
+    case "FITLETTER_FLOATING_SET":
+      void setOpen(tabId, message.open);
+      return false;
+    case "FITLETTER_FLOATING_TO_SIDE":
+      // open() counts as the user's click only if nothing is awaited before it.
+      Promise.all([chrome.sidePanel.open({ windowId: tab.windowId }), chrome.storage.session.set({ [HANDOFF_KEY]: tabId })]).then(
+        () => sendResponse({ ok: true }),
+        (err: unknown) => {
+          console.warn("FitLetter: couldn't open the side panel", err);
+          void chrome.storage.session.remove(HANDOFF_KEY);
+          sendResponse({ ok: false });
+        },
+      );
+      return true;
+    default:
+      return false;
+  }
+});
+chrome.tabs.onRemoved.addListener((tabId) => void forgetTab(tabId));
 
 /**
  * Reminders. Once an hour, read the tracker and:

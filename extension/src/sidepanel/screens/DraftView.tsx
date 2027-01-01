@@ -1,10 +1,12 @@
-import { Check, ChevronDown, ListChecks, Copy, Loader2, Lock, Pencil, RefreshCw, Undo2, Wand2 } from "lucide-react";
+import { Check, Copy, Loader2, Lock, Pencil, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { aiTells, HUMANIZE_TOOLS, type HumanizeMode } from "../../lib/humanize";
+import { copyText } from "../../lib/clipboard";
+import { HUMANIZE_TOOLS, type HumanizeMode } from "../../lib/humanize";
+import type { StepsDone } from "../components/ApplySteps";
+import type { LetterEdits } from "../../lib/letter-edits";
 import type { ApplyStep, Draft, ParsedResume, Tone } from "../../lib/types";
-import { ApplySteps } from "../components/ApplySteps";
 import { highlightRuns, sourceLabel } from "../lib";
-import { countRules, LetterRules } from "../components/LetterRules";
+import { LetterTools } from "../components/LetterTools";
 import { ActionBar, Banner, Button, Card, Screen } from "../components/ui";
 
 const TONES: { id: Tone; label: string }[] = [
@@ -41,17 +43,10 @@ function Versions({
 
   return (
     <section aria-labelledby="versions-h">
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 id="versions-h" className="text-[13px] font-medium text-muted">
-          Versions
-        </h2>
-        {shown && !busy && (
-          <p className="truncate text-[13px] text-subtle">
-            {toneLabel(shown.tone)} · {timeOf(shown.createdAt)}
-          </p>
-        )}
-      </div>
-      <div role="radiogroup" aria-label="Letter version" className="mt-1.5 flex flex-wrap gap-1.5">
+      <h2 id="versions-h" className="sr-only">
+        Versions
+      </h2>
+      <div role="radiogroup" aria-label="Letter version" className="flex flex-wrap items-center gap-1.5">
         {oldestFirst.map((v, i) => {
           const selected = shown?.id === v.id && !busy;
           const latest = i === oldestFirst.length - 1;
@@ -64,7 +59,8 @@ function Versions({
               aria-disabled={busy}
               aria-label={`Version ${v.version}${latest ? ", latest" : ""}, ${toneLabel(v.tone)}`}
               onClick={() => !busy && !selected && onPick(v)}
-              className={`min-h-9 rounded-full border px-3.5 text-[14px] font-semibold tabular transition-[background-color,color,border-color] duration-150 ${
+              title={`${toneLabel(v.tone)} · ${timeOf(v.createdAt)}`}
+              className={`min-h-8 rounded-full border px-3 text-[13px] font-semibold tabular transition-[background-color,color,border-color] duration-150 ${
                 selected ? "border-ube-600 bg-ube-600 text-white" : "border-line bg-surface text-muted hover:border-ube-200 hover:text-ink"
               } ${busy ? "opacity-60" : ""}`}
             >
@@ -83,78 +79,10 @@ function Versions({
   );
 }
 
-/** One-tap rewrites of the whole letter, a free check for AI-sounding words, and Undo for the last rewrite. */
-function Humanize({
-  text,
-  working,
-  error,
-  canUndo,
-  onRun,
-  onUndo,
-}: {
-  text: string;
-  /** "h:<mode>" while a rewrite runs, or another action's id. */
-  working: string | null;
-  error: string | null;
-  canUndo: boolean;
-  onRun: (mode: HumanizeMode) => void;
-  onUndo: () => void;
-}) {
-  const { words, flatRhythm } = aiTells(text);
-  const flagged = words.length > 0 || flatRhythm;
-
-  return (
-    <Card>
-      <div className="flex min-h-11 items-center gap-2 px-3 py-2 text-[14px] font-semibold">
-        <Wand2 aria-hidden className="size-4 shrink-0 text-ube-600" />
-        <span className="flex-1">Humanize</span>
-        {canUndo && (
-          <Button variant="ghost" size="sm" disabled={!!working} onClick={onUndo} className="-my-1 -mr-2 shrink-0">
-            <Undo2 aria-hidden className="size-3.5" />
-            Undo
-          </Button>
-        )}
-      </div>
-      <p className="border-t border-line px-3 py-2 text-[13px] leading-snug" role="status" aria-live="polite">
-        {flagged ? (
-          <span className="text-warn">
-            {words.length > 0 && <>Sounds AI-written: {words.map((w) => `“${w}”`).join(", ")}. </>}
-            {flatRhythm && "Every sentence is about the same length. "}
-            Try Sound natural.
-          </span>
-        ) : (
-          <span className="text-subtle">No AI-sounding words found. Rewrite it in another style if you like.</span>
-        )}
-      </p>
-      {error && (
-        <p role="alert" className="border-t border-line px-3 py-2 text-[13px] text-bad">
-          {error}
-        </p>
-      )}
-      <div className="grid grid-cols-2 gap-1.5 border-t border-line p-2">
-        {HUMANIZE_TOOLS.map((t) => (
-          <Button
-            key={t.id}
-            variant="secondary"
-            size="sm"
-            loading={working === `h:${t.id}`}
-            disabled={!!working}
-            onClick={() => onRun(t.id)}
-            title={t.hint}
-            aria-label={`${t.label}: ${t.hint}`}
-            className="justify-start"
-          >
-            {t.label}
-          </Button>
-        ))}
-      </div>
-    </Card>
-  );
-}
-
 /** FR-11 to FR-14: tone, highlighted resume phrases, inline edit, regenerate, copy. Never pastes into the site. */
 export function DraftView({
   draft,
+  letterEdits,
   versions,
   keep,
   paid,
@@ -167,6 +95,7 @@ export function DraftView({
   checking = false,
   rules,
   onSaveRules,
+  onSeeStandards,
   onHumanize,
   error,
   usage,
@@ -178,10 +107,16 @@ export function DraftView({
   onUpgrade,
   onMarkApplied,
   applySteps = [],
+  stepsDone,
+  onToggleStep,
 }: {
+  stepsDone: StepsDone;
+  onToggleStep: (i: number, checked: boolean) => void;
   /** What the post asks every applicant to do: a last check before copying. */
   applySteps?: ApplyStep[];
   draft: Draft | null;
+  /** The user's own changes, per version and saved on this computer, so switching or leaving never loses them. */
+  letterEdits: LetterEdits;
   /** Saved letters for this job, newest first. */
   versions: Draft[];
   /** How many versions the plan keeps. */
@@ -199,6 +134,8 @@ export function DraftView({
   /** "My letter rules" and a way to change them without leaving the letter. */
   rules: string;
   onSaveRules: (rules: string) => Promise<void>;
+  /** Opens Settings at FitLetter's standards. */
+  onSeeStandards: () => void;
   /** Rewrite the whole letter in one style; resolves with an error message or null. */
   onHumanize: (draftId: string, mode: HumanizeMode, text: string) => Promise<string | null>;
   error: string | null;
@@ -213,10 +150,13 @@ export function DraftView({
   onOpenTracker: () => void;
   onUpgrade: () => void;
 }) {
-  // Edits are kept per version, so switching versions never loses them.
-  const [edits, setEdits] = useState<Record<string, string>>({});
+  const { edits, setEdit } = letterEdits;
   const text = draft ? (edits[draft.id] ?? draft.text) : "";
-  const setText = (value: string) => draft && setEdits((e) => ({ ...e, [draft.id]: value }));
+  const edited = !!draft && edits[draft.id] !== undefined;
+  // Typed back to the original: nothing to keep.
+  const setText = (value: string) => draft && setEdit(draft.id, value === draft.text ? null : value);
+  /** Edits removed by "Restore original", per version, so it can be undone. */
+  const [removedEdits, setRemovedEdits] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [lockedNote, setLockedNote] = useState(false);
@@ -226,11 +166,14 @@ export function DraftView({
   const [humanizeError, setHumanizeError] = useState<string | null>(null);
   /** The letter before the last Humanize rewrite, per version, so Undo can bring it back. */
   const [beforeRewrite, setBeforeRewrite] = useState<Record<string, string>>({});
+  /** A rewrite just finished: the bottom bar offers Undo until the letter is copied, edited or switched. */
+  const [rewritten, setRewritten] = useState(false);
 
   useEffect(() => {
     setEditing(false);
     setCopied(false);
     setHumanizeError(null);
+    setRewritten(false);
   }, [draft?.id]);
 
   async function humanize(mode: HumanizeMode) {
@@ -239,12 +182,15 @@ export function DraftView({
     const previous = text;
     setWorking(`h:${mode}`);
     setHumanizeError(null);
+    setRewritten(false);
     const err = await onHumanize(id, mode, previous);
     setWorking(null);
     if (err) return setHumanizeError(err);
     setEditing(false);
-    setEdits(({ [id]: _, ...rest }) => rest);
+    setEdit(id, null);
+    setRemovedEdits(({ [id]: _, ...rest }) => rest);
     setBeforeRewrite((b) => ({ ...b, [id]: previous }));
+    setRewritten(true);
   }
 
   /** Puts the earlier text back as a local edit; Copy uses it from there. */
@@ -253,16 +199,32 @@ export function DraftView({
     const previous = beforeRewrite[draft.id];
     if (previous === undefined) return;
     setText(previous);
+    setRewritten(false);
     setBeforeRewrite(({ [draft.id]: _, ...rest }) => rest);
+  }
+
+  function restoreOriginal() {
+    if (!draft) return;
+    setRemovedEdits((r) => ({ ...r, [draft.id]: text }));
+    setEdit(draft.id, null);
+    setEditing(false);
+  }
+
+  function bringEditsBack() {
+    if (!draft) return;
+    setText(removedEdits[draft.id]);
+    setRemovedEdits(({ [draft.id]: _, ...rest }) => rest);
   }
 
   // While the letter is being polished, nothing can change or copy it: the polished version replaces it.
   const frozen = busy || checking || !!working;
+  const rewritingAs = HUMANIZE_TOOLS.find((t) => working === `h:${t.id}`)?.label;
   useEffect(() => () => window.clearTimeout(copyTimer.current), []);
 
   async function copy() {
-    await navigator.clipboard.writeText(text);
+    await copyText(text);
     setCopied(true);
+    setRewritten(false);
     onCopied(text);
     window.clearTimeout(copyTimer.current);
     copyTimer.current = window.setTimeout(() => setCopied(false), 2000);
@@ -272,9 +234,9 @@ export function DraftView({
 
   return (
     <Screen>
-      <div className="px-4 pt-5 pb-3">
+      <div className="px-4 pt-3 pb-2.5">
         <h1 className="text-[22px] leading-tight font-bold tracking-[-0.01em]">Your cover letter</h1>
-        <div role="radiogroup" aria-label="Tone" className="mt-3 grid grid-cols-3 gap-1 rounded-[12px] bg-ube-50 p-1">
+        <div role="radiogroup" aria-label="Tone" className="mt-2 grid grid-cols-3 gap-1 rounded-[12px] bg-ube-50 p-1">
           {TONES.map((t) => {
             const locked = !tones.includes(t.id);
             const selected = tone === t.id;
@@ -320,6 +282,23 @@ export function DraftView({
 
         {(busy || draft) && (
         <Card className="relative">
+          {draft && !busy && (
+            <LetterTools
+              text={text}
+              working={working}
+              disabled={frozen}
+              error={humanizeError}
+              canUndo={beforeRewrite[draft.id] !== undefined}
+              onRun={(mode) => void humanize(mode)}
+              onUndo={undoRewrite}
+              steps={applySteps}
+              done={stepsDone}
+              onToggleStep={onToggleStep}
+              rules={rules}
+              onSaveRules={onSaveRules}
+              onSeeStandards={onSeeStandards}
+            />
+          )}
           {busy && streaming ? (
             // Screen readers hear "Writing your letter" once, not every word as it arrives.
             <div className="p-4 text-[15px] leading-relaxed whitespace-pre-wrap" aria-busy="true">
@@ -342,16 +321,21 @@ export function DraftView({
               )}
               <span className="mt-2 text-[13px] text-subtle">Writing from your resume…</span>
             </div>
-          ) : editing ? (
+          ) : editing && !working ? (
             <textarea
               aria-label="Edit your letter"
               autoFocus
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => {
+                setText(e.target.value);
+                // Typing again replaces the edits that could have been brought back.
+                if (draft) setRemovedEdits(({ [draft.id]: _, ...rest }) => rest);
+              }}
               className="block min-h-[420px] w-full resize-y rounded-xl bg-surface p-4 text-[15px] leading-relaxed text-ink focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-ube-200"
             />
           ) : (
-            <div className="p-4 text-[15px] leading-relaxed whitespace-pre-wrap">
+            // Dimmed during a Humanize rewrite: this text is about to be replaced.
+            <div aria-busy={!!working} className={`p-4 text-[15px] leading-relaxed whitespace-pre-wrap transition-opacity duration-200 ${working ? "opacity-45" : ""}`}>
               {highlightRuns(text, draft.highlights).map((r, i) =>
                 r.source ? (
                   <mark key={i} title={`From ${sourceLabel(resume, r.source)}`} className="rounded-[3px] bg-ube-100 px-0.5 text-ink">
@@ -363,65 +347,49 @@ export function DraftView({
               )}
             </div>
           )}
-          {draft && !busy && (
-            <div className="flex items-center justify-between border-t border-line px-2 py-1">
-              <span className="tabular px-2 text-[13px] text-subtle">{words} words</span>
-              <Button variant="ghost" disabled={frozen} onClick={() => setEditing((e) => !e)}>
-                {editing ? <Check aria-hidden className="size-4" /> : <Pencil aria-hidden className="size-4" />}
-                {editing ? "Done editing" : "Edit"}
-              </Button>
-            </div>
-          )}
         </Card>
         )}
 
-        {draft && !busy && <ApplySteps steps={applySteps} compact />}
-
-        {draft && !busy && !checking && (
-          <Humanize
-            text={text}
-            working={working}
-            error={humanizeError}
-            canUndo={beforeRewrite[draft.id] !== undefined}
-            onRun={(mode) => void humanize(mode)}
-            onUndo={undoRewrite}
-          />
+        {draft && !busy && (edited || removedEdits[draft.id] !== undefined) && (
+          <p className="px-1 text-[13px] leading-snug text-muted">
+            {edited ? "You edited this letter. " : "Original letter restored. "}
+            <button
+              type="button"
+              disabled={frozen}
+              onClick={edited ? restoreOriginal : bringEditsBack}
+              className="relative font-semibold text-ube-700 underline underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-2 disabled:opacity-60"
+            >
+              {edited ? "Restore original" : "Bring my edits back"}
+            </button>
+          </p>
         )}
-
-        {draft && !busy && draft.sourcesUsed.length > 0 && (
-          <section>
-            <h2 className="text-[13px] font-medium text-muted">Built from these parts of your resume</h2>
-            <ul className="mt-2 flex flex-wrap gap-2">
-              {draft.sourcesUsed.map((s) => (
-                <li key={s} className="rounded-full border border-ube-200 bg-ube-50 px-3 py-1 text-[13px] text-ube-800">
-                  {sourceLabel(resume, s)}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-2 text-[13px] text-subtle">Highlighted phrases come straight from your resume.</p>
-          </section>
-        )}
-
         {draft && !busy && (
-          <details className="group rounded-xl border border-line bg-surface">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-[14px] font-semibold [&::-webkit-details-marker]:hidden">
-              <ListChecks aria-hidden className="size-4 shrink-0 text-ube-600" />
-              <span className="flex-1">Your letter rules</span>
-              <span className="text-[13px] font-medium text-subtle">{countRules(rules) ? `${countRules(rules)} set` : "None yet"}</span>
-              <ChevronDown aria-hidden className="size-4 text-subtle transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
-            </summary>
-            <div className="border-t border-line p-3">
-              <LetterRules rules={rules} onSave={onSaveRules} note="New versions follow them." />
-            </div>
-          </details>
+          <p className="px-1 text-[13px] leading-snug text-subtle">
+            <span className="tabular">{words} words.</span>
+            {draft.sourcesUsed.length > 0 && (
+              <> Built from {draft.sourcesUsed.map((s) => sourceLabel(resume, s)).join("; ")}. Highlighted phrases come straight from your resume.</>
+            )}
+          </p>
         )}
       </div>
 
       <ActionBar>
         <div className="flex gap-2">
-          <Button variant="secondary" disabled={frozen} onClick={onRegenerate} aria-label="Write a new version">
+          <Button variant="secondary" disabled={frozen} onClick={onRegenerate} aria-label="Write a new version" title="Write a new version">
             <RefreshCw aria-hidden className="size-4" />
-            New version
+            New
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={frozen || !draft}
+            onClick={() => {
+              setEditing((e) => !e);
+              setRewritten(false);
+            }}
+            aria-label={editing ? "Done editing" : "Edit your letter"}
+          >
+            {editing ? <Check aria-hidden className="size-4" /> : <Pencil aria-hidden className="size-4" />}
+            {editing ? "Done" : "Edit"}
           </Button>
           <Button className="flex-1" disabled={frozen || !draft} onClick={() => void copy()}>
             {copied ? <Check aria-hidden className="size-4" /> : <Copy aria-hidden className="size-4" />}
@@ -429,11 +397,31 @@ export function DraftView({
           </Button>
         </div>
         <p className="mt-2 text-center text-[13px] text-subtle" aria-live="polite">
-          {checking ? (
+          {working ? (
+            <span className="inline-flex items-center gap-1.5">
+              <Loader2 aria-hidden className="size-3.5 animate-spin motion-reduce:animate-none" />
+              Humanizing your letter{rewritingAs && `: ${rewritingAs}`}…
+            </span>
+          ) : checking ? (
             <span className="inline-flex items-center gap-1.5">
               <Loader2 aria-hidden className="size-3.5 animate-spin motion-reduce:animate-none" />
               Checking and polishing your letter…
             </span>
+          ) : letterEdits.failed ? (
+            <span className="text-warn">We couldn&apos;t save your edits. Copy the letter before you close this panel.</span>
+          ) : editing ? (
+            "Your edits save automatically on this computer."
+          ) : rewritten ? (
+            <>
+              Letter rewritten.{" "}
+              <button
+                type="button"
+                onClick={undoRewrite}
+                className="relative font-semibold text-ube-700 underline underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-3"
+              >
+                Undo
+              </button>
+            </>
           ) : tracker === "saved" || tracker === "marking" ? (
             <>
               Saved to your tracker. Sent it already?{" "}

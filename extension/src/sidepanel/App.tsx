@@ -1,7 +1,9 @@
 import { Loader2 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError, getToken, type ApplicationPatch } from "../lib/api";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { api, ApiError, getToken, TOKEN_KEY, type ApplicationPatch } from "../lib/api";
 import { signOut } from "../lib/auth";
+import { floatingTab, forgetViews, onHandoff, saveView, startingView, type FloatingMessage, type SavedView } from "../lib/floating";
+import { useLetterEdits } from "../lib/letter-edits";
 import { onActiveTabChange, readActiveJob, type ActiveJob } from "../lib/job";
 import { attentionCount, DAY, OPEN_APPLICATION_KEY, pingReminders } from "../lib/reminders";
 import { scamFlags, type ScamFlag } from "../lib/scam";
@@ -34,7 +36,11 @@ type View =
   | { name: "review"; id: string; error: string | null }
   | { name: "resumes"; error: string | null }
   | { name: "home"; justSaved?: boolean }
-  | { name: "settings" }
+  /**
+   * fromLetter: Back returns to the letter, which stays mounted so edits aren't lost.
+   * standards: opened from the letter's "See them" link, at FitLetter's standards.
+   */
+  | { name: "settings"; fromLetter?: boolean; standards?: boolean }
   | { name: "paste"; error: string | null }
   | { name: "checking"; title: string | null }
   | { name: "match" }
@@ -71,6 +77,22 @@ export function App() {
   const [draft, setDraft] = useState<Draft | null>(null);
   /** Saved letters for this job, newest first (up to the plan's letterVersions). */
   const [versions, setVersions] = useState<Draft[]>([]);
+  /** What the post asks applicants to do, ticked off on the match or the letter. */
+  const [stepsDone, setStepsDone] = useState<Record<number, boolean>>({});
+  const toggleStep = (i: number, checked: boolean) => setStepsDone((d) => ({ ...d, [i]: checked }));
+  /** Settings opened from the letter: where the letter was scrolled, to put it back on return. */
+  const letterScroll = useRef<number | null>(null);
+  const openSettingsFromLetter = (standards = false) => {
+    letterScroll.current = window.scrollY;
+    setView({ name: "settings", fromLetter: true, standards });
+  };
+  useLayoutEffect(() => {
+    if (view.name === "settings") return;
+    if (view.name === "draft" && letterScroll.current !== null) window.scrollTo(0, letterScroll.current);
+    letterScroll.current = null;
+  }, [view.name]);
+  /** The user's own changes to letters, saved on this computer. */
+  const letterEdits = useLetterEdits();
   const clearLetters = () => {
     setDraft(null);
     setVersions([]);
@@ -123,6 +145,32 @@ export function App() {
   const [pageSimilar, setPageSimilar] = useState<SimilarApplication[]>([]);
   const [matchSimilar, setMatchSimilar] = useState<SimilarApplication[]>([]);
 
+  /** Brings back a match or letter, with the letters already written for it. */
+  const restore = useCallback(async (saved: SavedView) => {
+    const req = ++draftReq.current;
+    const list = await api.draftVersions(saved.analysis.id).then(
+      (r) => r.versions,
+      () => [] as Draft[],
+    );
+    if (req !== draftReq.current) return;
+    const shown = list.find((d) => d.id === saved.draftId) ?? list[0] ?? null;
+    setJob(saved.job);
+    setAnalysis(saved.analysis);
+    setJobScam(saved.scam);
+    setStepsDone(saved.stepsDone);
+    setMatchSimilar([]);
+    setTrackerNote(null);
+    setDrafting(false);
+    setChecking(false);
+    setDraftError(null);
+    setVersions(list);
+    setDraft(shown);
+    if (shown) setTone(shown.tone);
+    setView(saved.view === "draft" && shown ? { name: "draft" } : { name: "match" });
+  }, []);
+  /** Nothing is saved until the start screen is settled, or opening at Home would forget what to bring back. */
+  const [settled, setSettled] = useState(false);
+
   const loadSignedIn = useCallback(async () => {
     const me = await api.me();
     setUser(me.user);
@@ -134,6 +182,9 @@ export function App() {
     // The tracker feeds Home's reminders and the duplicate check; it loads alongside.
     void loadTracker();
     const current = list.find((r) => r.isDefault) ?? list[0] ?? null;
+    const saved = current?.reviewed ? await startingView(me.user.id) : null;
+    setSettled(true);
+    if (saved && list.some((r) => r.id === saved.analysis.resumeId)) return restore(saved);
     // FR-2: nothing else until there is a resume; an unreviewed default goes to review first (FR-5).
     setView(
       !current
@@ -142,7 +193,7 @@ export function App() {
           ? { name: "home" }
           : { name: "review", id: current.id, error: null },
     );
-  }, [loadTracker]);
+  }, [loadTracker, restore]);
 
   const boot = useCallback(async () => {
     setView({ name: "loading" });
@@ -159,10 +210,54 @@ export function App() {
     void boot();
   }, [boot]);
 
+  // Floating: keep what's open, so a page change or "Keep open at the side" carries on from it.
+  const userId = user?.id ?? null;
+  useEffect(() => {
+    if (floatingTab === null || !settled || !userId) return;
+    const showing = view.name === "settings" && view.fromLetter ? "draft" : view.name;
+    if (showing === "home") void saveView(floatingTab, null).catch(() => undefined);
+    else if ((showing === "match" || showing === "draft") && job && analysis)
+      void saveView(floatingTab, { userId, view: showing, job, analysis, scam: jobScam, stepsDone, draftId: draft?.id ?? null }).catch(() => undefined);
+  }, [settled, userId, view, job, analysis, jobScam, stepsDone, draft?.id]);
+
+  // Floating: Esc closes it, unless something inside used the key.
+  useEffect(() => {
+    if (floatingTab === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      void chrome.tabs.sendMessage(floatingTab!, { type: "FITLETTER_FLOATING_HIDE" } satisfies FloatingMessage).catch(() => undefined);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // Signed in or out in another open panel: start again the same way here.
+  useEffect(() => {
+    const onChange = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
+      const token = area === "local" ? changes[TOKEN_KEY] : undefined;
+      if (token && !!token.oldValue !== !!token.newValue && !document.hasFocus()) window.location.reload();
+    };
+    chrome.storage.onChanged?.addListener(onChange);
+    return () => chrome.storage.onChanged?.removeListener(onChange);
+  }, []);
+
+  // Side panel already open when the floating one moves over.
+  const reloadEdits = letterEdits.reload;
+  useEffect(() => {
+    if (floatingTab !== null || !settled || !userId) return;
+    return onHandoff(() => {
+      void (async () => {
+        const saved = await startingView(userId);
+        await reloadEdits();
+        if (saved) await restore(saved);
+      })();
+    });
+  }, [settled, userId, restore, reloadEdits]);
+
   // A reminder notification was clicked: open that job once signed in (now, or when it changes while open).
   const signedIn = !!user && !!resume?.reviewed;
   useEffect(() => {
-    if (!signedIn) return;
+    if (!signedIn || floatingTab !== null) return; // the notification opens the side panel
     const take = async () => {
       const { [OPEN_APPLICATION_KEY]: id } = await chrome.storage.local.get(OPEN_APPLICATION_KEY);
       if (typeof id !== "string") return;
@@ -319,6 +414,7 @@ export function App() {
     try {
       const { job: saved } = await api.submitJob(input);
       setJob(saved);
+      if (saved.id !== job?.id) setStepsDone({});
       setMatchSimilar([]);
       void api
         .similar({ jobPostId: saved.id })
@@ -583,6 +679,8 @@ export function App() {
 
   async function doSignOut() {
     await signOut();
+    await letterEdits.clear();
+    await forgetViews();
     setUser(null);
     setResumes([]);
     setJobResumeId(null);
@@ -607,6 +705,7 @@ export function App() {
   const back = (() => {
     switch (view.name) {
       case "settings":
+        return view.fromLetter ? () => setView({ name: "draft" }) : goHome;
       case "paste":
       case "match":
       case "tracker":
@@ -658,7 +757,7 @@ export function App() {
         onUpgrade={inApp && view.name !== "upgrade" ? () => upgrade("browse") : undefined}
         onBack={back}
         alerts={applications ? attentionCount(applications) : 0}
-        onSettings={user && view.name !== "settings" && !busyView ? () => setView({ name: "settings" }) : undefined}
+        onSettings={user && view.name !== "settings" && !busyView ? () => (view.name === "draft" ? openSettingsFromLetter() : setView({ name: "settings" })) : undefined}
       />
       {view.name === "loading" && (
         <div className="grid flex-1 place-items-center" role="status">
@@ -796,40 +895,48 @@ export function App() {
           scam={jobScam}
           onAnswer={answerQuestions}
           onRemoveAnswer={removeAnswer}
+          stepsDone={stepsDone}
+          onToggleStep={toggleStep}
         />
       )}
-      {view.name === "draft" && analysisResume && (
-        <DraftView
-          draft={draft}
-          versions={versions}
-          keep={limits?.letterVersions ?? 2}
-          paid={!!user?.paid}
-          onPickVersion={(v) => {
-            if (drafting) return;
-            setDraft(v);
-            setTone(v.tone);
-            setTrackerNote(null);
-          }}
-          resume={analysisResume.parsed}
-          tones={limits?.tones ?? ["professional"]}
-          tone={tone}
-          busy={drafting}
-          streaming={streamText}
-          checking={checking}
-          rules={user?.letterRules ?? ""}
-          onSaveRules={saveRules}
-          onHumanize={(id, mode, text) => editDraft(() => api.humanizeDraft(id, mode, text))}
-          error={draftError}
-          usage={draftsLine}
-          onTone={(t) => void writeDraft(t)}
-          onRegenerate={() => void writeDraft(tone)}
-          onCopied={(text) => void saveToTracker(text)}
-          tracker={trackerNote}
-          onOpenTracker={() => setView({ name: "tracker" })}
-          onUpgrade={() => upgrade("tone")}
-          onMarkApplied={() => void markSavedApplied()}
-          applySteps={job?.applySteps ?? []}
-        />
+      {(view.name === "draft" || (view.name === "settings" && view.fromLetter)) && analysisResume && (
+        <div className={view.name === "draft" ? "contents" : "hidden"}>
+          <DraftView
+            draft={draft}
+            letterEdits={letterEdits}
+            versions={versions}
+            keep={limits?.letterVersions ?? 2}
+            paid={!!user?.paid}
+            onPickVersion={(v) => {
+              if (drafting) return;
+              setDraft(v);
+              setTone(v.tone);
+              setTrackerNote(null);
+            }}
+            resume={analysisResume.parsed}
+            tones={limits?.tones ?? ["professional"]}
+            tone={tone}
+            busy={drafting}
+            streaming={streamText}
+            checking={checking}
+            rules={user?.letterRules ?? ""}
+            onSaveRules={saveRules}
+            onSeeStandards={() => openSettingsFromLetter(true)}
+            onHumanize={(id, mode, text) => editDraft(() => api.humanizeDraft(id, mode, text))}
+            error={draftError}
+            usage={draftsLine}
+            onTone={(t) => void writeDraft(t)}
+            onRegenerate={() => void writeDraft(tone)}
+            onCopied={(text) => void saveToTracker(text)}
+            tracker={trackerNote}
+            onOpenTracker={() => setView({ name: "tracker" })}
+            onUpgrade={() => upgrade("tone")}
+            onMarkApplied={() => void markSavedApplied()}
+            applySteps={job?.applySteps ?? []}
+            stepsDone={stepsDone}
+            onToggleStep={toggleStep}
+          />
+        </div>
       )}
       {view.name === "tracker" && (
         <Tracker
@@ -881,6 +988,7 @@ export function App() {
       {view.name === "settings" && user && (
         <Settings
           user={user}
+          showStandards={view.standards}
           onUpgrade={() => upgrade("browse")}
           onCancelPlan={async () => {
             const res = await api.cancelSubscription();

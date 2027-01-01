@@ -4,7 +4,7 @@ import type { HumanizeMode } from "./humanize";
 
 // The local backend is a development fallback only; production builds must set VITE_API_URL (scripts/package.mjs checks).
 const BASE = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:3000" : "")).replace(/\/$/, "");
-const TOKEN_KEY = "sessionToken";
+export const TOKEN_KEY = "sessionToken";
 
 /** The backend's public pages: privacy policy, terms. */
 export const WEB_URL = BASE;

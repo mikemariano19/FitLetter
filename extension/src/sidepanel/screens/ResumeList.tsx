@@ -47,19 +47,19 @@ export function ResumeList({
       <ScreenHeading title="Your resumes">
         {paid ? "Keep a version for each kind of job. FitLetter uses the default unless you pick another." : "Free keeps one resume. Pro keeps up to 5 versions."}
       </ScreenHeading>
-      <div className="flex flex-col gap-3 px-4 pb-6">
+      <div className="flex flex-col gap-2 px-4 pb-6">
         {error && <Banner>{error}</Banner>}
         {resumes.map((r) => {
           const renaming = mode?.id === r.id && mode.kind === "rename";
           const deleting = mode?.id === r.id && mode.kind === "delete";
           return (
-            <Card key={r.id} className="p-4">
-              <div className="flex items-start gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-ube-50 text-ube-600">
+            <Card key={r.id} className="px-3 py-2.5">
+              <div className="flex items-center gap-2.5">
+                <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-ube-50 text-ube-600">
                   <FileText aria-hidden className="size-5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h2 className="truncate text-[16px] font-semibold">{r.label}</h2>
+                  <h2 className="truncate text-[14px] font-semibold">{r.label}</h2>
                   <p className="truncate text-[13px] text-muted">{r.fileName}</p>
                 </div>
                 {r.isDefault ? (
@@ -102,17 +102,19 @@ export function ResumeList({
                   </div>
                 </div>
               ) : (
-                <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3">
-                  <Button variant="secondary" aria-label={`${r.reviewed ? "Edit" : "Check it now"}: ${r.label}`} onClick={() => onEdit(r)}>
+                <div className="mt-2 flex flex-wrap items-center gap-1">
+                  <Button variant="secondary" size="sm" aria-label={`${r.reviewed ? "Edit" : "Check it now"}: ${r.label}`} onClick={() => onEdit(r)}>
                     {r.reviewed ? "Edit" : "Check it now"}
                   </Button>
                   {!r.isDefault && r.reviewed && (
-                    <Button variant="ghost" aria-label={`Make ${r.label} the default`} loading={busy === r.id} onClick={() => void run(r.id, () => onMakeDefault(r))}>
+                    <Button variant="ghost" size="sm" className="px-2!" aria-label={`Make ${r.label} the default`} loading={busy === r.id} onClick={() => void run(r.id, () => onMakeDefault(r))}>
                       Make default
                     </Button>
                   )}
                   <Button
                     variant="ghost"
+                    size="sm"
+                    className="px-2!"
                     aria-label={`Rename ${r.label}`}
                     onClick={() => {
                       setLabel(r.label);
@@ -122,7 +124,7 @@ export function ResumeList({
                     Rename
                   </Button>
                   {resumes.length > 1 && (
-                    <Button variant="ghost" className="text-bad! hover:bg-bad-bg!" aria-label={`Delete ${r.label}`} onClick={() => setMode({ id: r.id, kind: "delete" })}>
+                    <Button variant="ghost" size="sm" className="px-2! text-bad! hover:bg-bad-bg!" aria-label={`Delete ${r.label}`} onClick={() => setMode({ id: r.id, kind: "delete" })}>
                       Delete
                     </Button>
                   )}

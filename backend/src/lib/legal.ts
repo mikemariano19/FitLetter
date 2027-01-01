@@ -69,7 +69,7 @@ export function privacyHtml(op: Operator): string {
 <tr><td>Technical data</td><td>Your IP address, used for a day at most to stop abuse such as floods of sign-in emails. Our hosting provider also keeps standard request logs for a short time.</td></tr>
 </tbody>
 </table>
-<p>The extension keeps your sign-in token on your computer, in Chrome's storage for FitLetter. FitLetter has no ads, no analytics trackers and no third-party cookies.</p>
+<p>The extension keeps your sign-in token and your own edits to letters on your computer, in Chrome's storage for FitLetter. Signing out removes both, and edits are removed after 90 days. FitLetter has no ads, no analytics trackers and no third-party cookies.</p>
 <p><strong>About sensitive details.</strong> Resumes often include things the law treats as sensitive, such as your education, age, marital status or government ID numbers. We use them only to match you to jobs and write your letters, because you chose to give them to us. If you'd rather not share something, remove it from your resume before uploading, or delete it on the review screen.</p>
 
 <h2 id="why">Why we use it</h2>

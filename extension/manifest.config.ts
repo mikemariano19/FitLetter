@@ -23,8 +23,9 @@ export default defineManifest({
     {
       // JobStreet and LinkedIn open jobs without reloading (e.g. feed → Jobs), so the reader
       // loads site-wide there and only answers, on job pages, when the panel asks.
-      matches: ["https://www.onlinejobs.ph/jobseekers/job/*", "https://ph.jobstreet.com/*", "https://www.linkedin.com/*"],
-      js: ["src/content/reader.ts"],
+      // floating.ts adds the FitLetter logo on job pages; on OnlineJobs.ph the wider match keeps an open panel through applying.
+      matches: ["https://www.onlinejobs.ph/jobseekers/*", "https://ph.jobstreet.com/*", "https://www.linkedin.com/*"],
+      js: ["src/content/reader.ts", "src/content/floating.ts"],
       run_at: "document_idle",
     },
   ],
@@ -33,6 +34,10 @@ export default defineManifest({
     default_icon: { 16: "icons/action-16.png", 24: "icons/action-24.png", 32: "icons/action-32.png" },
   },
   background: { service_worker: "src/background/service-worker.ts", type: "module" },
+  // The floating panel is this page in a frame, allowed on the three job sites only.
+  web_accessible_resources: [
+    { resources: ["src/sidepanel/index.html"], matches: ["https://www.onlinejobs.ph/*", "https://ph.jobstreet.com/*", "https://www.linkedin.com/*"] },
+  ],
   side_panel: { default_path: "src/sidepanel/index.html" },
   oauth2: {
     client_id: env.VITE_GOOGLE_CLIENT_ID || "SET_VITE_GOOGLE_CLIENT_ID.apps.googleusercontent.com",

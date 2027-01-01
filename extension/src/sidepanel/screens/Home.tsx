@@ -96,22 +96,22 @@ export function Home({
 }) {
   const first = (user.name ?? resume.parsed.name ?? "").split(" ")[0];
   const p = resume.parsed;
-  const plural = (n: number, one: string, many: string) => ({ n, label: n === 1 ? one : many });
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   const counts = [
-    plural(p.skills.length, "Skill", "Skills"),
-    plural(p.experience.length, "Job", "Jobs"),
-    plural(p.projects.length, "Project", "Projects"),
-    plural(p.education.length, "School", "Schools"),
+    plural(p.skills.length, "skill", "skills"),
+    plural(p.experience.length, "job", "jobs"),
+    plural(p.projects.length, "project", "projects"),
+    plural(p.education.length, "school", "schools"),
   ];
 
   return (
     <Screen>
-      <div className="px-4 pt-5 pb-4">
+      <div className="px-4 pt-4 pb-3">
         <h1 className="text-[22px] leading-tight font-bold tracking-[-0.01em]">{first ? `Hi, ${first}` : "You're all set"}</h1>
-        <p className="mt-1.5 text-muted">Open a job post and see how well you fit.</p>
+        <p className="mt-0.5 text-[14px] text-muted">Open a job post and see how well you fit.</p>
       </div>
 
-      <div className="flex flex-col gap-3 px-4 pb-6">
+      <div className="flex flex-col gap-2 px-4 pb-6">
         {justSaved && <Banner tone="ok">Saved. FitLetter will use this resume for your matches and letters.</Banner>}
         <PlanNotice user={user} justUpgraded={justUpgraded} onAction={onPlanAction} />
         {applications && <SentPrompt pending={awaitingConfirm(applications)} onAnswer={onSent} />}
@@ -123,14 +123,16 @@ export function Home({
           similar={similar}
           onOpenSimilar={onOpenSimilar}
         />
-        <Card className="p-4">
-          <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-ube-50 text-ube-600">
+        <Card className="p-3">
+          <div className="flex items-center gap-2.5">
+            <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-ube-50 text-ube-600">
               <FileText aria-hidden className="size-5" />
             </span>
             <div className="min-w-0 flex-1">
-              <h2 className="truncate text-[16px] font-semibold">{resume.label}</h2>
-              <p className="truncate text-[13px] text-muted">{resume.fileName}</p>
+              <h2 className="truncate text-[14px] font-semibold">{resume.label}</h2>
+              <p className="tabular text-[12px] leading-snug text-muted" title={resume.fileName}>
+                {counts.join(" · ")}
+              </p>
             </div>
             {resume.reviewed ? (
               <span className="flex items-center gap-1 rounded-full bg-ok-bg px-2 py-1 text-[12px] font-semibold text-ok">
@@ -142,15 +144,7 @@ export function Home({
               </span>
             )}
           </div>
-          <dl className="mt-4 grid grid-cols-4 gap-2 border-t border-line pt-3">
-            {counts.map((c) => (
-              <div key={c.label}>
-                <dd className="tabular text-[20px] leading-none font-bold">{c.n}</dd>
-                <dt className="mt-1 text-[12px] text-muted">{c.label}</dt>
-              </div>
-            ))}
-          </dl>
-          <div className="mt-4 flex gap-2">
+          <div className="mt-2.5 flex gap-2">
             <Button variant="secondary" className="flex-1" onClick={onEdit}>
               <Pencil aria-hidden className="size-4 text-ube-600" />
               {resume.reviewed ? "Edit" : "Check it now"}
@@ -183,7 +177,7 @@ function Reminders({ applications, onOpen }: { applications: Application[]; onOp
     <button
       type="button"
       onClick={onOpen}
-      className="flex w-full items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-left transition-colors duration-150 hover:border-ube-300 hover:bg-ube-50"
+      className="flex w-full items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2 text-left transition-colors duration-150 hover:border-ube-300 hover:bg-ube-50"
     >
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         {next && (
