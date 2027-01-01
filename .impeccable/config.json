@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "extension/dev/floating.html"
+        ],
+        "createdAt": "2027-01-01T15:57:56.487Z",
+        "reason": "Claude decided: the flagged wrapper is a mock full-width job site in a dev-only preview; its nav meets the edges on purpose and the nav, list and job text have their own 14-30px padding"
+      }
+    ]
+  }
+}

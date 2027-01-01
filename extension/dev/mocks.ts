@@ -27,9 +27,9 @@ if (state === "pending") {
 (globalThis as unknown as { chrome: unknown }).chrome = {
   storage: {
     local: {
-      get: async (k: string) => ({ [k]: store[k] }),
+      get: async (k: string | null) => (k === null ? { ...store } : { [k]: store[k] }),
       set: async (o: Record<string, unknown>) => Object.assign(store, o),
-      remove: async (k: string) => void delete store[k],
+      remove: async (k: string | string[]) => [k].flat().forEach((key) => delete store[key]),
     },
   },
   runtime: { getManifest: () => ({ version: "0.9.0" }) },

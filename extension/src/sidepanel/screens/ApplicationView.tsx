@@ -1,10 +1,11 @@
-import { BellOff, BellRing, CalendarPlus, Check, Copy, ExternalLink, Trash2 } from "lucide-react";
+import { BellOff, BellRing, CalendarDays, CalendarPlus, Check, Copy, ExternalLink, FileText, NotebookPen, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { copyText } from "../../lib/clipboard";
 import type { ApplicationPatch } from "../../lib/api";
 import { DAY, daysFromToday, daysSince, EVENT_KINDS, eventLabel, fromManila, manilaDay, whenLabel } from "../../lib/reminders";
 import type { Application, ApplicationEvent, ApplicationEventKind, ApplicationStatus, InterviewPrep, MessageKind, Messages } from "../../lib/types";
 import { MessagesCard, PrepCard } from "../components/AfterApplying";
-import { Banner, Button, Card, IconButton, Screen, SelectField, TextArea, TextField } from "../components/ui";
+import { Banner, Button, Fold, IconButton, Screen, SelectField, TextArea, TextField } from "../components/ui";
 import { shortDate, STATUSES } from "../lib";
 
 /** FR-17: change status, keep notes, and get back to the letter that was sent. */
@@ -49,7 +50,6 @@ export function ApplicationView({
   const [notes, setNotes] = useState(application.notes);
   const [savingNotes, setSavingNotes] = useState(false);
   const [saved, setSaved] = useState<"status" | "notes" | null>(null);
-  const [showLetter, setShowLetter] = useState(false);
   const [copied, setCopied] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -88,7 +88,7 @@ export function ApplicationView({
 
   async function copy() {
     if (!letterText) return;
-    await navigator.clipboard.writeText(letterText);
+    await copyText(letterText);
     setCopied(true);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setCopied(false), 2000);
@@ -104,15 +104,15 @@ export function ApplicationView({
 
   return (
     <Screen>
-      <div className="px-4 pt-5 pb-4">
-        <h1 className="text-[22px] leading-tight font-bold tracking-[-0.01em] text-balance">{job?.title ?? "Job post removed"}</h1>
-        {sub && <p className="mt-1.5 text-[15px] text-muted">{sub}</p>}
+      <div className="px-4 pt-3 pb-3">
+        <h1 className="text-[18px] leading-tight font-bold tracking-[-0.01em] text-balance">{job?.title ?? "Job post removed"}</h1>
+        {sub && <p className="mt-0.5 text-[14px] text-muted">{sub}</p>}
         {job?.url && (
           <a
             href={job.url}
             target="_blank"
             rel="noreferrer"
-            className="-ml-1 mt-1 inline-flex min-h-9 items-center gap-1.5 rounded-[10px] px-1 text-[15px] font-semibold text-ube-700 underline-offset-4 hover:underline"
+            className="-ml-1 inline-flex min-h-8 items-center gap-1.5 rounded-[10px] px-1 text-[14px] font-semibold text-ube-700 underline-offset-4 hover:underline"
           >
             Open the job post
             <ExternalLink aria-hidden className="size-4" />
@@ -121,19 +121,19 @@ export function ApplicationView({
         )}
       </div>
 
-      <div className="flex flex-col gap-6 px-4 pb-6">
+      <div className="flex flex-col gap-2 px-4 pb-6">
         {error && <Banner>{error}</Banner>}
 
-        <section aria-labelledby="status-h">
+        <section aria-labelledby="status-h" className="pb-1">
           <div className="flex items-baseline justify-between gap-2">
-            <h2 id="status-h" className="text-[16px] font-semibold">
+            <h2 id="status-h" className="text-[14px] font-semibold">
               Status
             </h2>
             <span className="text-[13px] text-ok" aria-live="polite">
               {saved === "status" && "Saved"}
             </span>
           </div>
-          <div role="radiogroup" aria-labelledby="status-h" className="mt-2 flex flex-wrap gap-2">
+          <div role="radiogroup" aria-labelledby="status-h" className="mt-1.5 grid grid-cols-5 gap-0.5 rounded-[12px] bg-ube-50 p-1">
             {STATUSES.map((s) => {
               const on = application.status === s.id;
               return (
@@ -143,24 +143,23 @@ export function ApplicationView({
                   role="radio"
                   aria-checked={on}
                   onClick={() => void pick(s.id)}
-                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-4 text-[15px] font-medium transition-colors duration-150 ${
-                    on ? "border-ube-300 bg-ube-100 font-semibold text-ube-800" : "border-line bg-surface text-ink hover:border-ube-300 hover:bg-ube-50"
+                  className={`min-h-8 rounded-[9px] border text-[12px] font-semibold transition-colors duration-150 ${
+                    on ? "border-ube-200 bg-surface text-ube-800" : "border-transparent text-muted hover:text-ink"
                   }`}
                 >
-                  {on && <Check aria-hidden className="size-4" />}
                   {s.label}
                 </button>
               );
             })}
           </div>
-          <p className="mt-2 text-[13px] text-subtle">
+          <p className="mt-1.5 text-[13px] text-subtle">
             {application.appliedAt ? `Applied ${shortDate(application.appliedAt)}. ` : ""}
             Letter drafted {shortDate(application.createdAt)}.
           </p>
           {application.status === "applied" && <FollowUp application={application} onFollowUp={onFollowUp} />}
         </section>
 
-        {msgKinds.length > 0 && <MessagesCard messages={messages} kinds={msgKinds} onWrite={onWriteMessage} />}
+        {msgKinds.length > 0 && <MessagesCard messages={messages} kinds={msgKinds} onWrite={onWriteMessage} defaultOpen={followUpDue(application)} />}
 
         {interviewing && <PrepCard prep={prep} loading={messages === null} paid={paid} onPrepare={onPrepare} onUpgrade={onUpgrade} />}
 
@@ -175,57 +174,49 @@ export function ApplicationView({
           onDelete={onDeleteEvent}
         />
 
-        <section>
-          <TextArea
-            label="Notes"
-            hint="Who you talked to, interview dates, anything to remember."
-            value={notes}
-            maxLength={2000}
-            onChange={(e) => setNotes(e.target.value)}
-          />
-          <div className="mt-2 flex items-center justify-end gap-3">
-            <span className="text-[13px] text-ok" aria-live="polite">
-              {saved === "notes" && !dirty && "Notes saved"}
-            </span>
-            {dirty && (
-              <Button variant="secondary" loading={savingNotes} onClick={() => void saveNotes()}>
-                Save notes
-              </Button>
-            )}
+        <Fold title="Notes" icon={NotebookPen} summary={dirty ? "Not saved yet" : application.notes || "None yet"} tone={dirty ? "warn" : "subtle"}>
+          <div className="p-3">
+            <TextArea
+              label="Notes"
+              hint="Who you talked to, interview dates, anything to remember."
+              value={notes}
+              maxLength={2000}
+              onChange={(e) => setNotes(e.target.value)}
+            />
+            <div className="mt-2 flex items-center justify-end gap-3">
+              <span className="text-[13px] text-ok" aria-live="polite">
+                {saved === "notes" && !dirty && "Notes saved"}
+              </span>
+              {dirty && (
+                <Button variant="secondary" loading={savingNotes} onClick={() => void saveNotes()}>
+                  Save notes
+                </Button>
+              )}
+            </div>
           </div>
-        </section>
+        </Fold>
 
-        <section aria-labelledby="letter-h">
-          <h2 id="letter-h" className="text-[16px] font-semibold">
-            The letter you copied
-          </h2>
-          <Card className="mt-2">
-            {letterText === null ? (
-              <div className="flex flex-col gap-2.5 p-4" role="status" aria-label="Loading your letter">
-                {[95, 100, 70].map((w) => (
-                  <span key={w} className="h-3 animate-pulse rounded bg-ube-100 motion-reduce:animate-none" style={{ width: `${w}%` }} />
-                ))}
+        <Fold title="The letter you copied" icon={FileText}>
+          {letterText === null ? (
+            <div className="flex flex-col gap-2.5 p-3" role="status" aria-label="Loading your letter">
+              {[95, 100, 70].map((w) => (
+                <span key={w} className="h-3 animate-pulse rounded bg-ube-100 motion-reduce:animate-none" style={{ width: `${w}%` }} />
+              ))}
+            </div>
+          ) : (
+            <>
+              <div className="flex justify-end border-b border-line px-1 py-0.5">
+                <Button variant="ghost" size="sm" onClick={() => void copy()}>
+                  {copied ? <Check aria-hidden className="size-3.5" /> : <Copy aria-hidden className="size-3.5" />}
+                  {copied ? "Copied" : "Copy again"}
+                </Button>
               </div>
-            ) : (
-              <>
-                <div className="p-4">
-                  <p className={`text-[15px] leading-relaxed whitespace-pre-wrap ${showLetter ? "" : "line-clamp-5"}`}>{letterText}</p>
-                </div>
-                <div className="flex items-center justify-between border-t border-line px-2 py-1">
-                  <Button variant="ghost" aria-expanded={showLetter} onClick={() => setShowLetter((v) => !v)}>
-                    {showLetter ? "Show less" : "Show full letter"}
-                  </Button>
-                  <Button variant="ghost" onClick={() => void copy()}>
-                    {copied ? <Check aria-hidden className="size-4" /> : <Copy aria-hidden className="size-4" />}
-                    {copied ? "Copied" : "Copy again"}
-                  </Button>
-                </div>
-              </>
-            )}
-          </Card>
-        </section>
+              <p className="p-3 text-[14px] leading-relaxed whitespace-pre-wrap">{letterText}</p>
+            </>
+          )}
+        </Fold>
 
-        <section className="mt-4 border-t border-line pt-4">
+        <section className="pt-1">
           {!confirming ? (
             <Button variant="ghost" className="-ml-3 text-bad hover:bg-bad-bg" onClick={() => setConfirming(true)}>
               Remove from tracker
@@ -260,6 +251,8 @@ export function ApplicationView({
     </Screen>
   );
 }
+
+const followUpDue = (a: Application) => a.status === "applied" && !!a.followUpAt && Date.parse(a.followUpAt) <= Date.now();
 
 const inDays = (n: number) => new Date(Date.now() + n * DAY).toISOString();
 
@@ -386,57 +379,60 @@ function Dates({
     }
   }
 
+  const next = events.filter((e) => daysFromToday(e.at) >= 0).sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0];
+
   return (
-    <section aria-labelledby="dates-h">
-      <h2 id="dates-h" className="text-[16px] font-semibold">
-        Dates
-      </h2>
-      {events.length === 0 && !open && <p className="mt-1 text-[14px] text-muted">Interviews, tests or a day to follow up. They show on your calendar.</p>}
+    <Fold
+      title="Dates"
+      icon={CalendarDays}
+      summary={next ? whenLabel(next) : events.length ? `${events.length} past` : "None yet"}
+      tone={next ? "ube" : "subtle"}
+      defaultOpen={askInterview}
+    >
+      {events.length === 0 && !open && <p className="px-3 pt-2.5 text-[13px] text-muted">Interviews, tests or a day to follow up. They show on your calendar.</p>}
 
       {events.length > 0 && (
-        <Card className="mt-2 overflow-hidden">
-          <ul className="divide-y divide-line">
-            {events.map((e) => {
-              const past = daysFromToday(e.at) < 0;
-              return (
-                <li key={e.id} className="flex items-start gap-3 py-2 pr-1 pl-4">
-                  <span className="min-w-0 flex-1 py-1">
-                    <span className={`flex items-center gap-2 text-[14px] font-semibold ${past ? "text-muted" : ""}`}>
-                      {eventLabel(e.kind)}
-                      {past && <span className="rounded-full border border-line px-2 py-px text-[12px] font-medium text-subtle">Past</span>}
-                    </span>
-                    <span className={`block text-[13px] ${past ? "text-subtle" : "text-ube-700"}`}>
-                      {whenLabel(e)}
-                      {e.allDay && " (all day)"}
-                    </span>
-                    {e.note && <span className="mt-0.5 block text-[13px] text-muted">{e.note}</span>}
+        <ul className="divide-y divide-line">
+          {events.map((e) => {
+            const past = daysFromToday(e.at) < 0;
+            return (
+              <li key={e.id} className="flex items-start gap-3 py-1 pr-1 pl-3">
+                <span className="min-w-0 flex-1 py-1">
+                  <span className={`flex items-center gap-2 text-[14px] font-semibold ${past ? "text-muted" : ""}`}>
+                    {eventLabel(e.kind)}
+                    {past && <span className="rounded-full border border-line px-2 py-px text-[12px] font-medium text-subtle">Past</span>}
                   </span>
-                  <IconButton
-                    label={`Remove ${eventLabel(e.kind).toLowerCase()} on ${whenLabel(e)}`}
-                    disabled={removing === e.id}
-                    className="hover:bg-bad-bg hover:text-bad"
-                    onClick={async () => {
-                      setRemoving(e.id);
-                      try {
-                        await onDelete(e.id);
-                      } catch {
-                        /* the parent shows the error */
-                      } finally {
-                        setRemoving(null);
-                      }
-                    }}
-                  >
-                    <Trash2 aria-hidden className="size-4" />
-                  </IconButton>
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
+                  <span className={`block text-[13px] ${past ? "text-subtle" : "text-ube-700"}`}>
+                    {whenLabel(e)}
+                    {e.allDay && " (all day)"}
+                  </span>
+                  {e.note && <span className="mt-0.5 block text-[13px] text-muted">{e.note}</span>}
+                </span>
+                <IconButton
+                  label={`Remove ${eventLabel(e.kind).toLowerCase()} on ${whenLabel(e)}`}
+                  disabled={removing === e.id}
+                  className="hover:bg-bad-bg hover:text-bad"
+                  onClick={async () => {
+                    setRemoving(e.id);
+                    try {
+                      await onDelete(e.id);
+                    } catch {
+                      /* the parent shows the error */
+                    } finally {
+                      setRemoving(null);
+                    }
+                  }}
+                >
+                  <Trash2 aria-hidden className="size-4" />
+                </IconButton>
+              </li>
+            );
+          })}
+        </ul>
       )}
 
       {open ? (
-        <Card className="mt-2 p-4">
+        <div className={`p-3 ${events.length ? "border-t border-line" : ""}`}>
           {askInterview && <p className="mb-3 text-[14px] font-semibold text-ube-800">Nice! When is the interview?</p>}
           <div className="flex flex-col gap-3">
             <SelectField label="What" value={kind} onChange={(e) => setKind(e.target.value as ApplicationEventKind)}>
@@ -468,13 +464,15 @@ function Dates({
               </Button>
             </div>
           </div>
-        </Card>
+        </div>
       ) : (
-        <Button variant="secondary" block className="mt-2" onClick={() => setOpen(true)}>
-          <CalendarPlus aria-hidden className="size-4" />
-          Add a date
-        </Button>
+        <div className="p-3">
+          <Button variant="secondary" block onClick={() => setOpen(true)}>
+            <CalendarPlus aria-hidden className="size-4" />
+            Add a date
+          </Button>
+        </div>
       )}
-    </section>
+    </Fold>
   );
 }

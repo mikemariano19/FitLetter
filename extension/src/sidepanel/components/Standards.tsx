@@ -1,4 +1,5 @@
 import { ChevronDown, ShieldCheck } from "lucide-react";
+import { useEffect, useRef } from "react";
 
 /**
  * FitLetter's standards, on for every letter. The writer and the review use the
@@ -37,9 +38,17 @@ function List({ title, items, ordered = false }: { title: string; items: string[
 }
 
 /** Read-only: what every letter follows before your own rules. The review checks these too. */
-export function Standards() {
+export function Standards({ show = false }: { /** Opened from the letter's link: start open, in view. */ show?: boolean }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (!show || !ref.current) return;
+    ref.current.open = true;
+    ref.current.scrollIntoView({ block: "start" });
+    ref.current.querySelector("summary")?.focus({ preventScroll: true });
+  }, [show]);
+
   return (
-    <details className="group mt-3 rounded-lg bg-ube-50">
+    <details ref={ref} className="group mt-3 scroll-mt-24 rounded-lg bg-ube-50">
       <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 px-3 text-[13px] font-semibold text-ube-800 [&::-webkit-details-marker]:hidden">
         <ShieldCheck aria-hidden className="size-4 shrink-0" />
         <span className="flex-1">Always on: FitLetter's standards</span>

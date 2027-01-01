@@ -41,7 +41,7 @@ export function Tracker({
 
   return (
     <Screen>
-      <ScreenHeading title="Your applications">Every letter you copy lands here. Update each job as you hear back.</ScreenHeading>
+      <ScreenHeading title="Your applications">{rows.length === 0 && "Every letter you copy lands here. Update each job as you hear back."}</ScreenHeading>
 
       {!error && rows.length > 0 && (
         <div role="group" aria-label="View" className="mx-4 mb-3 grid grid-cols-2 gap-1 rounded-xl bg-ube-50 p-1">
@@ -136,11 +136,12 @@ export function Tracker({
                         <button
                           type="button"
                           onClick={() => onOpen(a)}
-                          className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-ube-50 focus-visible:bg-ube-50"
+                          className="flex w-full items-center gap-2 px-3 py-2 text-left transition-colors duration-150 hover:bg-ube-50 focus-visible:bg-ube-50"
+                          title={a.job?.title ?? undefined}
                         >
                           <span className="min-w-0 flex-1">
-                            <span className="line-clamp-2 text-[15px] leading-snug font-semibold">{a.job?.title ?? "Job post removed"}</span>
-                            <span className="mt-1.5 flex min-w-0 items-center gap-2">
+                            <span className="line-clamp-1 text-[14px] leading-snug font-semibold">{a.job?.title ?? "Job post removed"}</span>
+                            <span className="mt-1 flex min-w-0 items-center gap-2">
                               <span className={`shrink-0 rounded-full px-2 py-0.5 text-[12px] font-semibold ${meta.badge}`}>{meta.label}</span>
                               <span className="truncate text-[13px] text-muted">
                                 {a.appliedAt ? `Applied ${shortDate(a.appliedAt)}` : `Drafted ${shortDate(a.createdAt)}`}
@@ -200,7 +201,7 @@ function Attention({
     <div className="flex flex-col gap-3 px-4 pb-4">
       {due.length > 0 && (
         <section aria-labelledby="due-h" className="rounded-xl border border-warn/30 bg-warn-bg">
-          <h2 id="due-h" className="flex items-center gap-2 px-4 pt-3.5 text-[15px] font-semibold text-warn">
+          <h2 id="due-h" className="flex items-center gap-2 px-3 pt-2.5 text-[14px] font-semibold text-warn">
             <BellRing aria-hidden className="size-4.5" />
             Needs a follow-up
           </h2>
@@ -209,21 +210,21 @@ function Attention({
               <Banner>We couldn't save that. Please try again.</Banner>
             </div>
           )}
-          <ul className="mt-2 divide-y divide-warn/15 border-t border-warn/15 px-4">
+          <ul className="mt-2 divide-y divide-warn/15 border-t border-warn/15 px-3">
             {due.map((a) => (
-              <li key={a.id} className="py-3">
+              <li key={a.id} className="py-2">
                 <button type="button" onClick={() => onOpen(a)} className="block w-full text-left">
-                  <span className="line-clamp-2 text-[14px] leading-snug font-semibold">{title(a)}</span>
+                  <span className="line-clamp-1 text-[14px] leading-snug font-semibold">{title(a)}</span>
                   <span className="mt-0.5 block text-[13px] text-muted">
                     {a.followedUpAt
                       ? `You followed up ${daysSince(a.followedUpAt)} days ago. Still no reply.`
                       : `Applied ${daysSince(a.appliedAt ?? a.createdAt)} days ago. No reply yet.`}
                   </span>
                 </button>
-                <div className="mt-2 flex gap-2">
+                <div className="mt-1.5 flex gap-2">
                   <Button
                     variant="secondary"
-                    className="flex-1"
+                    size="sm"
                     loading={busy === a.id}
                     onClick={async () => {
                       setBusy(a.id);
@@ -239,7 +240,7 @@ function Attention({
                   >
                     I followed up
                   </Button>
-                  <Button variant="ghost" className="flex-1" onClick={() => onOpen(a)}>
+                  <Button variant="ghost" size="sm" onClick={() => onOpen(a)}>
                     Update status
                   </Button>
                 </div>
@@ -251,17 +252,17 @@ function Attention({
 
       {soon.length > 0 && (
         <section aria-labelledby="soon-h">
-          <h2 id="soon-h" className="px-1 text-[15px] font-semibold">
+          <h2 id="soon-h" className="px-1 text-[14px] font-semibold">
             Coming up
           </h2>
-          <Card className="mt-2 overflow-hidden">
+          <Card className="mt-1.5 overflow-hidden">
             <ul className="divide-y divide-line">
               {soon.map(({ application: a, event: e }) => (
                 <li key={e.id}>
                   <button
                     type="button"
                     onClick={() => onOpen(a)}
-                    className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-ube-50 focus-visible:bg-ube-50"
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left transition-colors duration-150 hover:bg-ube-50 focus-visible:bg-ube-50"
                   >
                     <CalendarDays aria-hidden className="size-4.5 shrink-0 text-ube-600" />
                     <span className="min-w-0 flex-1">

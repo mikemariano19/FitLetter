@@ -228,17 +228,17 @@ function SkillsEditor({ skills, onChange }: { skills: string[]; onChange: (s: st
   return (
     <div className="flex flex-col gap-3">
       {skills.length > 0 ? (
-        <ul className="flex flex-wrap gap-2">
+        <ul className="flex flex-wrap gap-1.5">
           {skills.map((s) => (
-            <li key={s} className="flex items-center rounded-full border border-ube-200 bg-ube-50 pl-3 text-[14px] text-ube-800">
+            <li key={s} className="flex items-center rounded-full border border-ube-200 bg-ube-50 pl-2.5 text-[13px] text-ube-800">
               {s}
               <button
                 type="button"
                 aria-label={`Remove ${s}`}
                 onClick={() => onChange(skills.filter((k) => k !== s))}
-                className="relative grid size-9 place-items-center rounded-full text-ube-700 transition-colors after:absolute after:-inset-1 after:content-[''] hover:bg-ube-100"
+                className="relative grid size-7 place-items-center rounded-full text-ube-700 transition-colors after:absolute after:-inset-0.5 after:content-[''] hover:bg-ube-100"
               >
-                <X aria-hidden className="size-4" />
+                <X aria-hidden className="size-3.5" />
               </button>
             </li>
           ))}

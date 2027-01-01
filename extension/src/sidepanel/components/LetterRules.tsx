@@ -8,7 +8,7 @@ import { Button } from "./ui";
 const MAX = { chars: 1_000, lines: 12 };
 
 const EXAMPLE = `Always say I can start within 2 weeks.
-Don't mention my AutoCAD job for developer roles.
+Don't mention my AutoCAD job.
 Keep it under 200 words.`;
 
 export const countRules = (rules: string) => rules.split("\n").filter((l) => l.trim()).length;
@@ -17,7 +17,19 @@ export const countRules = (rules: string) => rules.split("\n").filter((l) => l.t
  * "My letter rules": the user's own do's and don'ts. Every new letter, review
  * and fix follows them, except a rule that would add something untrue.
  */
-export function LetterRules({ rules, onSave, note }: { rules: string; onSave: (rules: string) => Promise<void>; note?: string }) {
+export function LetterRules({
+  rules,
+  onSave,
+  showStandards = false,
+  onSeeStandards,
+}: {
+  rules: string;
+  onSave: (rules: string) => Promise<void>;
+  /** Start with the standards open and in view. */
+  showStandards?: boolean;
+  /** On the letter screen: a link to the standards in Settings instead of the list itself. */
+  onSeeStandards?: () => void;
+}) {
   const id = useId();
   const [value, setValue] = useState(rules);
   const [saving, setSaving] = useState(false);
@@ -52,7 +64,7 @@ export function LetterRules({ rules, onSave, note }: { rules: string; onSave: (r
       <textarea
         id={id}
         value={value}
-        rows={5}
+        rows={3}
         placeholder={EXAMPLE}
         onChange={(e) => {
           setValue(e.target.value);
@@ -60,10 +72,10 @@ export function LetterRules({ rules, onSave, note }: { rules: string; onSave: (r
         }}
         aria-describedby={`${id}-hint`}
         aria-invalid={tooMany || tooLong || undefined}
-        className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-[14px] leading-relaxed text-ink placeholder:text-subtle transition-colors duration-150 hover:border-ube-300 focus:border-ube-600 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-ube-200"
+        className="field-sizing-content max-h-60 min-h-20 w-full rounded-lg border border-line bg-surface px-3 py-2 text-[14px] leading-normal text-ink placeholder:text-subtle transition-colors duration-150 hover:border-ube-300 focus:border-ube-600 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-ube-200"
       />
-      <p id={`${id}-hint`} className="mt-1 flex justify-between gap-3 text-[13px] text-subtle">
-        <span>One rule per line. Rules can't add anything your resume doesn't show.</span>
+      <p id={`${id}-hint`} className="mt-1 flex justify-between gap-3 text-[12px] leading-snug text-subtle">
+        <span>One rule per line. New letters follow them, but can&apos;t claim what your resume doesn&apos;t show.</span>
         <span className={`tabular shrink-0 ${tooMany || tooLong ? "font-semibold text-bad" : ""}`}>
           {tooLong ? `${value.length}/${MAX.chars}` : `${count}/${MAX.lines}`}
         </span>
@@ -74,21 +86,27 @@ export function LetterRules({ rules, onSave, note }: { rules: string; onSave: (r
         </p>
       )}
       <div className="mt-2 flex items-center gap-3">
-        <Button size="sm" variant="secondary" loading={saving} disabled={!changed || tooMany || tooLong} onClick={() => void save()}>
-          Save rules
+        <Button size="sm" variant="secondary" className="shrink-0" loading={saving} disabled={!changed || tooMany || tooLong} onClick={() => void save()}>
+          {saved && !changed && <Check aria-hidden className="size-3.5" />}
+          {saved && !changed ? "Saved" : "Save rules"}
         </Button>
-        <span className="text-[13px] text-subtle" role="status">
-          {saved && !changed ? (
-            <span className="inline-flex items-center gap-1 font-medium text-ok">
-              <Check aria-hidden className="size-3.5" />
-              Saved
-            </span>
-          ) : (
-            (note ?? "")
-          )}
+        <span className="sr-only" role="status">
+          {saved && !changed ? "Rules saved" : ""}
         </span>
+        {onSeeStandards && (
+          <p className="text-[12px] leading-snug text-subtle">
+            FitLetter&apos;s standards always apply.{" "}
+            <button
+              type="button"
+              onClick={onSeeStandards}
+              className="relative font-semibold text-ube-700 underline underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-2"
+            >
+              See them
+            </button>
+          </p>
+        )}
       </div>
-      <Standards />
+      {!onSeeStandards && <Standards show={showStandards} />}
     </div>
   );
 }
